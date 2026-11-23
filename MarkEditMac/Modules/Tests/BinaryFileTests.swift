@@ -98,10 +98,12 @@ final class BinaryFileTests: XCTestCase {
 
   func testKnownTypesKeepExistingBehavior() throws {
     let markdown = try classify(Data([0, 1, 2]), name: "sample.MD")
+    let quarto = try classify(Data("hello".utf8), name: "sample.qmd")
     let image = try classify(Data("hello".utf8), name: "sample.png")
     let pdf = try classify(Data("hello".utf8), name: "sample.pdf")
 
     XCTAssertFalse(markdown)
+    XCTAssertFalse(quarto)
     XCTAssertTrue(image)
     XCTAssertTrue(pdf)
   }
