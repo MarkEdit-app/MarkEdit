@@ -58,6 +58,10 @@
   --markedit-markdown-heading-color: #0550ae;
   --markedit-markdown-heading-text-shadow: none;
   --markedit-markdown-quote-color: #116329;
+  --markedit-markdown-heading-uniform-color: var(--markedit-markdown-heading-color);
+  --markedit-markdown-heading-uniform-text-shadow: var(--markedit-markdown-heading-text-shadow);
+  --markedit-markdown-quote-uniform-color: var(--markedit-markdown-quote-color);
+  --markedit-markdown-quote-uniform-text-shadow: none;
 
   /* currentColor overrides the base theme's explicit color with inherited paint. */
   --markedit-markdown-bold-color: currentColor;
@@ -76,37 +80,4 @@
   --markedit-markdown-quote-marker-color: #116329;
   --markedit-markdown-link-marker-color: #1f2328;
   --markedit-markdown-code-marker-color: currentColor;
-}
-
-/* GitHub keeps inline heading content and delimiters in the heading color. */
-.cm-md-header:not(.cm-md-quote) {
-  --markedit-syntax-processing-instruction-color: var(--markedit-markdown-heading-color);
-  --markedit-syntax-character-color: var(--markedit-markdown-heading-color);
-  --markedit-syntax-escape-color: var(--markedit-markdown-heading-color);
-  --markedit-markdown-bold-color: var(--markedit-markdown-heading-color);
-  --markedit-markdown-italic-color: var(--markedit-markdown-heading-color);
-  --markedit-markdown-strikethrough-color: var(--markedit-markdown-heading-color);
-  --markedit-markdown-link-color: var(--markedit-markdown-heading-color);
-  --markedit-markdown-link-destination-color: var(--markedit-markdown-heading-color);
-  --markedit-markdown-inline-code-color: var(--markedit-markdown-heading-color);
-  --markedit-markdown-marker-color: var(--markedit-markdown-heading-color);
-  --markedit-markdown-link-marker-color: var(--markedit-markdown-heading-color);
-  --markedit-markdown-code-marker-color: var(--markedit-markdown-heading-color);
-}
-
-/* GitHub uses the quote color for inline Markdown, including nested formatting. */
-.cm-markedit-markdown-quote {
-  --markedit-markdown-bold-color: var(--markedit-markdown-quote-color);
-  --markedit-markdown-italic-color: var(--markedit-markdown-quote-color);
-  --markedit-markdown-strikethrough-color: var(--markedit-markdown-quote-color);
-  --markedit-markdown-link-color: var(--markedit-markdown-quote-color);
-  --markedit-markdown-link-destination-color: var(--markedit-markdown-quote-color);
-  --markedit-markdown-inline-code-color: var(--markedit-markdown-quote-color);
-  --markedit-markdown-divider-color: var(--markedit-markdown-quote-color);
-  --markedit-markdown-code-info-color: var(--markedit-markdown-quote-color);
-  --markedit-markdown-marker-color: var(--markedit-markdown-quote-color);
-  --markedit-markdown-list-marker-color: var(--markedit-markdown-quote-color);
-  --markedit-markdown-table-marker-color: var(--markedit-markdown-quote-color);
-  --markedit-markdown-link-marker-color: var(--markedit-markdown-quote-color);
-  --markedit-markdown-code-marker-color: var(--markedit-markdown-quote-color);
 }
