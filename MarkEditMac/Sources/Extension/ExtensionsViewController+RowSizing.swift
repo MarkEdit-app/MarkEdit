@@ -23,10 +23,6 @@ extension ExtensionsViewController {
     let hasUpdate: Bool
   }
 
-  enum RowSizing {
-    static let contentSpacing: Double = 10
-  }
-
   var rowContentWidth: Double {
     guard tableView.bounds.width > 0, let column = tableView.tableColumns.first else {
       return view.bounds.width
@@ -112,7 +108,7 @@ extension ExtensionsViewController {
 
     let availableWidth = max(
       0,
-      rowContentWidth - rowMargin * 2 - RowSizing.contentSpacing - controlWidth
+      rowContentWidth - rowMargin * 2 - ExtensionsRowView.contentSpacing - controlWidth
     )
 
     let subtitle = rowView.sizingSubtitle(text)

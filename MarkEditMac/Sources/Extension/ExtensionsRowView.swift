@@ -12,6 +12,8 @@ import SharedUI
 
 /// A single extension's row: its metadata and action controls.
 struct ExtensionsRowView: View {
+  static let contentSpacing: Double = 20
+
   let model: ExtensionsModel
   let item: ExtensionsModel.Item
   let listInteraction: ExtensionsListInteraction
@@ -22,7 +24,7 @@ struct ExtensionsRowView: View {
     // Read live state so the cell animates its own updates instead of being reloaded
     let item = liveItem
 
-    HStack(spacing: 10) {
+    HStack(spacing: Self.contentSpacing) {
       VStack(alignment: .leading, spacing: 6) {
         HStack(spacing: 6) {
           Image(systemName: systemSymbol(for: item))
