@@ -1,0 +1,92 @@
+.cm-editor {
+  --markedit-editor-color: #d8dee9;
+  --markedit-editor-background-color: #2e3440;
+  --markedit-caret-color: #d8dee9;
+  --markedit-selection-background-color: #4c566a;
+  --markedit-bracket-match-background-color: #eceff4;
+  --markedit-bracket-match-box-shadow: none;
+  --markedit-bracket-match-color: #434c5e;
+  --markedit-bracket-match-outline: 1px solid #8fbcbb;
+  --markedit-gutter-color: #4c566a;
+  --markedit-gutter-background-color: #2e3440;
+  --markedit-fold-color: #d8dee999;
+  --markedit-fold-placeholder-background-color: transparent;
+  --markedit-search-match-background-color: transparent;
+  --markedit-search-match-outline: 1px solid #8fbcbb;
+  --markedit-selection-match-background-color: #e5e9f0;
+  --markedit-selection-match-color: #3b4252;
+  --markedit-invisibles-color: #d8dee999;
+  --markedit-invisibles-selected-color: #d8dee999;
+  --markedit-line-active-background-color: #4c566a66;
+  --markedit-line-active-box-shadow: none;
+  --markedit-completion-background: rgba(46, 52, 64, 0.6);
+  --markedit-completion-border-color: rgba(216, 222, 233, 0.3);
+  --markedit-completion-selected-background: rgba(216, 222, 233, 0.1);
+  --markedit-completion-match-color: #5e81ac;
+  --markedit-completion-match-text-shadow: none;
+
+  --markedit-syntax-name-color: #88c0d0;
+  --markedit-syntax-name-definition-color: #a3be8c;
+  --markedit-syntax-meta-color: #88c0d0;
+  --markedit-syntax-meta-font-style: normal;
+  --markedit-syntax-processing-instruction-color: #8fbcbb;
+  --markedit-syntax-comment-color: #4c566a;
+  --markedit-syntax-keyword-color: #5e81ac;
+  --markedit-syntax-keyword-modifier-color: #b48ead;
+  --markedit-syntax-self-color: #b48ead;
+  --markedit-syntax-operator-color: #a3be8c;
+  --markedit-syntax-punctuation-color: #d8dee9;
+  --markedit-syntax-separator-color: #a3be8c;
+  --markedit-syntax-bracket-curly-color: #8fbcbb;
+  --markedit-syntax-bracket-square-color: #bf616a;
+  --markedit-syntax-bracket-angle-color: #d08770;
+  --markedit-syntax-string-color: #a3be8c;
+  --markedit-syntax-string-special-color: #8fbcbb;
+  --markedit-syntax-character-color: #88c0d0;
+  --markedit-syntax-regular-expression-color: #5e81ac;
+  --markedit-syntax-escape-color: #8fbcbb;
+  --markedit-syntax-url-color: #8fbcbb;
+  --markedit-syntax-atom-color: #d08770;
+  --markedit-syntax-boolean-color: #d08770;
+  --markedit-syntax-number-color: #b48ead;
+  --markedit-syntax-variable-color: #8fbcbb;
+  --markedit-syntax-property-color: #88c0d0;
+  --markedit-syntax-type-color: #ebcb8b;
+  --markedit-syntax-namespace-color: #b48ead;
+  --markedit-syntax-attribute-color: #ebcb8b;
+  --markedit-syntax-annotation-color: #b48ead;
+  --markedit-syntax-tag-color: #b48ead;
+  --markedit-syntax-label-color: #81a1c1;
+  --markedit-syntax-constant-color: #5e81ac;
+  --markedit-syntax-function-color: #8fbcbb;
+  --markedit-syntax-function-property-color: #88c0d0;
+  --markedit-syntax-macro-color: #88c0d0;
+  --markedit-syntax-variable-special-color: #d08770;
+  --markedit-syntax-inserted-color: #8fbcbb;
+  --markedit-syntax-deleted-color: #88c0d0;
+  --markedit-syntax-changed-color: #b48ead;
+  --markedit-syntax-invalid-color: #434c5e;
+  --markedit-syntax-invalid-border-bottom: 1px dotted #d30102;
+
+  --markedit-markdown-heading-color: #5e81ac;
+  --markedit-markdown-heading-text-shadow: none;
+  --markedit-markdown-heading-font-weight: bold;
+  --markedit-markdown-quote-color: #b48ead;
+  --markedit-markdown-quote-uniform-color: #b48ead;
+  --markedit-markdown-bold-color: #5e81ac;
+  --markedit-markdown-bold-font-weight: bold;
+  --markedit-markdown-italic-color: #5e81ac;
+  --markedit-markdown-italic-font-style: italic;
+  --markedit-markdown-link-color: #a3be8c;
+  --markedit-markdown-link-text-underline-position: under;
+  --markedit-markdown-link-destination-color: #8fbcbb;
+  --markedit-markdown-inline-code-color: #d8dee9;
+  --markedit-markdown-divider-color: #ebcb8b;
+  --markedit-markdown-code-info-color: #5e81ac;
+  --markedit-markdown-marker-color: #8fbcbb;
+}
+
+/* Nord keeps the quote prefix distinct from the otherwise uniform quote text. */
+.cm-markedit-markdown-quote-marker {
+  --markedit-markdown-quote-uniform-color: var(--markedit-markdown-marker-color);
+}

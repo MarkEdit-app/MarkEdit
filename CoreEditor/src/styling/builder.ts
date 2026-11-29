@@ -3,7 +3,7 @@ import { HighlightStyle, TagStyle, syntaxHighlighting } from '@codemirror/langua
 import { Tag, tags as defaultTags } from '@lezer/highlight';
 import { StyleSpec } from 'style-mod';
 import { ColorScheme, EditorColors } from './types';
-import { adjustAlpha, shadowableTextColor } from './helper';
+import { adjustAlpha, optionalVariableStyles, shadowableTextColor } from './helper';
 import { isChrome } from '../common/utils';
 
 // Extend tags by adding Markdown-specific ones
@@ -142,6 +142,8 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
   const completionBackground = scheme === 'dark'
     ? `linear-gradient(#ffffff08, #ffffff08), ${adjustAlpha(colors.background, 0.85)}`
     : `linear-gradient(#00000008, #00000008), ${adjustAlpha(colors.background, 0.85)}`;
+  const completionSelectedBackground = scheme === 'dark'
+    ? `linear-gradient(#ffffff24, #ffffff24), ${background}` : background;
 
   const completionMatch = shadowableTextColor(colors.accent);
   const selectedInvisibles = `var(--markedit-invisibles-selected-color, ${adjustAlpha(colors.text, 0.6)})`;
@@ -203,9 +205,7 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
     },
     '.cm-tooltip-autocomplete ul li[aria-selected]': {
       color: text,
-      background: scheme === 'dark'
-        ? `linear-gradient(#ffffff24, #ffffff24), ${background}`
-        : background,
+      background: `var(--markedit-completion-selected-background, ${completionSelectedBackground})`,
       borderRadius: '6px',
       boxShadow: '0 1px 4px rgba(0, 0, 0, 0.12)',
     },
@@ -238,7 +238,7 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
     },
     '.cm-md-activeIndicator': {
       background: `var(--markedit-line-active-background-color, ${colors.activeLine})`,
-      boxShadow: buildInnerBorder(2.5, colors.lineBorder),
+      boxShadow: `var(--markedit-line-active-box-shadow, ${buildInnerBorder(2.5, colors.lineBorder)})`,
     },
     '.cm-md-inlineCode': {
       backgroundColor: `var(--markedit-markdown-inline-code-background-color, ${colors.lighterBackground})`,
@@ -265,7 +265,24 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
     }
   }
 
-  return EditorView.theme(combined, { dark: scheme === 'dark' });
+  return EditorView.theme({
+    ...combined,
+    ...optionalVariableStyles({
+      // Match foregrounds must beat syntax colors on the same token
+      '.cm-content .cm-line .cm-matchingBracket, .cm-content .cm-line .cm-matchingBracket *': {
+        color: '--markedit-bracket-match-color',
+      },
+      '.cm-matchingBracket': {
+        outline: '--markedit-bracket-match-outline',
+      },
+      '.cm-searchMatch:not(.cm-searchMatch-selected)': {
+        outline: '--markedit-search-match-outline',
+      },
+      '.cm-content .cm-line .cm-selectionMatch, .cm-content .cm-line .cm-selectionMatch *': {
+        color: '--markedit-selection-match-color',
+      },
+    }),
+  }, { dark: scheme === 'dark' });
 }
 
 function buildHighlight(colors: EditorColors, specs: readonly TagStyle[], scheme?: ColorScheme) {

@@ -12,6 +12,7 @@ import { InvisiblesBehavior } from '../../src/config';
 import { styleSheets } from '../../src/common/store';
 import fixture from '../fixtures/semantic-theme.css?raw';
 import githubFixture from '../fixtures/github-light.css?raw';
+import { runNordReference } from './nordTheme';
 
 const source = [
   '**bold** *italic* ~~strike~~ `inline` [link](https://example.com)',
@@ -635,11 +636,12 @@ try {
   await runNestedMarkdown();
   runGitHubReference();
   runHeadingInvisibles();
+  runNordReference(withAncestorQueries);
 
   window.dispatchEvent(new CustomEvent('semantic-theme-result', {
     detail: {
       passed: true,
-      message: `Semantic fixtures, uniform contexts, ancestor fallback and heading whitespace passed; token-local overrides ${CSS.supports('color', 'revert-rule') ? 'passed' : 'unavailable on this WebKit'}`,
+      message: `Semantic fixtures (GitHub and Nord), uniform contexts, ancestor fallback and heading whitespace passed; token-local overrides ${CSS.supports('color', 'revert-rule') ? 'passed' : 'unavailable on this WebKit'}`,
     },
   }));
 } catch (error) {
