@@ -6,12 +6,14 @@ import { tags } from './builder';
 import { nestedMarkdownTags as nestedTags } from './markdownTags';
 import { optionalVariableStyles } from './helper';
 
-const baseProperties = ['color', 'text-shadow'] as const;
+const colorProperties = ['color', 'text-shadow'] as const;
+const fontProperties = ['font-weight', 'font-style'] as const;
+const baseProperties = [...colorProperties, ...fontProperties] as const;
 
 interface HighlightRole {
   name: `syntax-${string}` | `markdown-${string}`;
   tags: readonly Tag[];
-  properties?: readonly (typeof baseProperties[number] | 'font-weight' | 'font-style' | 'text-underline-position' | 'border-bottom')[];
+  properties?: readonly (typeof baseProperties[number] | 'background-color' | 'text-underline-position' | 'border-bottom')[];
 }
 
 // General roles precede more specific roles, which win when both are customized
@@ -19,15 +21,19 @@ const syntaxRoles: readonly HighlightRole[] = [
   { name: 'syntax-name', tags: [tags.name] },
   { name: 'syntax-name-definition', tags: [tags.definition(tags.name)] },
   { name: 'syntax-literal', tags: [tags.literal] },
-  { name: 'syntax-meta', tags: [tags.meta], properties: [...baseProperties, 'font-style'] },
+  { name: 'syntax-meta', tags: [tags.meta] },
   { name: 'syntax-processing-instruction', tags: [tags.processingInstruction] },
   { name: 'syntax-comment', tags: [tags.comment] },
-  { name: 'syntax-keyword', tags: [tags.keyword, tags.modifier], properties: [...baseProperties, 'font-weight'] },
-  { name: 'syntax-keyword-definition', tags: [tags.definitionKeyword], properties: [...baseProperties, 'font-weight'] },
-  { name: 'syntax-keyword-modifier', tags: [tags.modifier], properties: [...baseProperties, 'font-weight'] },
-  { name: 'syntax-self', tags: [tags.self], properties: [...baseProperties, 'font-weight'] },
-  { name: 'syntax-null', tags: [tags.null], properties: [...baseProperties, 'font-weight'] },
+  { name: 'syntax-keyword', tags: [tags.keyword, tags.modifier] },
+  { name: 'syntax-keyword-definition', tags: [tags.definitionKeyword] },
+  { name: 'syntax-keyword-modifier', tags: [tags.modifier] },
+  { name: 'syntax-keyword-control', tags: [tags.controlKeyword] },
+  { name: 'syntax-keyword-module', tags: [tags.moduleKeyword] },
+  { name: 'syntax-self', tags: [tags.self] },
+  { name: 'syntax-null', tags: [tags.null] },
+  { name: 'syntax-unit', tags: [tags.unit] },
   { name: 'syntax-operator', tags: [tags.operator, tags.operatorKeyword] },
+  { name: 'syntax-keyword-operator', tags: [tags.operatorKeyword] },
   { name: 'syntax-punctuation', tags: [tags.punctuation] },
   { name: 'syntax-separator', tags: [tags.separator] },
   { name: 'syntax-bracket', tags: [tags.bracket] },
@@ -45,6 +51,8 @@ const syntaxRoles: readonly HighlightRole[] = [
   { name: 'syntax-boolean', tags: [tags.bool] },
   { name: 'syntax-number', tags: [tags.number] },
   { name: 'syntax-variable', tags: [tags.variableName] },
+  { name: 'syntax-variable-local', tags: [tags.local(tags.variableName)] },
+  { name: 'syntax-variable-definition', tags: [tags.definition(tags.variableName)] },
   { name: 'syntax-property', tags: [tags.propertyName] },
   { name: 'syntax-type', tags: [tags.typeName, tags.namespace] },
   { name: 'syntax-namespace', tags: [tags.namespace] },
@@ -60,17 +68,23 @@ const syntaxRoles: readonly HighlightRole[] = [
   { name: 'syntax-type-definition', tags: [tags.definition(tags.typeName)] },
   { name: 'syntax-macro', tags: [tags.macroName, tags.special(tags.variableName)] },
   { name: 'syntax-variable-special', tags: [tags.special(tags.variableName)] },
-  { name: 'syntax-inserted', tags: [tags.inserted] },
-  { name: 'syntax-deleted', tags: [tags.deleted] },
+  { name: 'syntax-inserted', tags: [tags.inserted], properties: [...baseProperties, 'background-color'] },
+  { name: 'syntax-deleted', tags: [tags.deleted], properties: [...baseProperties, 'background-color'] },
   { name: 'syntax-changed', tags: [tags.changed] },
   { name: 'syntax-invalid', tags: [tags.invalid], properties: [...baseProperties, 'border-bottom'] },
 ];
 
 const markdownRoles: readonly HighlightRole[] = [
-  { name: 'markdown-heading', tags: [tags.heading, tags.setextHeading1, tags.setextHeading2], properties: ['font-weight'] },
+  { name: 'markdown-heading', tags: [tags.heading, tags.setextHeading1, tags.setextHeading2], properties: fontProperties },
+  { name: 'markdown-heading1', tags: [tags.heading1, tags.setextHeading1] },
+  { name: 'markdown-heading2', tags: [tags.heading2, tags.setextHeading2] },
+  { name: 'markdown-heading3', tags: [tags.heading3] },
+  { name: 'markdown-heading4', tags: [tags.heading4] },
+  { name: 'markdown-heading5', tags: [tags.heading5] },
+  { name: 'markdown-heading6', tags: [tags.heading6] },
   { name: 'markdown-quote', tags: [tags.quote] },
-  { name: 'markdown-bold', tags: [tags.strong], properties: [...baseProperties, 'font-weight'] },
-  { name: 'markdown-italic', tags: [tags.emphasis], properties: [...baseProperties, 'font-style'] },
+  { name: 'markdown-bold', tags: [tags.strong] },
+  { name: 'markdown-italic', tags: [tags.emphasis] },
   { name: 'markdown-strikethrough', tags: [tags.strikethrough] },
   { name: 'markdown-link', tags: [tags.link, tags.url], properties: [...baseProperties, 'text-underline-position'] },
   { name: 'markdown-link-destination', tags: [tags.url] },
@@ -87,8 +101,8 @@ const markdownRoles: readonly HighlightRole[] = [
   { name: 'markdown-code-marker', tags: [tags.codeMark, nestedTags.CodeMark] },
 
   // Uniform context paint wins only when explicitly supplied
-  { name: 'markdown-heading-uniform', tags: [tags.heading, tags.setextHeading1, tags.setextHeading2] },
-  { name: 'markdown-quote-uniform', tags: [tags.quote] },
+  { name: 'markdown-heading-uniform', tags: [tags.heading, tags.setextHeading1, tags.setextHeading2], properties: colorProperties },
+  { name: 'markdown-quote-uniform', tags: [tags.quote], properties: colorProperties },
 ];
 
 function highlighter(roles: readonly HighlightRole[], scope?: Language) {
@@ -114,11 +128,29 @@ function highlighter(roles: readonly HighlightRole[], scope?: Language) {
 
 const variables: Record<string, Record<string, string>> = {};
 for (const role of [...syntaxRoles, ...markdownRoles]) {
-  const exclusion = role.name === 'markdown-heading-uniform' ? ':not(.cm-markedit-markdown-quote)' : '';
-  const selector = `.cm-content .cm-markedit-${role.name}${exclusion}`;
-  variables[selector] = Object.fromEntries((role.properties ?? baseProperties).map(property => [
-    property, `--markedit-${role.name}-${property}`,
-  ]));
+  const headingLevel = /^markdown-heading[1-6]$/.test(role.name);
+  const fontContainer = headingLevel || role.name === 'markdown-heading' || role.name === 'markdown-quote';
+  for (const property of role.properties ?? baseProperties) {
+    let exclusion = role.name === 'markdown-heading-uniform'
+      ? ':not(.cm-markedit-markdown-quote)'
+      : '';
+
+    // Level defaults must not override quote colors or gain priority over inline roles
+    if (headingLevel && (property === 'color' || property === 'text-shadow')) {
+      exclusion = ':where(:not(.cm-markedit-markdown-quote))';
+    }
+
+    // Container typography is a default, not a way to remove Markdown emphasis
+    if (fontContainer && property === 'font-weight') {
+      exclusion = ':where(:not(.cm-markedit-markdown-bold))';
+    } else if (fontContainer && property === 'font-style') {
+      exclusion = ':where(:not(.cm-markedit-markdown-italic))';
+    }
+
+    const selector = `.cm-content .cm-markedit-${role.name}${exclusion}`;
+    const properties = variables[selector] ??= {};
+    properties[property] = `--markedit-${role.name}-${property}`;
+  }
 }
 
 export const semanticHighlighting = [
