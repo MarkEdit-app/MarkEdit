@@ -1,5 +1,5 @@
 import type { ModuleLoader } from '../renderers/loadModule';
-import { globalState } from '../../../common/store';
+import { observePreviewColors, previewColors } from '../colors';
 import scriptTemplate from './script.js?raw';
 import styleTemplate from './style.css?raw';
 
@@ -7,9 +7,9 @@ export type Renderer = (container: HTMLElement, code: string, loadModule: Module
 
 export function renderInFrame(frame: HTMLIFrameElement, renderer: Renderer, code: string): void {
   const updateColors = () => {
-    if (globalState.colors !== undefined) {
-      const { background, text } = globalState.colors;
-      frame.contentWindow?.postMessage({ type: 'preview-colors', background, text }, '*');
+    const colors = previewColors();
+    if (colors !== undefined) {
+      frame.contentWindow?.postMessage({ type: 'preview-colors', ...colors }, '*');
     }
   };
 
@@ -23,11 +23,11 @@ export function renderInFrame(frame: HTMLIFrameElement, renderer: Renderer, code
   };
 
   window.addEventListener('message', rendered);
-  window.addEventListener('editor-colors-changed', updateColors);
+  const colorObserver = observePreviewColors(updateColors);
 
   frame.addEventListener('preview-close', () => {
     window.removeEventListener('message', rendered);
-    window.removeEventListener('editor-colors-changed', updateColors);
+    colorObserver.stopObserving();
   }, { once: true });
 
   frame.addEventListener('load', () => {
@@ -43,9 +43,14 @@ function createFrameDocument(renderer: Renderer): string {
   const frameDocument = document.implementation.createHTMLDocument('');
   frameDocument.documentElement.lang = 'en';
 
-  if (globalState.colors !== undefined) {
-    frameDocument.documentElement.style.setProperty('--preview-background', globalState.colors.background);
-    frameDocument.documentElement.style.setProperty('--preview-text', globalState.colors.text);
+  const colors = previewColors();
+  if (colors !== undefined) {
+    frameDocument.documentElement.style.setProperty('--preview-background', colors.background);
+    frameDocument.documentElement.style.setProperty('--preview-text', colors.text);
+
+    if (colors.custom === true) {
+      frameDocument.documentElement.style.setProperty('--preview-custom-colors', 'true');
+    }
   }
 
   const charset = frameDocument.createElement('meta');

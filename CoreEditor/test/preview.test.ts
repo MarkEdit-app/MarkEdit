@@ -243,7 +243,9 @@ describe('Preview overlay', () => {
   });
 
   test('reduced motion dismisses immediately', () => {
-    jest.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+    const appearance = window.matchMedia('(prefers-reduced-motion: reduce)');
+    jest.spyOn(window, 'matchMedia').mockReturnValue({ ...appearance, matches: true });
+
     const dialog = open(PreviewType.table, 'test');
     dialog?.querySelector('button')?.click();
     expect(dialog?.animate).not.toHaveBeenCalled();

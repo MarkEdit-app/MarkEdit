@@ -122,3 +122,19 @@ tbody tr:nth-child(even) {
     border-color: #3d444d;
   }
 }
+
+/* Keep the existing table palette unless the editor explicitly adopts CSS colors. */
+@container style(--preview-custom-colors) {
+  table {
+    color: var(--preview-text);
+    background: var(--preview-background);
+  }
+
+  th, td {
+    border-color: color-mix(in srgb, var(--preview-text) 20%, transparent);
+  }
+
+  tbody tr:nth-child(even) {
+    background: color-mix(in srgb, var(--preview-text) 4%, var(--preview-background));
+  }
+}
