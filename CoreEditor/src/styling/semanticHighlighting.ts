@@ -2,27 +2,35 @@ import { EditorView } from '@codemirror/view';
 import { Language, languageDataProp, syntaxHighlighting } from '@codemirror/language';
 import { markdownLanguage } from '@codemirror/lang-markdown';
 import { Tag, tagHighlighter } from '@lezer/highlight';
-import type { StyleSpec } from 'style-mod';
 import { tags } from './builder';
 import { nestedMarkdownTags as nestedTags } from './markdownTags';
+import { optionalVariableStyles } from './helper';
+
+const baseProperties = ['color', 'text-shadow'] as const;
 
 interface HighlightRole {
   name: `syntax-${string}` | `markdown-${string}`;
   tags: readonly Tag[];
-  properties?: readonly ('font-weight' | 'font-style')[];
+  properties?: readonly (typeof baseProperties[number] | 'font-weight' | 'font-style' | 'text-underline-position' | 'border-bottom')[];
 }
 
 // General roles precede more specific roles, which win when both are customized
 const syntaxRoles: readonly HighlightRole[] = [
   { name: 'syntax-name', tags: [tags.name] },
+  { name: 'syntax-name-definition', tags: [tags.definition(tags.name)] },
   { name: 'syntax-literal', tags: [tags.literal] },
-  { name: 'syntax-meta', tags: [tags.meta] },
+  { name: 'syntax-meta', tags: [tags.meta], properties: [...baseProperties, 'font-style'] },
   { name: 'syntax-processing-instruction', tags: [tags.processingInstruction] },
   { name: 'syntax-comment', tags: [tags.comment] },
   { name: 'syntax-keyword', tags: [tags.keyword, tags.modifier] },
+  { name: 'syntax-keyword-modifier', tags: [tags.modifier] },
   { name: 'syntax-self', tags: [tags.self] },
   { name: 'syntax-operator', tags: [tags.operator, tags.operatorKeyword] },
   { name: 'syntax-punctuation', tags: [tags.punctuation] },
+  { name: 'syntax-separator', tags: [tags.separator] },
+  { name: 'syntax-bracket-curly', tags: [tags.brace] },
+  { name: 'syntax-bracket-square', tags: [tags.squareBracket] },
+  { name: 'syntax-bracket-angle', tags: [tags.angleBracket] },
   { name: 'syntax-string', tags: [tags.string] },
   { name: 'syntax-string-special', tags: [tags.special(tags.string)] },
   { name: 'syntax-character', tags: [tags.character] },
@@ -35,12 +43,15 @@ const syntaxRoles: readonly HighlightRole[] = [
   { name: 'syntax-variable', tags: [tags.variableName] },
   { name: 'syntax-property', tags: [tags.propertyName] },
   { name: 'syntax-type', tags: [tags.typeName, tags.namespace] },
+  { name: 'syntax-namespace', tags: [tags.namespace] },
   { name: 'syntax-class', tags: [tags.className] },
   { name: 'syntax-attribute', tags: [tags.attributeName, tags.annotation] },
+  { name: 'syntax-annotation', tags: [tags.annotation] },
   { name: 'syntax-tag', tags: [tags.tagName] },
   { name: 'syntax-label', tags: [tags.labelName] },
   { name: 'syntax-constant', tags: [tags.color, tags.constant(tags.name), tags.standard(tags.name)] },
   { name: 'syntax-function', tags: [tags.function(tags.variableName), tags.function(tags.propertyName)] },
+  { name: 'syntax-function-property', tags: [tags.function(tags.propertyName)] },
   { name: 'syntax-property-definition', tags: [tags.definition(tags.propertyName)] },
   { name: 'syntax-type-definition', tags: [tags.definition(tags.typeName)] },
   { name: 'syntax-macro', tags: [tags.macroName, tags.special(tags.variableName)] },
@@ -48,15 +59,16 @@ const syntaxRoles: readonly HighlightRole[] = [
   { name: 'syntax-inserted', tags: [tags.inserted] },
   { name: 'syntax-deleted', tags: [tags.deleted] },
   { name: 'syntax-changed', tags: [tags.changed] },
-  { name: 'syntax-invalid', tags: [tags.invalid] },
+  { name: 'syntax-invalid', tags: [tags.invalid], properties: [...baseProperties, 'border-bottom'] },
 ];
 
 const markdownRoles: readonly HighlightRole[] = [
+  { name: 'markdown-heading', tags: [tags.heading, tags.setextHeading1, tags.setextHeading2], properties: ['font-weight'] },
   { name: 'markdown-quote', tags: [tags.quote] },
-  { name: 'markdown-bold', tags: [tags.strong], properties: ['font-weight'] },
-  { name: 'markdown-italic', tags: [tags.emphasis], properties: ['font-style'] },
+  { name: 'markdown-bold', tags: [tags.strong], properties: [...baseProperties, 'font-weight'] },
+  { name: 'markdown-italic', tags: [tags.emphasis], properties: [...baseProperties, 'font-style'] },
   { name: 'markdown-strikethrough', tags: [tags.strikethrough] },
-  { name: 'markdown-link', tags: [tags.link, tags.url] },
+  { name: 'markdown-link', tags: [tags.link, tags.url], properties: [...baseProperties, 'text-underline-position'] },
   { name: 'markdown-link-destination', tags: [tags.url] },
   { name: 'markdown-inline-code', tags: [tags.inlineCode, nestedTags.InlineCode] },
   { name: 'markdown-divider', tags: [tags.contentSeparator] },
@@ -96,35 +108,17 @@ function highlighter(roles: readonly HighlightRole[], scope?: Language) {
   });
 }
 
-const tokenStyles: Record<string, StyleSpec> = {};
-const ancestorStyles: Record<string, StyleSpec> = {};
+const variables: Record<string, Record<string, string>> = {};
 for (const role of [...syntaxRoles, ...markdownRoles]) {
   const exclusion = role.name === 'markdown-heading-uniform' ? ':not(.cm-markedit-markdown-quote)' : '';
   const selector = `.cm-content .cm-markedit-${role.name}${exclusion}`;
-  const declarations: StyleSpec = {};
-
-  for (const property of ['color', 'text-shadow', ...role.properties ?? []]) {
-    const variable = `--markedit-${role.name}-${property}`;
-
-    // Unlike inherit/revert, revert-rule preserves the other author rules when unset
-    declarations[property] = `var(${variable}, revert-rule)`;
-
-    // Older WebKit needs ancestor-scoped activation to preserve absent declarations
-    ancestorStyles[`@container style(${variable})`] = {
-      [selector]: {
-        [property]: `var(${variable})`,
-      },
-    };
-  }
-
-  tokenStyles[selector] = declarations;
+  variables[selector] = Object.fromEntries((role.properties ?? baseProperties).map(property => [
+    property, `--markedit-${role.name}-${property}`,
+  ]));
 }
 
 export const semanticHighlighting = [
   highlighter(syntaxRoles),
   highlighter(markdownRoles, markdownLanguage),
-  EditorView.theme({
-    '@supports (color: revert-rule)': tokenStyles,
-    '@supports not (color: revert-rule)': ancestorStyles,
-  }),
+  EditorView.theme(optionalVariableStyles(variables)),
 ];

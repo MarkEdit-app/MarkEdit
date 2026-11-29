@@ -1,5 +1,29 @@
 import { BlockWrapper, Decoration, DOMEventHandlers, EditorView, ViewPlugin } from '@codemirror/view';
 import { Range, RangeSet } from '@codemirror/state';
+import type { StyleSpec } from 'style-mod';
+
+export function optionalVariableStyles(variables: Record<string, Record<string, string>>): Record<string, StyleSpec> {
+  const tokenStyles: Record<string, StyleSpec> = {};
+  const ancestorStyles: Record<string, StyleSpec> = {};
+  for (const [selector, properties] of Object.entries(variables)) {
+    const declarations: StyleSpec = {};
+    for (const [property, variable] of Object.entries(properties)) {
+      // Unlike inherit/revert, revert-rule preserves the other author rules when unset
+      declarations[property] = `var(${variable}, revert-rule)`;
+
+      // Older WebKit needs ancestor-scoped activation to preserve absent declarations
+      const query = ancestorStyles[`@container style(${variable})`] ??= {};
+      query[selector] = { [property]: `var(${variable})` };
+    }
+
+    tokenStyles[selector] = declarations;
+  }
+
+  return {
+    '@supports (color: revert-rule)': tokenStyles,
+    '@supports not (color: revert-rule)': ancestorStyles,
+  };
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function createBlockPlugin(builder: () => RangeSet<BlockWrapper>, eventHandlers?: DOMEventHandlers<any>) {
