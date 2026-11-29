@@ -14,6 +14,7 @@ import fixture from '../fixtures/semantic-theme.css?raw';
 import githubFixture from '../fixtures/github-light.css?raw';
 import { runNordReference } from './nordTheme';
 import { runNoctisReference } from './noctisTheme';
+import { runCommonThemeControls } from './themeControls';
 
 const source = [
   '**bold** *italic* ~~strike~~ `inline` [link](https://example.com)',
@@ -639,11 +640,12 @@ try {
   runHeadingInvisibles();
   runNordReference(withAncestorQueries);
   runNoctisReference(withAncestorQueries);
+  runCommonThemeControls(withAncestorQueries);
 
   window.dispatchEvent(new CustomEvent('semantic-theme-result', {
     detail: {
       passed: true,
-      message: `Semantic fixtures (GitHub, Nord and Noctis), uniform contexts, ancestor fallback and heading whitespace passed; token-local overrides ${CSS.supports('color', 'revert-rule') ? 'passed' : 'unavailable on this WebKit'}`,
+      message: `Semantic fixtures, common theme controls, uniform contexts, ancestor fallback and heading whitespace passed; token-local overrides ${CSS.supports('color', 'revert-rule') ? 'passed' : 'unavailable on this WebKit'}`,
     },
   }));
 } catch (error) {

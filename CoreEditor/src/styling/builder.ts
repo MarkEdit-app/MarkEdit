@@ -76,7 +76,7 @@ const sharedStyles: { [selector: string]: StyleSpec } = {
   //   boxShadow: 'inset 0px 0px 0px 1px #f00',
   // },
   '.cm-activeLineGutter': {
-    backgroundColor: 'inherit',
+    backgroundColor: 'var(--markedit-gutter-active-background-color, inherit)',
   },
   '.cm-snippetFieldPosition': {
     borderLeft: 'none',
@@ -112,7 +112,7 @@ const sharedStyles: { [selector: string]: StyleSpec } = {
     pointerEvents: 'none',
   },
   '.cm-md-monospace, .cm-md-monospace *, .cm-md-codeBlock *, .cm-md-table *': {
-    fontFamily: 'ui-monospace, monospace',
+    fontFamily: 'var(--markedit-monospace-font-family, ui-monospace, monospace)',
   },
   '.cm-md-inlineCodeStart': {
     borderTopLeftRadius: '3px',
@@ -133,7 +133,7 @@ const sharedHighlights = [
   { tag: [tags.emphasis, tags.quote], fontStyle: 'italic' },
   { tag: tags.strikethrough, textDecoration: 'line-through' },
   { tag: tags.link, textDecoration: 'underline' },
-  { tag: tags.monospace, fontFamily: 'ui-monospace, monospace' },
+  { tag: tags.monospace, fontFamily: 'var(--markedit-monospace-font-family, ui-monospace, monospace)' },
 ];
 
 function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
@@ -147,6 +147,7 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
 
   const completionMatch = shadowableTextColor(colors.accent);
   const selectedInvisibles = `var(--markedit-invisibles-selected-color, ${adjustAlpha(colors.text, 0.6)})`;
+  const selectedSearchBackground = 'var(--markedit-search-match-selected-background-color, #ffff00)';
 
   const specs: { [key: string]: StyleSpec } = {
     // Root
@@ -172,7 +173,7 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
       backgroundColor: `var(--markedit-gutter-background-color, ${background})`,
     },
     '.cm-lineNumbers > .cm-activeLineGutter': {
-      color: text,
+      color: `var(--markedit-gutter-active-color, ${text})`,
     },
     // Handle of code folding
     '.cm-foldGutter.cm-gutterHover, .cm-foldPlaceholder': {
@@ -187,11 +188,11 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
     },
     '.cm-searchMatch.cm-searchMatch-selected': {
       borderRadius: '2px',
-      boxShadow: '0px 0px 0px 2px #ffff00, 0px 0px 3px 2px rgba(0, 0, 0, 0.4)',
+      boxShadow: `var(--markedit-search-match-selected-box-shadow, 0px 0px 0px 2px ${selectedSearchBackground}, 0px 0px 3px 2px rgba(0, 0, 0, 0.4))`,
     },
     '.cm-searchMatch-selected, .cm-searchMatch-selected *': {
-      color: '#000000 !important',
-      backgroundColor: '#ffff00 !important',
+      color: 'var(--markedit-search-match-selected-color, #000000) !important',
+      backgroundColor: `${selectedSearchBackground} !important`,
     },
     '.cm-selectionMatch': {
       backgroundColor: `var(--markedit-selection-match-background-color, ${colors.selectionHighlight})`,
@@ -204,7 +205,7 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
       boxShadow: '0 4px 16px rgba(0, 0, 0, 0.16)',
     },
     '.cm-tooltip-autocomplete ul li[aria-selected]': {
-      color: text,
+      color: `var(--markedit-completion-selected-color, ${text})`,
       background: `var(--markedit-completion-selected-background, ${completionSelectedBackground})`,
       borderRadius: '6px',
       boxShadow: '0 1px 4px rgba(0, 0, 0, 0.12)',
@@ -278,8 +279,24 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
       '.cm-searchMatch:not(.cm-searchMatch-selected)': {
         outline: '--markedit-search-match-outline',
       },
+      '.cm-content .cm-line .cm-searchMatch:not(.cm-searchMatch-selected), .cm-content .cm-line .cm-searchMatch:not(.cm-searchMatch-selected) *': {
+        color: '--markedit-search-match-color',
+      },
       '.cm-content .cm-line .cm-selectionMatch, .cm-content .cm-line .cm-selectionMatch *': {
         color: '--markedit-selection-match-color',
+      },
+      // Use translucent block tints: opaque backgrounds cover the selection layer
+      '.cm-md-codeBlockWrapper': {
+        'background-color': '--markedit-markdown-code-block-background-color',
+      },
+      '.cm-md-frontMatterWrapper': {
+        'background-color': '--markedit-markdown-frontmatter-background-color',
+      },
+      '.cm-md-tableWrapper': {
+        'background-color': '--markedit-markdown-table-background-color',
+      },
+      '.cm-content .cm-line .cm-md-taskMarker, .cm-content .cm-line .cm-md-taskMarker *': {
+        color: '--markedit-markdown-task-marker-color',
       },
     }),
   }, { dark: scheme === 'dark' });
