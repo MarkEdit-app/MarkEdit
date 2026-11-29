@@ -88,6 +88,40 @@
         }
       }
     },
+    "↑  %@ is ready" : {
+      "comment" : "Menu title format for a downloaded update waiting to be installed",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑  %@ 已就绪"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑  %@ 已就緒"
+          }
+        }
+      }
+    },
+    "↑  Update to %@" : {
+      "comment" : "Menu title format for a new version available",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑  更新到 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑  更新至 %@"
+          }
+        }
+      }
+    },
     "⌘-click to follow" : {
       "comment" : "Tooltip for links",
       "localizations" : {
@@ -135,40 +169,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "⚠️ 此來源未經 MarkEdit 審核，請僅在信任該來源時繼續。"
-          }
-        }
-      }
-    },
-    "✨ %@ is ready" : {
-      "comment" : "Menu title format for a downloaded update waiting to be installed",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "✨ %@ 已就绪"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "✨ %@ 已就緒"
-          }
-        }
-      }
-    },
-    "✨ Update to %@" : {
-      "comment" : "Menu title format for a new version available",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "✨ 更新到 %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "✨ 更新至 %@"
           }
         }
       }

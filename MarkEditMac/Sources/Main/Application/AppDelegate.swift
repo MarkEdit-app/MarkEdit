@@ -325,7 +325,7 @@ private extension AppDelegate {
       return Logger.assertFail("Failed to get mainExtensionsMenu")
     }
 
-    let badgeText = "✨ "
+    let badgeText = "↑  "
     let originalText = menu.title.replacingOccurrences(of: badgeText, with: "")
     let showsBadge = ExtensionRegistry.hasCachedUpdates || !AppPreferences.Extensions.windowHasBeenOpened
     menu.title = "\(showsBadge ? badgeText : "")\(originalText)"
