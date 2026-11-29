@@ -1,5 +1,5 @@
 import { isMotionReduced } from '../../common/utils';
-import { globalState } from '../../common/store';
+import { observePreviewColors, previewColors } from './colors';
 import type { PreviewType } from './index';
 
 let overlay: HTMLDialogElement | undefined;
@@ -13,14 +13,15 @@ export default function createPreviewOverlay(type: PreviewType): HTMLIFrameEleme
   dialog.className = 'cm-previewOverlay';
 
   const updateColors = () => {
-    if (globalState.colors !== undefined) {
-      dialog.style.setProperty('--preview-background', globalState.colors.background);
-      dialog.style.setProperty('--preview-text', globalState.colors.text);
+    const colors = previewColors();
+    if (colors !== undefined) {
+      dialog.style.setProperty('--preview-background', colors.background);
+      dialog.style.setProperty('--preview-text', colors.text);
     }
   };
 
   updateColors();
-  window.addEventListener('editor-colors-changed', updateColors);
+  const colorObserver = observePreviewColors(updateColors);
 
   dialog.setAttribute('aria-label', window.config.localizable?.previewButtonTitle ?? 'Preview');
   dialog.addEventListener('keydown', event => {
@@ -73,7 +74,7 @@ export default function createPreviewOverlay(type: PreviewType): HTMLIFrameEleme
   frame.setAttribute('sandbox', 'allow-scripts');
 
   dialog.addEventListener('close', () => {
-    window.removeEventListener('editor-colors-changed', updateColors);
+    colorObserver.stopObserving();
     frame.dispatchEvent(new Event('preview-close'));
     dialog.remove();
     overlay = undefined;

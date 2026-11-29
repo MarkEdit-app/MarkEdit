@@ -15,6 +15,7 @@ import githubFixture from '../fixtures/github-light.css?raw';
 import { runNordReference } from './nordTheme';
 import { runNoctisReference } from './noctisTheme';
 import { runCommonThemeControls } from './themeControls';
+import { runPreviewColors } from './previewColors';
 
 const source = [
   '**bold** *italic* ~~strike~~ `inline` [link](https://example.com)',
@@ -636,6 +637,7 @@ try {
   }
 
   await runNestedMarkdown();
+  await runPreviewColors();
   runGitHubReference();
   runHeadingInvisibles();
   runNordReference(withAncestorQueries);
@@ -645,7 +647,7 @@ try {
   window.dispatchEvent(new CustomEvent('semantic-theme-result', {
     detail: {
       passed: true,
-      message: `Semantic fixtures, common theme controls, uniform contexts, ancestor fallback and heading whitespace passed; token-local overrides ${CSS.supports('color', 'revert-rule') ? 'passed' : 'unavailable on this WebKit'}`,
+      message: `Semantic fixtures, theme controls, preview colors, ancestor fallback and heading whitespace passed; token-local overrides ${CSS.supports('color', 'revert-rule') ? 'passed' : 'unavailable on this WebKit'}`,
     },
   }));
 } catch (error) {

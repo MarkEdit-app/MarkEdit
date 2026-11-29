@@ -40,10 +40,16 @@ globalThis.addEventListener('message', event => {
     return;
   }
 
-  const { background, text } = event.data;
+  const { background, text, custom } = event.data;
   if (typeof background === 'string' && typeof text === 'string') {
     const style = globalThis.document.documentElement.style;
     style.setProperty('--preview-background', background);
     style.setProperty('--preview-text', text);
+
+    if (custom === true) {
+      style.setProperty('--preview-custom-colors', 'true');
+    } else {
+      style.removeProperty('--preview-custom-colors');
+    }
   }
 });
