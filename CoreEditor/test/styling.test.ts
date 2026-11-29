@@ -98,7 +98,7 @@ describe('Semantic highlighting', () => {
     expect(htmlClasses).not.toContain('cm-markedit-markdown-strikethrough');
   });
 
-  test('preserves marker ancestry and makes color declarations conditional', () => {
+  test('preserves semantic roles and both CSS feature paths', () => {
     const state = EditorState.create({ extensions: classHighlighters });
     const scope = markdownLanguage.parser.parse('').type;
     const classes = highlightingFor(state, [tags.tableMark], scope)?.split(' ');
@@ -108,11 +108,30 @@ describe('Semantic highlighting', () => {
       'cm-markedit-markdown-table-marker',
     ]));
 
+    for (const tag of [tags.heading1, tags.setextHeading1, tags.setextHeading2]) {
+      expect(highlightingFor(state, [tag], scope)).toContain('cm-markedit-markdown-heading-uniform');
+    }
+
+    expect(highlightingFor(state, [tags.quote], scope)).toContain('cm-markedit-markdown-quote-uniform');
     const rules = state.facet(EditorView.styleModule).flatMap(module => module.getRules().split('\n'));
-    const bold = rules.find(rule => rule.startsWith('@container style(--markedit-markdown-bold-color) {'));
-    expect(bold).toContain('color: var(--markedit-markdown-bold-color)');
-    expect(bold).not.toContain('inherit');
-    expect(bold).not.toContain('!important');
+    const modern = rules.find(rule => rule.startsWith('@supports (color: revert-rule) {'));
+    for (const property of ['color', 'text-shadow', 'font-weight']) {
+      expect(modern).toContain(`${property}: var(--markedit-markdown-bold-${property}, revert-rule)`);
+    }
+
+    expect(modern).toContain('.cm-content .cm-markedit-markdown-heading-uniform:not(.cm-markedit-markdown-quote)');
+    expect(modern).toContain('.cm-content .cm-markedit-markdown-quote-uniform');
+    for (const context of ['heading', 'quote']) {
+      for (const property of ['color', 'text-shadow']) {
+        expect(modern).toContain(`${property}: var(--markedit-markdown-${context}-uniform-${property}, revert-rule)`);
+      }
+    }
+
+    const fallback = rules.find(rule => rule.startsWith('@supports not (color: revert-rule) {'));
+    expect(fallback).toContain('@container style(--markedit-markdown-bold-color) {');
+    expect(fallback).toContain('color: var(--markedit-markdown-bold-color)');
+    expect(fallback).not.toContain('inherit');
+    expect(fallback).not.toContain('!important');
   });
 });
 

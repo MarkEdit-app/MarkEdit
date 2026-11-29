@@ -113,6 +113,38 @@ function runHeadingInvisibles() {
   }
 }
 
+function withAncestorQueries(check: () => void) {
+  const originals: { sheet: CSSStyleSheet; index: number; text: string }[] = [];
+  try {
+    for (const sheet of document.styleSheets) {
+      for (let index = 0; index < sheet.cssRules.length; ++index) {
+        const rule = sheet.cssRules[index];
+        if (!(rule instanceof CSSSupportsRule) || !rule.conditionText.includes('color: revert-rule')) {
+          continue;
+        }
+
+        // Force the older browser path without changing its generated declarations
+        const text = rule.cssText;
+        const condition = rule.conditionText.replace('revert-rule', 'markedit-unsupported');
+        sheet.insertRule(text.replace(rule.conditionText, condition), index);
+        sheet.deleteRule(index + 1);
+        originals.push({ sheet, index, text });
+      }
+    }
+
+    if (originals.length === 0) {
+      throw new Error('Missing semantic feature queries');
+    }
+
+    check();
+  } finally {
+    for (const { sheet, index, text } of originals.reverse()) {
+      sheet.insertRule(text, index);
+      sheet.deleteRule(index + 1);
+    }
+  }
+}
+
 function run(theme: string) {
   const htmlLanguage = html().language;
   const view = new EditorView({
@@ -164,6 +196,15 @@ function run(theme: string) {
     if (theme === 'synthwave84' && before.quote['text-shadow'] === 'none') {
       throw new Error('SynthWave quote must exercise a nonempty shadow');
     }
+
+    withAncestorQueries(() => {
+      const legacy = sample();
+      for (const name of Object.keys(selectors)) {
+        for (const property of properties) {
+          equal(legacy[name][property], before[name][property], `${theme}/${name}/legacy default ${property}`);
+        }
+      }
+    });
 
     style.textContent = fixture;
     document.head.appendChild(style);
@@ -474,41 +515,104 @@ function runGitHubReference() {
       }
     };
 
-    style.textContent = githubFixture;
-    document.head.appendChild(style);
-    compare(sample(elements), expected, 'over Solarized Light');
+    const check = (tokenLocal: boolean) => {
+      compare(sample(referenceElements), expected, 'GitHub defaults');
+      compare(sample(elements), before, 'Solarized defaults');
 
-    style.remove();
-    compare(sample(elements), before, 'restoration');
+      style.textContent = githubFixture;
+      document.head.appendChild(style);
+      compare(sample(elements), expected, 'over Solarized Light');
 
-    const headingOverrides = [
-      { text: '# Heading', role: 'marker' },
-      { text: 'bold heading', role: 'bold' },
-      { text: 'Italic heading', role: 'italic' },
-      { text: 'heading link', role: 'link' },
-    ];
+      style.remove();
+      compare(sample(elements), before, 'restoration');
 
-    style.textContent = `.cm-editor {
-      ${headingOverrides.map(({ role }) => `
-        --markedit-markdown-${role}-color: #123456;
-        --markedit-markdown-${role}-text-shadow: 0 0 2px #654321;
-      `).join('\n')}
-    }`;
+      const headingOverrides = [
+        { text: '# Heading', role: 'marker' },
+        { text: 'bold heading', role: 'bold' },
+        { text: 'Italic heading', role: 'italic' },
+        { text: 'heading link', role: 'link' },
+      ];
 
-    document.head.appendChild(style);
-    const overridden = sample(elements);
-    for (const { text, role } of headingOverrides) {
-      const values = overridden.get(`markdown/${text}`);
-      if (values === undefined) {
-        throw new Error(`Missing heading override probe: ${role}`);
+      style.textContent = `.cm-editor {
+        ${headingOverrides.map(({ role }) => `
+          --markedit-markdown-${role}-color: #123456;
+          --markedit-markdown-${role}-text-shadow: 0 0 2px #654321;
+        `).join('\n')}
+      }`;
+
+      document.head.appendChild(style);
+      const overridden = sample(elements);
+      for (const { text, role } of headingOverrides) {
+        const values = overridden.get(`markdown/${text}`);
+        if (values === undefined) {
+          throw new Error(`Missing heading override probe: ${role}`);
+        }
+
+        equal(values.color, 'rgb(18, 52, 86)', `heading/${role}/explicit color`);
+        equal(values['text-shadow'], 'rgb(101, 67, 33) 0px 0px 2px', `heading/${role}/explicit shadow`);
       }
 
-      equal(values.color, 'rgb(18, 52, 86)', `heading/${role}/explicit color`);
-      equal(values['text-shadow'], 'rgb(101, 67, 33) 0px 0px 2px', `heading/${role}/explicit shadow`);
-    }
+      style.textContent += `.cm-editor {
+        --markedit-markdown-heading-uniform-color: #abcdef;
+        --markedit-markdown-heading-uniform-text-shadow: none;
+        --markedit-markdown-quote-uniform-color: #fedcba;
+        --markedit-markdown-quote-uniform-text-shadow: none;
+      }`;
 
-    style.remove();
-    compare(sample(elements), before, 'heading override restoration');
+      const uniform = sample(elements);
+      const contexts = [
+        { texts: headingOverrides.map(({ text }) => text), color: 'rgb(171, 205, 239)' },
+        { texts: ['Quoted heading', 'bold quote', 'italic quote', 'quoted link'], color: 'rgb(254, 220, 186)' },
+      ];
+
+      for (const { texts, color } of contexts) {
+        for (const text of texts) {
+          const values = uniform.get(`markdown/${text}`);
+          if (values === undefined) {
+            throw new Error(`Missing uniform context probe: ${text}`);
+          }
+
+          equal(values.color, color, `${text}/uniform color`);
+          equal(values['text-shadow'], 'none', `${text}/uniform shadow`);
+        }
+      }
+
+      style.remove();
+      compare(sample(elements), before, 'context override restoration');
+
+      style.textContent = `
+        .cm-markedit-markdown-bold {
+          --markedit-markdown-bold-font-weight: normal;
+          --markedit-markdown-bold-color: #123456;
+          --markedit-markdown-bold-text-shadow: 0 0 2px #654321;
+        }
+        .cm-markedit-markdown-italic {
+          --markedit-markdown-italic-font-style: normal;
+        }
+      `;
+
+      document.head.appendChild(style);
+      if (tokenLocal) {
+        const bold = referenceElements.get('markdown/bold**');
+        const italic = referenceElements.get('markdown/italic*');
+        if (bold === undefined || italic === undefined) {
+          throw new Error('Missing token-local formatting probes');
+        }
+
+        equal(getComputedStyle(bold).fontWeight, '400', 'token-local/font-weight');
+        equal(getComputedStyle(bold).color, 'rgb(18, 52, 86)', 'token-local/color');
+        equal(getComputedStyle(bold).textShadow, 'rgb(101, 67, 33) 0px 0px 2px', 'token-local/shadow');
+        equal(getComputedStyle(italic).fontStyle, 'normal', 'token-local/font-style');
+      } else {
+        compare(sample(referenceElements), expected, 'legacy token-only values remain inactive');
+      }
+
+      style.remove();
+      compare(sample(referenceElements), expected, 'token-local restoration');
+    };
+
+    check(CSS.supports('color', 'revert-rule'));
+    withAncestorQueries(() => check(false));
   } finally {
     style.remove();
     for (const editor of [reference, view]) {
@@ -533,7 +637,10 @@ try {
   runHeadingInvisibles();
 
   window.dispatchEvent(new CustomEvent('semantic-theme-result', {
-    detail: { passed: true, message: 'Semantic fixtures: application, precedence, restoration, nested Markdown, GitHub CSS reference and heading whitespace' },
+    detail: {
+      passed: true,
+      message: `Semantic fixtures, uniform contexts, ancestor fallback and heading whitespace passed; token-local overrides ${CSS.supports('color', 'revert-rule') ? 'passed' : 'unavailable on this WebKit'}`,
+    },
   }));
 } catch (error) {
   window.dispatchEvent(new CustomEvent('semantic-theme-result', {

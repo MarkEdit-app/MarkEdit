@@ -61,6 +61,7 @@ const markdownRoles: readonly HighlightRole[] = [
   { name: 'markdown-inline-code', tags: [tags.inlineCode, nestedTags.InlineCode] },
   { name: 'markdown-divider', tags: [tags.contentSeparator] },
   { name: 'markdown-code-info', tags: [tags.codeInfo, nestedTags.CodeInfo] },
+
   // Delimiters may also carry formatting tags; their explicit colors take precedence
   { name: 'markdown-marker', tags: [tags.processingInstruction, tags.listMark, tags.quoteMark, tags.linkMark, tags.codeMark] },
   { name: 'markdown-list-marker', tags: [tags.listMark, nestedTags.ListMark] },
@@ -68,6 +69,10 @@ const markdownRoles: readonly HighlightRole[] = [
   { name: 'markdown-quote-marker', tags: [tags.quoteMark, nestedTags.QuoteMark] },
   { name: 'markdown-link-marker', tags: [tags.linkMark, nestedTags.LinkMark] },
   { name: 'markdown-code-marker', tags: [tags.codeMark, nestedTags.CodeMark] },
+
+  // Uniform context paint wins only when explicitly supplied
+  { name: 'markdown-heading-uniform', tags: [tags.heading, tags.setextHeading1, tags.setextHeading2] },
+  { name: 'markdown-quote-uniform', tags: [tags.quote] },
 ];
 
 function highlighter(roles: readonly HighlightRole[], scope?: Language) {
@@ -91,23 +96,35 @@ function highlighter(roles: readonly HighlightRole[], scope?: Language) {
   });
 }
 
-const styles: Record<string, StyleSpec> = {};
+const tokenStyles: Record<string, StyleSpec> = {};
+const ancestorStyles: Record<string, StyleSpec> = {};
 for (const role of [...syntaxRoles, ...markdownRoles]) {
+  const exclusion = role.name === 'markdown-heading-uniform' ? ':not(.cm-markedit-markdown-quote)' : '';
+  const selector = `.cm-content .cm-markedit-${role.name}${exclusion}`;
+  const declarations: StyleSpec = {};
+
   for (const property of ['color', 'text-shadow', ...role.properties ?? []]) {
     const variable = `--markedit-${role.name}-${property}`;
 
-    // Queries read ancestors; token-only values cannot activate a rule.
-    // An absent variable must add no declaration, not an "inherit" override.
-    styles[`@container style(${variable})`] = {
-      [`.cm-content .cm-markedit-${role.name}`]: {
+    // Unlike inherit/revert, revert-rule preserves the other author rules when unset
+    declarations[property] = `var(${variable}, revert-rule)`;
+
+    // Older WebKit needs ancestor-scoped activation to preserve absent declarations
+    ancestorStyles[`@container style(${variable})`] = {
+      [selector]: {
         [property]: `var(${variable})`,
       },
     };
   }
+
+  tokenStyles[selector] = declarations;
 }
 
 export const semanticHighlighting = [
   highlighter(syntaxRoles),
   highlighter(markdownRoles, markdownLanguage),
-  EditorView.theme(styles),
+  EditorView.theme({
+    '@supports (color: revert-rule)': tokenStyles,
+    '@supports not (color: revert-rule)': ancestorStyles,
+  }),
 ];
