@@ -16,6 +16,7 @@ import { runNordReference } from './nordTheme';
 import { runNoctisReference } from './noctisTheme';
 import { runCommonThemeControls } from './themeControls';
 import { runPreviewColors } from './previewColors';
+import { runBackgroundColor } from './backgroundColor';
 
 const source = [
   '**bold** *italic* ~~strike~~ `inline` [link](https://example.com)',
@@ -638,6 +639,7 @@ try {
 
   await runNestedMarkdown();
   await runPreviewColors();
+  runBackgroundColor();
   runGitHubReference();
   runHeadingInvisibles();
   runNordReference(withAncestorQueries);
