@@ -91,7 +91,9 @@ export async function resetEditor(
   // Honest flag, set before the view so extensions don't need an extra reconfigure pass
   editingState.hasSelection = !initialSelection.empty;
 
+  storage.backgroundObserver?.stopObserving();
   tryGetEditor()?.destroy();
+
   window.editor = new EditorView({
     state: EditorState.create({
       doc: initialDoc,
@@ -175,8 +177,7 @@ export async function resetEditor(
   }
 
   applyReducedMotion(isMotionReduced());
-  observeBackgroundColorChanges(editor.dom);
-  afterDomUpdate(notifyBackgroundColor);
+  storage.backgroundObserver = observeBackgroundColorChanges(editor.dom);
 
   // Recalculate text metrics to update the max height of autocomplete
   requestAnimationFrame(() => recalculateTextMetrics());
@@ -349,19 +350,44 @@ function observeContentHeightChanges(scrollDOM: HTMLElement) {
 }
 
 function observeBackgroundColorChanges(element: HTMLElement) {
-  const observer = new MutationObserver(() => {
+  let backgroundColor = '';
+  const update = () => {
     const currentColor = getComputedStyle(element).backgroundColor;
-    if (currentColor !== storage.backgroundColor) {
-      storage.backgroundColor = currentColor;
+    if (currentColor !== backgroundColor) {
+      backgroundColor = currentColor;
       notifyBackgroundColor(currentColor);
     }
-  });
+  };
 
+  const initialUpdate = setTimeout(update, 50);
+  const observer = new MutationObserver(update);
   observer.observe(element, {
     attributes: true,
     attributeFilter: ['class', 'style'],
     subtree: false,
   });
+
+  const appearance = matchMedia('(prefers-color-scheme: dark)');
+  appearance.addEventListener('change', update);
+
+  const finishTransition = (event: TransitionEvent) => {
+    if (event.target === element && event.pseudoElement === '' && event.propertyName === 'background-color') {
+      update();
+    }
+  };
+
+  element.addEventListener('transitionend', finishTransition);
+  element.addEventListener('transitioncancel', finishTransition);
+
+  return {
+    stopObserving() {
+      clearTimeout(initialUpdate);
+      observer.disconnect();
+      appearance.removeEventListener('change', update);
+      element.removeEventListener('transitionend', finishTransition);
+      element.removeEventListener('transitioncancel', finishTransition);
+    },
+  };
 }
 
 function fixWebKitWheelIssues(scrollDOM: HTMLElement) {
@@ -407,12 +433,11 @@ function fixWebKitWheelIssues(scrollDOM: HTMLElement) {
 
 const storage: {
   scrollTimer: ReturnType<typeof setTimeout> | undefined;
-  backgroundColor: string;
+  backgroundObserver?: ReturnType<typeof observeBackgroundColorChanges>;
   viewportScale: number;
   bottomPanelHeight: number;
 } = {
   scrollTimer: undefined,
-  backgroundColor: '',
   viewportScale: 1.0,
   bottomPanelHeight: 0.0,
 };

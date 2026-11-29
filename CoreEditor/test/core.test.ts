@@ -7,6 +7,7 @@ import { editingState } from '../src/common/store';
 import { tryGetEditor } from '../src/common/utils';
 import { caretScrollDefaults } from '../src/modules/selection';
 import { undo, redo } from '../src/@vendor/commands/history';
+import { notifyBackgroundColor } from '../src/styling/helper';
 import normalizeSelection from '../src/modules/selection/normalizeSelection';
 import * as styling from '../src/styling/config';
 
@@ -33,6 +34,66 @@ window.config = {
   invisiblesBehavior: 'never',
   indentBehavior: 'never',
 } as Config;
+
+describe('native background observation', () => {
+  test('updates on appearance and transition completion and cleans up on reset', async () => {
+    const appearance = window.matchMedia('(prefers-color-scheme: dark)');
+    const add = jest.spyOn(appearance, 'addEventListener');
+    const remove = jest.spyOn(appearance, 'removeEventListener');
+    const originalMatchMedia = window.matchMedia;
+    jest.spyOn(window, 'matchMedia').mockImplementation(query => (
+      query === '(prefers-color-scheme: dark)' ? appearance : originalMatchMedia(query)
+    ));
+
+    const sheet = document.head.appendChild(document.createElement('style'));
+    try {
+      await resetEditor('Colors');
+      await new Promise(resolve => setTimeout(resolve, 60));
+
+      const initialCalls = jest.mocked(notifyBackgroundColor).mock.calls.length;
+      expect(initialCalls).toBeGreaterThan(0);
+
+      const update = add.mock.calls.at(-1)?.[1];
+      if (typeof update !== 'function') {
+        throw new Error('Missing appearance listener');
+      }
+
+      sheet.textContent = '.cm-editor { background-color: #123456 !important; }';
+      update(new Event('change'));
+      expect(notifyBackgroundColor).toHaveBeenLastCalledWith('rgb(18, 52, 86)');
+
+      const count = jest.mocked(notifyBackgroundColor).mock.calls.length;
+      update(new Event('change'));
+      expect(jest.mocked(notifyBackgroundColor).mock.calls).toHaveLength(count);
+
+      const element = window.editor.dom;
+      const removeListener = jest.spyOn(element, 'removeEventListener');
+      const transition = (type: string, propertyName = 'background-color', pseudoElement = '') => (
+        Object.assign(new Event(type, { bubbles: true }), { propertyName, pseudoElement })
+      );
+
+      sheet.textContent = '.cm-editor { background-color: #abcdef !important; }';
+      window.editor.contentDOM.dispatchEvent(transition('transitionend'));
+      element.dispatchEvent(transition('transitionend', 'opacity'));
+      element.dispatchEvent(transition('transitionend', 'background-color', '::before'));
+      expect(jest.mocked(notifyBackgroundColor).mock.calls).toHaveLength(count);
+
+      element.dispatchEvent(transition('transitionend'));
+      expect(notifyBackgroundColor).toHaveBeenLastCalledWith('rgb(171, 205, 239)');
+      sheet.textContent = '.cm-editor { background-color: #654321 !important; }';
+      element.dispatchEvent(transition('transitioncancel'));
+      expect(notifyBackgroundColor).toHaveBeenLastCalledWith('rgb(101, 67, 33)');
+
+      await resetEditor('Reset colors');
+      expect(remove).toHaveBeenCalledWith('change', update);
+      expect(removeListener).toHaveBeenCalledWith('transitionend', expect.any(Function));
+      expect(removeListener).toHaveBeenCalledWith('transitioncancel', expect.any(Function));
+    } finally {
+      sheet.remove();
+      jest.restoreAllMocks();
+    }
+  });
+});
 
 describe('restoreFocus', () => {
   let nestedEditor: EditorView | undefined;
