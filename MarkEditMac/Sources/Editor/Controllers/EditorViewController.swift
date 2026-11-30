@@ -40,55 +40,9 @@ final class EditorViewController: NSViewController {
   weak var presentedMenu: NSMenu?
   weak var presentedPopover: NSPopover?
 
-  var editorText: String? {
-    get async {
-      guard hasFinishedLoading else {
-        return nil
-      }
-
-      return try? await bridge.core.getEditorText()
-    }
-  }
-
-  var tableOfContents: [HeadingInfo]? {
-    get async {
-      guard hasFinishedLoading else {
-        return nil
-      }
-
-      return try? await bridge.toc.getTableOfContents()
-    }
-  }
-
-  /// Whether the content is editable, the user can toggle the read-only state at any time.
-  var isReadOnlyMode: Bool {
-    get {
-      document?.isReadOnlyMode ?? false
-    }
-    set {
-      document?.isReadOnlyMode = newValue
-    }
-  }
-
   lazy var bridge = WebModuleBridge(
     webView: webView
   )
-
-  var document: EditorDocument? {
-    representedObject as? EditorDocument
-  }
-
-  var spellChecker: NSSpellChecker {
-    NSSpellChecker.shared
-  }
-
-  var isFindPanelFirstResponder: Bool {
-    guard findPanel.mode != .hidden else {
-      return false
-    }
-
-    return findPanel.isFirstResponder || replacePanel.isFirstResponder
-  }
 
   // Custom views to apply blur effects to the title bar
   let modernBackgroundView = NSView()
