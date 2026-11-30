@@ -2,7 +2,7 @@ import * as cmView from '@codemirror/view';
 import * as cmState from '@codemirror/state';
 import * as cmLanguage from '@codemirror/language';
 import * as cmLangMarkdown from '@codemirror/lang-markdown';
-import * as cmCommands from '@codemirror/commands';
+import * as cmCommands from './commands';
 import * as cmSearch from '@codemirror/search';
 import * as cmAutocomplete from '@codemirror/autocomplete';
 
@@ -10,8 +10,6 @@ import * as lezerCommon from '@lezer/common';
 import * as lezerHighlight from '@lezer/highlight';
 import * as lezerMarkdown from '@lezer/markdown';
 import * as lezerLr from '@lezer/lr';
-
-import * as customHistory from '../@vendor/commands/history';
 
 import { TextEditor } from './editor';
 import { Translator } from './translation';
@@ -30,10 +28,7 @@ export function initMarkEditModules() {
     state: cmState,
     language: cmLanguage,
     langMarkdown: cmLangMarkdown,
-    commands: {
-      ...cmCommands,
-      ...customHistory,
-    },
+    commands: { ...cmCommands },
     search: cmSearch,
     autocomplete: cmAutocomplete,
   };
