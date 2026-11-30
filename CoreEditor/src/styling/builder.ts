@@ -139,14 +139,14 @@ const sharedHighlights = [
 function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
   const text = `var(--markedit-editor-color, ${colors.text})`;
   const background = `var(--markedit-editor-background-color, ${colors.background})`;
-  const completionBackground = scheme === 'dark'
-    ? `linear-gradient(#ffffff08, #ffffff08), ${adjustAlpha(colors.background, 0.85)}`
-    : `linear-gradient(#00000008, #00000008), ${adjustAlpha(colors.background, 0.85)}`;
+  const completionTint = scheme === 'dark' ? '#ffffff08' : '#00000008';
+  const completionBackground = (color: string) =>
+    `linear-gradient(${completionTint}, ${completionTint}), ${adjustAlpha(color, 0.85)}`;
   const completionSelectedBackground = scheme === 'dark'
     ? `linear-gradient(#ffffff24, #ffffff24), ${background}` : background;
 
   const completionMatch = shadowableTextColor(colors.accent);
-  const selectedInvisibles = `var(--markedit-invisibles-selected-color, ${adjustAlpha(colors.text, 0.6)})`;
+  const selectedInvisibles = `var(--markedit-invisibles-selected-color, var(--markedit-invisibles-selected-fallback-color, ${adjustAlpha(colors.text, 0.6)}))`;
   const selectedSearchBackground = 'var(--markedit-search-match-selected-background-color, #ffff00)';
 
   const specs: { [key: string]: StyleSpec } = {
@@ -200,7 +200,7 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
     // Autocomplete
     '.cm-tooltip-autocomplete': {
       border: `1px solid var(--markedit-completion-border-color, ${adjustAlpha(colors.text, 0.2)})`,
-      background: `var(--markedit-completion-background, ${completionBackground})`,
+      background: `var(--markedit-completion-background, ${completionBackground(colors.background)})`,
       backdropFilter: 'blur(16px) saturate(70%)',
       boxShadow: '0 4px 16px rgba(0, 0, 0, 0.16)',
     },
@@ -246,6 +246,24 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
     },
     '.cm-md-previewButton': {
       backgroundImage: createPreviewButtonImage(colors.comment),
+    },
+    // Derive neutral UI colors only when the editor explicitly overrides them
+    '@container style(--markedit-editor-background-color)': {
+      '.cm-tooltip-autocomplete': {
+        background: `var(--markedit-completion-background, ${completionBackground(background)})`,
+      },
+    },
+    '@container style(--markedit-editor-color)': {
+      '.cm-tooltip-autocomplete': {
+        borderColor: `var(--markedit-completion-border-color, ${adjustAlpha(text, 0.2)})`,
+      },
+      '.cm-foldGutter.cm-gutterHover, .cm-foldPlaceholder': {
+        color: `var(--markedit-fold-color, ${adjustAlpha(text, 0.4)})`,
+      },
+      // Let pseudo-elements inherit the derived tint rather than query it themselves
+      '.cm-selectedVisible': {
+        '--markedit-invisibles-selected-fallback-color': adjustAlpha(text, 0.6),
+      },
     },
   };
 

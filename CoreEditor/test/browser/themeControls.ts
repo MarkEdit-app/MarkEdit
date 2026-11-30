@@ -219,6 +219,66 @@ export function runCommonThemeControls(withAncestorQueries: (check: () => void) 
 
     check();
     withAncestorQueries(check);
+
+    ui.innerHTML += `
+      <span class="cm-foldGutter cm-gutterHover"></span><span class="cm-foldPlaceholder"></span>
+      <div class="cm-selectedVisible">
+        <span class="cm-visibleSpace"></span><span class="cm-visibleLineBreak"></span><span class="cm-visibleTab"></span>
+      </div>
+    `;
+
+    const derivedCases = [
+      ['.cm-tooltip-autocomplete', 'background-color', '#fff4dc', 85, 'completion-background', null],
+      ['.cm-tooltip-autocomplete', 'border-top-color', '#38234f', 20, 'completion-border-color', null],
+      ['.cm-foldGutter', 'color', '#38234f', 40, 'fold-color', null],
+      ['.cm-foldPlaceholder', 'color', '#38234f', 40, 'fold-color', null],
+      ['.cm-visibleSpace', 'color', '#38234f', 60, 'invisibles-selected-color', '::before'],
+      ['.cm-visibleLineBreak', 'color', '#38234f', 60, 'invisibles-selected-color', '::before'],
+      ['.cm-visibleTab', 'background-color', '#38234f', 60, 'invisibles-selected-color', null],
+    ] as const;
+
+    const sample = () => derivedCases.map(([selector, property, , , , pseudo]) => {
+      const element = ui.querySelector(selector);
+      if (element === null) {
+        throw new Error(`Missing derived-color surface: ${selector}`);
+      }
+
+      return getComputedStyle(element, pseudo).getPropertyValue(property);
+    });
+
+    const compareDerived = (expected: string[], phase: string) => {
+      sample().forEach((actual, index) => {
+        if (actual !== expected[index]) {
+          throw new Error(`Derived ${derivedCases[index][0]} ${phase}: expected ${expected[index]}, received ${actual}`);
+        }
+      });
+    };
+
+    const original = sample();
+    const probe = ui.appendChild(document.createElement('span'));
+    const derived = derivedCases.map(([, , color, opacity]) => {
+      probe.style.color = `color-mix(in srgb, ${color} ${opacity}%, transparent)`;
+      return getComputedStyle(probe).color;
+    });
+
+    probe.remove();
+    view.dom.style.setProperty('--markedit-editor-background-color', '#fff4dc');
+    view.dom.style.setProperty('--markedit-editor-color', '#38234f');
+    compareDerived(derived, 'editor-only overrides');
+
+    for (const [, , , , role] of derivedCases) {
+      view.dom.style.setProperty(`--markedit-${role}`, '#abcdef');
+    }
+
+    compareDerived(derivedCases.map(() => 'rgb(171, 205, 239)'), 'explicit component overrides');
+    for (const [, , , , role] of derivedCases) {
+      view.dom.style.removeProperty(`--markedit-${role}`);
+    }
+
+    compareDerived(derived, 'component overrides removed');
+    view.dom.style.removeProperty('--markedit-editor-background-color');
+    view.dom.style.removeProperty('--markedit-editor-color');
+    compareDerived(original, 'editor overrides removed');
   } finally {
     style.remove();
     view.destroy();
