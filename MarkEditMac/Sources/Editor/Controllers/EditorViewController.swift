@@ -81,7 +81,8 @@ final class EditorViewController: NSViewController {
   }()
 
   private(set) lazy var webView: WKWebView = {
-    let scriptContexts = AppCustomization.userScripts().map { script in
+    let installed = AppCustomization.isSafeMode ? [] : ExtensionConfig.installed
+    let scriptContexts = AppCustomization.userScripts(installed: installed).map { script in
       (
         context: EditorModuleSecretStorage.Context(id: script.id, path: script.path),
         source: script.source
@@ -139,10 +140,7 @@ final class EditorViewController: NSViewController {
     let theme = AppTheme.current.editorTheme
     DispatchQueue.global(qos: .userInitiated).async {
       let scriptSources = EditorUserAsset.contextualSources(for: scriptInputs)
-      let styles = AppCustomization.isSafeMode ? [] : [
-        AppCustomization.stylesDirectory.styleContents().joined(separator: "\n"),
-        AppCustomization.editorStyle.fileContents,
-      ]
+      let styles = AppCustomization.userStyles(installed: installed)
 
       let html = ([
         EditorIndexHtml.fromAppBundle(

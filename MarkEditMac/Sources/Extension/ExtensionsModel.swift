@@ -87,9 +87,9 @@ final class ExtensionsModel {
     let installed: ExtensionConfig.Installed?
     let entry: ExtensionEntry?
 
-    /// The registry category (extension or theme), when known.
+    /// Installed stylesheets are themes; otherwise use the registry category.
     var category: ExtensionEntry.Category? {
-      entry?.category
+      installed?.fileType == .stylesheet ? .theme : entry?.category
     }
 
     /// Palette(s) driving the illustrated theme preview.
@@ -112,20 +112,21 @@ final class ExtensionsModel {
       entry?.featured ?? false
     }
 
-    /// An installed extension with no tracked version, a local script not from the registry.
+    /// An installed extension with no tracked version.
     var isLocal: Bool {
       isInstalled && version == nil
     }
 
-    /// A local script with no registry entry and no source url, only its file name is meaningful.
+    /// A local file with no registry entry and no source url, only its file name is meaningful.
     var isUntracked: Bool {
       isLocal && entry == nil && installed?.url == nil
     }
 
-    /// Row title, the registry name or the local file path for untracked scripts.
+    /// Row title, the registry name or the local file path for untracked files.
     var displayName: String {
       if isUntracked, let file = installed?.file, !file.isEmpty {
-        return "Documents ‣ scripts ‣ \(file)"
+        let directory = installed?.fileType == .stylesheet ? "styles" : "scripts"
+        return "Documents ‣ \(directory) ‣ \(file)"
       }
 
       return name
@@ -385,13 +386,12 @@ extension ExtensionsModel {
     NSWorkspace.shared.open(AppCustomization.scriptsDirectory.fileURL)
   }
 
-  /// Reveals the extension's script file in Finder, falling back to the scripts folder.
-  func revealScriptFile(_ item: Item) {
-    guard let file = item.installed?.file, !file.isEmpty else {
+  /// Reveals the installed file in Finder.
+  func revealInstalledFile(_ item: Item) {
+    guard let fileURL = item.installed?.fileURL(in: ApplicationEnvironment.documentsDirectory) else {
       return openScriptsFolder()
     }
 
-    let fileURL = AppCustomization.scriptsDirectory.fileURL.appending(path: file, directoryHint: .notDirectory)
     NSWorkspace.shared.activateFileViewerSelecting([fileURL])
   }
 
@@ -419,7 +419,7 @@ private extension ExtensionsModel {
     }?.id
 
     let beforeIDs = Set(installedItems.compactMap { item in
-      let isBoundary = item.entry == nil || (category == .extension && item.category == .theme)
+      let isBoundary = item.category == nil || (category == .extension && item.category == .theme)
       return isBoundary ? item.id : nil
     })
 

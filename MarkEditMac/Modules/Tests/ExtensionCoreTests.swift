@@ -270,6 +270,15 @@ final class ExtensionCoreTests: XCTestCase {
     XCTAssertTrue(updates.isEmpty)
   }
 
+  func testAvailableUpdatesOnlyOffersCSSForAnInstalledStylesheet() {
+    let theme = makeEntry(id: "paper", version: "2.0.0", category: .theme, url: "https://example.com/paper.css")
+    let index = makeIndex([theme])
+    let script = makeInstalled(id: "paper", version: "1.0.0")
+    let stylesheet = ExtensionConfig.Installed(id: "paper", version: "1.0.0", url: nil, sha256: nil, file: "paper.css", enabled: false, installDate: nil)
+    XCTAssertTrue(ExtensionRegistry.availableUpdates(index: index, installed: [script]).isEmpty)
+    XCTAssertEqual(ExtensionRegistry.availableUpdates(index: index, installed: [stylesheet]).first?.installed, stylesheet)
+  }
+
   // MARK: - hasCachedUpdates
 
   func testHasCachedUpdatesFalseWithoutCache() throws {
@@ -486,8 +495,24 @@ final class ExtensionCoreTests: XCTestCase {
       try Data(id.utf8).write(to: scripts.appending(path: "\(id).js", directoryHint: .notDirectory))
     }
 
+    let styles = dir.appending(path: "styles", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: styles, withIntermediateDirectories: true)
+    for id in ["theme-c", "theme-b", "theme-a", "local-b"] {
+      try Data(id.utf8).write(to: styles.appending(path: "\(id).css", directoryHint: .notDirectory))
+    }
+
+    try Data().write(to: dir.appending(path: "editor.css"))
     ExtensionConfig.reconcileInstalled()
-    XCTAssertEqual(installedIds(in: dir), ["extension-a", "theme-a", "local-a", "local-b"])
+
+    XCTAssertEqual(installedIds(in: dir), ["extension-a", "theme-a", "local-a", "local-b", "theme-b", "theme-c"])
+    XCTAssertEqual(ExtensionConfig.installed.first { $0.id == "theme-a" }?.file, "theme-a.js")
+    XCTAssertEqual(ExtensionConfig.installed.last?.file, "theme-c.css")
+
+    let installed = ExtensionConfig.installed
+    ExtensionConfig.reconcileInstalled()
+    XCTAssertEqual(ExtensionConfig.installed, installed)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: styles.appending(path: "theme-a.css").path))
+    XCTAssertTrue(FileManager.default.fileExists(atPath: styles.appending(path: "local-b.css").path))
   }
 
   // MARK: - setEnabled
@@ -590,6 +615,130 @@ final class ExtensionCoreTests: XCTestCase {
     XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
     XCTAssertEqual(installedIds(in: dir), ["a"])
   }
+
+  func testReconcileManagesLocalStylesheets() throws {
+    let dir = try makeTempDir()
+    let original = ExtensionEnvironment.documentsDirectory
+    defer {
+      ExtensionEnvironment.documentsDirectory = original
+      try? FileManager.default.removeItem(at: dir)
+    }
+
+    ExtensionEnvironment.documentsDirectory = dir
+    let record = ExtensionConfig.Installed(
+      id: "paper",
+      version: "1.0.0",
+      url: nil,
+      sha256: nil,
+      file: "paper.css",
+      enabled: false,
+      installDate: nil
+    )
+
+    let managed = dir.appending(path: "styles/paper.css")
+    let local = dir.appending(path: "styles/local.css")
+    try FileManager.default.createDirectory(
+      at: managed.deletingLastPathComponent(),
+      withIntermediateDirectories: true
+    )
+
+    try Data().write(to: managed)
+    try Data().write(to: local)
+    ExtensionConfig.upsertInstalled(record)
+    ExtensionConfig.reconcileInstalled()
+    XCTAssertEqual(ExtensionConfig.installed.first, record)
+
+    let adopted = try XCTUnwrap(ExtensionConfig.installed.last)
+    XCTAssertEqual(adopted.file, "local.css")
+    XCTAssertNil(adopted.version)
+    XCTAssertEqual(adopted.sha256?.count, 64)
+    XCTAssertTrue(adopted.enabled ?? false)
+
+    ExtensionConfig.setEnabled(false, forID: adopted.id)
+    ExtensionConfig.reorder(orderedIDs: [adopted.id, record.id])
+    ExtensionConfig.reconcileInstalled()
+    XCTAssertEqual(ExtensionConfig.installed.map(\.id), [adopted.id, record.id])
+    XCTAssertEqual(ExtensionConfig.installed.first?.enabled, false)
+
+    ExtensionDownloader.uninstall(record)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: managed.path))
+    XCTAssertTrue(FileManager.default.fileExists(atPath: local.path))
+
+    ExtensionConfig.upsertInstalled(record)
+    ExtensionConfig.reconcileInstalled()
+    XCTAssertEqual(ExtensionConfig.installed.map(\.id), [adopted.id])
+
+    ExtensionDownloader.uninstall(adopted)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: local.path))
+    XCTAssertTrue(ExtensionConfig.installed.isEmpty)
+  }
+
+  func testCSSInstallValidatesAndOverwritesLocalFile() async throws {
+    let dir = try makeTempDir()
+    let original = ExtensionEnvironment.documentsDirectory
+    defer {
+      ExtensionEnvironment.documentsDirectory = original
+      try? FileManager.default.removeItem(at: dir)
+    }
+
+    ExtensionEnvironment.documentsDirectory = dir
+    let bytes = Data("abc".utf8)
+    let digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    let url = "https://example.com/v1/palette.css?download=1"
+    let destination = dir.appending(path: "styles/paper.css")
+
+    for (category, hash, failure) in [
+      (ExtensionEntry.Category.extension, digest, ExtensionDownloader.Failure.unsupportedFormat),
+      (.theme, "bad", .integrityMismatch),
+    ] {
+      do {
+        _ = try await ExtensionDownloader.install(entry: makeEntry(id: "paper", category: category, url: url, sha256: hash)) { _ in bytes }
+        XCTFail("Expected install to fail")
+      } catch let error as ExtensionDownloader.Failure {
+        XCTAssertEqual(error, failure)
+      }
+
+      XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
+    }
+
+    let theme = makeEntry(id: "paper", category: .theme, url: url, sha256: digest)
+    try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data("/* manually installed theme */".utf8).write(to: destination)
+
+    let record = try await ExtensionDownloader.install(entry: theme) { _ in bytes }
+    XCTAssertEqual(record.file, "paper.css")
+    XCTAssertEqual(record.sha256, digest)
+    XCTAssertEqual(try Data(contentsOf: destination), bytes)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appending(path: "scripts/paper.js").path))
+  }
+
+  func testLegacyRegistryURLsStillInstallAndOfferJavaScriptUpdates() async throws {
+    let dir = try makeTempDir()
+    let original = ExtensionEnvironment.documentsDirectory
+    defer {
+      ExtensionEnvironment.documentsDirectory = original
+      try? FileManager.default.removeItem(at: dir)
+    }
+
+    ExtensionEnvironment.documentsDirectory = dir
+    let bytes = Data("abc".utf8)
+    let digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    for url in ["https://example.com/download?id=123", "https://example.com/download.php?id=123"] {
+      for category in [ExtensionEntry.Category.extension, .theme] {
+        let entry = makeEntry(id: "legacy", version: "2.0.0", category: category, url: url, sha256: digest)
+        let installed = makeInstalled(id: "legacy", version: "1.0.0")
+        XCTAssertEqual(
+          ExtensionRegistry.availableUpdates(index: makeIndex([entry]), installed: [installed]).first?.entry,
+          entry
+        )
+
+        let record = try await ExtensionDownloader.install(entry: entry) { _ in bytes }
+        XCTAssertEqual(record.file, "legacy.js")
+        XCTAssertEqual(try Data(contentsOf: dir.appending(path: "scripts/legacy.js")), bytes)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appending(path: "styles/legacy.css").path))
+      }
+    }
+  }
 }
 
 // MARK: - Private
@@ -623,7 +772,9 @@ private extension ExtensionCoreTests {
     category: ExtensionEntry.Category = .extension,
     addedDate: String? = nil,
     releaseDate: String? = nil,
-    featured: Bool? = nil
+    featured: Bool? = nil,
+    url: String = "https://example.com/sample.js",
+    sha256: String = "abc"
   ) -> ExtensionEntry {
     ExtensionEntry(
       id: id,
@@ -638,8 +789,8 @@ private extension ExtensionCoreTests {
       featured: featured,
       latest: ExtensionRelease(
         version: version,
-        url: "https://example.com/sample.js",
-        sha256: "abc",
+        url: url,
+        sha256: sha256,
         minAppVersion: minAppVersion,
         date: releaseDate.map(iso8601Date),
         notes: nil

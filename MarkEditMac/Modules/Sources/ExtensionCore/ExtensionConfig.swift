@@ -13,6 +13,18 @@ import MarkEditKit
 /// Read fresh from disk on each access, so app writes (install/update/reconcile) and manual edits
 /// both take effect without a relaunch. The remote catalog is fetched by `ExtensionRegistry`.
 public enum ExtensionConfig {
+  public enum FileType: String, CaseIterable, Sendable {
+    case script = "js"
+    case stylesheet = "css"
+
+    func directory(in documents: URL) -> URL {
+      documents.appending(
+        path: self == .script ? "scripts" : "styles",
+        directoryHint: .isDirectory
+      ).resolvingSymbolicLink
+    }
+  }
+
   struct Definition: Codable {
     let __schema: String?
     let registryURL: String?
@@ -44,6 +56,18 @@ public enum ExtensionConfig {
     public let file: String
     public let enabled: Bool? // Absent means enabled, tolerates hand-edited files
     public let installDate: String?
+
+    public var fileType: FileType? {
+      FileType(rawValue: (file as NSString).pathExtension.lowercased())
+    }
+
+    public func fileURL(in documents: URL) -> URL? {
+      guard file == (file as NSString).lastPathComponent else {
+        return nil
+      }
+
+      return fileType?.directory(in: documents).appending(path: file, directoryHint: .notDirectory)
+    }
 
     public init(
       id: String,
@@ -84,27 +108,40 @@ public enum ExtensionConfig {
     currentDefinition?.installed ?? []
   }
 
-  /// Syncs installed[] with the scripts on disk.
+  /// Retains installed files that still exist and adopts new local scripts and stylesheets.
   ///
   /// The filesystem is the source of truth: records whose file was removed are dropped,
-  /// untracked script files are adopted in discovery order, and nothing is written when
+  /// untracked files are adopted in discovery order, and nothing is written when
   /// already in sync.
   public static func reconcileInstalled() {
-    let onDiskURLs = ExtensionEnvironment.scriptsDirectory.sortedFiles(types: ["js"])
-    let onDiskFiles = onDiskURLs.map(\.lastPathComponent)
+    let documents = ExtensionEnvironment.documentsDirectory
+    let onDiskURLs = FileType.allCases.flatMap {
+      $0.directory(in: documents).sortedFiles(types: [$0.rawValue])
+    }
 
+    let onDiskFiles = onDiskURLs.map(\.lastPathComponent)
     let installed = currentDefinition?.installed ?? []
     let tracked = Set(installed.map(\.file))
     let existing = Set(onDiskFiles)
 
-    // Drop records whose script file was removed, keep the rest in order
+    // Drop records whose file was removed, keep the rest in order
     let retained = installed.filter {
       existing.contains($0.file)
     }
 
-    // Adopt script files not yet tracked, in discovery order
+    // Keep IDs unique without renaming files or changing existing registry identity
+    var identifiers = Set(retained.map(\.id))
     let adopted = onDiskURLs
       .filter { !tracked.contains($0.lastPathComponent) }
+      .filter {
+        let id = identifier(fromFileName: $0.lastPathComponent)
+        guard identifiers.insert(id).inserted else {
+          Logger.log(.error, "Skipping local extension \($0.lastPathComponent): identifier '\(id)' is already installed")
+          return false
+        }
+
+        return true
+      }
       .map { Installed(adopting: $0) }
 
     let reconciled = retained + adopted
@@ -186,7 +223,7 @@ public enum ExtensionConfig {
     }
   }
 
-  /// Derives a kebab-case id from a script file name, e.g. "markedit-preview.js" -> "markedit-preview".
+  /// Derives a kebab-case id from a file name, e.g. "markedit-preview.js" -> "markedit-preview".
   static func identifier(fromFileName fileName: String) -> String {
     let url = URL(fileURLWithPath: fileName).deletingPathExtension()
     let kebabCased = url.lastPathComponent.kebabCased
@@ -263,7 +300,7 @@ public extension ExtensionConfig.Installed {
     version == nil && id.lowercased().hasPrefix("markedit-")
   }
 
-  /// Adopts a local script file as an untracked extension.
+  /// Adopts a local script or stylesheet as an untracked extension.
   ///
   /// The filesystem supplies `sha256` (hash of the current bytes) and `installDate` (file
   /// creation date); `version` and `url` stay nil until the registry claims it.

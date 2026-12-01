@@ -306,7 +306,7 @@ private extension ExtensionsRowView {
 
   func revealButton(for item: ExtensionsModel.Item) -> some View {
     PillButton(Localized.Extension.reveal, style: .bordered) {
-      model.revealScriptFile(item)
+      model.revealInstalledFile(item)
     }
   }
 
