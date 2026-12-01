@@ -12,6 +12,35 @@ import WebKit
 
 @MainActor
 final class ExtensionToolbarTests: XCTestCase {
+  func testDuplicateMenuTitlesSurviveCustomToolbarReset() throws {
+    let editor = EditorViewController(preloadDelay: 60)
+    _ = editor.view
+
+    let api = EditorModuleAPI(delegate: editor)
+    let items = try JSONDecoder().decode([WebMenuItem].self, from: Data("""
+      [
+        {
+          "separator": false, "title": "View Mode",
+          "children": [{ "separator": false, "title": "Version 1.0" }]
+        },
+        {
+          "separator": false, "title": "View Mode",
+          "children": [{ "separator": false, "title": "Version 2.0" }]
+        }
+      ]
+      """.utf8))
+
+    api.addMainMenuItems(items: [items[0]])
+    api.addMainMenuItems(items: [items[0]])
+    XCTAssertEqual(editor.userDefinedMenuItems.count, 1)
+
+    api.addMainMenuItems(items: [items[1]])
+    editor.resetCustomToolbarItems()
+
+    XCTAssertEqual(editor.userDefinedMenuItems.map(\.item.title), ["View Mode", "View Mode"])
+    XCTAssertEqual(editor.userDefinedMenuItems.map { $0.item.children?.first?.title }, ["Version 1.0", "Version 2.0"])
+  }
+
   func testActionGroupStateCachingAndOverflow() async throws {
     let editor = try await makeEditor()
     let toolbar = makeToolbar(editor)

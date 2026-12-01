@@ -369,14 +369,14 @@ extension EditorViewController {
     }
 
     let specsDict: [String: WebMenuItem] = Dictionary(
-      uniqueKeysWithValues: userDefinedMenuItems.compactMap {
+      userDefinedMenuItems.compactMap {
         guard let title = $0.item.title else {
           return nil
         }
 
         return (title, $0.item)
       }
-    )
+    ) { first, _ in first }
 
     toolbarItems?.forEach { toolbarItem in
       guard let title = customItem(with: toolbarItem.itemIdentifier)?.menuName else {
