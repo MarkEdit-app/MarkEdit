@@ -137,6 +137,20 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
 }
 
 extension ExtensionEntry {
+  var fileType: ExtensionConfig.FileType? {
+    guard let url = URL(string: latest.url) else {
+      return nil
+    }
+
+    // Default to JavaScript for legacy URLs without a recognized extension
+    let fileType = ExtensionConfig.FileType(rawValue: url.pathExtension.lowercased()) ?? .script
+    guard fileType == .script || category == .theme else {
+      return nil
+    }
+
+    return fileType
+  }
+
   public static func discoverOrder(_ entries: [Self]) -> [Self] {
     entries.sorted { lhs, rhs in
       if lhs.category != rhs.category {
@@ -309,7 +323,8 @@ public enum ExtensionRegistry {
     installed: [ExtensionConfig.Installed] = ExtensionConfig.installed
   ) -> [ExtensionUpdate] {
     installed.compactMap { installed in
-      guard let entry = (index.extensions.first { $0.id == installed.id }) else {
+      guard let entry = (index.extensions.first { $0.id == installed.id }),
+            let fileType = entry.fileType, installed.fileType == fileType else {
         return nil
       }
 

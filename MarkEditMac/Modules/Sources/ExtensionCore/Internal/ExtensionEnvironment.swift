@@ -12,7 +12,7 @@ import MarkEditKit
 ///
 /// Defaults match the sandboxed app; tests can point these at temporary directories.
 enum ExtensionEnvironment {
-  /// Base directory holding extensions.json and the scripts/ folder.
+  /// Base directory holding extensions.json, scripts/ and styles/.
   nonisolated(unsafe) static var documentsDirectory = URL.documentsDirectory
 
   /// Base directory for the cached registry index.
@@ -24,12 +24,6 @@ enum ExtensionEnvironment {
   static var extensionsURL: URL {
     documentsDirectory
       .appending(path: "extensions.json", directoryHint: .notDirectory)
-      .resolvingSymbolicLink
-  }
-
-  static var scriptsDirectory: URL {
-    documentsDirectory
-      .appending(path: "scripts", directoryHint: .isDirectory)
       .resolvingSymbolicLink
   }
 

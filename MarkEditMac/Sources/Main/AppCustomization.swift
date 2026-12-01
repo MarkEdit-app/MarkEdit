@@ -87,21 +87,26 @@ struct AppCustomization {
     createContents(url: fileURL) ?? ""
   }
 
-  func styleContents() -> [String] {
-    fileURL.sortedFiles(types: ["css"])
-      .compactMap { createContents(url: $0.resolvingSymbolicLink) }
-  }
-
-  static func userScripts() -> [(id: String, path: String, source: String)] {
+  static func userStyles(installed: [ExtensionConfig.Installed]) -> [String] {
     guard !isSafeMode else {
       return []
     }
 
-    let scripts = [(id: "local:editor.js", url: editorScript.fileURL)] + ExtensionConfig.installed
-      .filter { $0.enabled != false && scriptsDirectory.isSafeFileName($0.file) }
-      .map { entry in
-        (id: entry.id, url: scriptsDirectory.fileURL.appending(path: entry.file).resolvingSymbolicLink)
-      }
+    return enabledFiles(of: .stylesheet, in: installed).compactMap {
+      stylesDirectory.createContents(url: $0.url)
+    } + [editorStyle.fileContents]
+  }
+
+  static func userScripts(
+    installed: [ExtensionConfig.Installed] = ExtensionConfig.installed
+  ) -> [(id: String, path: String, source: String)] {
+    guard !isSafeMode else {
+      return []
+    }
+
+    let scripts = [
+      (id: "local:editor.js", url: editorScript.fileURL),
+    ] + enabledFiles(of: .script, in: installed)
 
     return scripts.compactMap { script in
       guard let source = editorScript.createContents(url: script.url) else {
@@ -154,10 +159,18 @@ struct AppCustomization {
     }
   }
 
-  /// Whether `name` is a plain file name that stays inside its directory,
-  /// guarding against path traversal from hand-edited config entries.
-  private func isSafeFileName(_ name: String) -> Bool {
-    !name.isEmpty && name != "." && name != ".." && name == (name as NSString).lastPathComponent
+  private static func enabledFiles(
+    of fileType: ExtensionConfig.FileType,
+    in installed: [ExtensionConfig.Installed]
+  ) -> [(id: String, url: URL)] {
+    installed.compactMap { entry in
+      guard entry.enabled != false, entry.fileType == fileType,
+            let url = entry.fileURL(in: ApplicationEnvironment.documentsDirectory) else {
+        return nil
+      }
+
+      return (entry.id, url.resolvingSymbolicLink)
+    }
   }
 }
 

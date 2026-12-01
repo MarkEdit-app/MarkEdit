@@ -3673,7 +3673,7 @@
       }
     },
     "Reveal" : {
-      "comment" : "Button title to reveal an extension's script file in Finder",
+      "comment" : "Button title to reveal an installed extension file in Finder",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4402,19 +4402,19 @@
         }
       }
     },
-    "This removes its script from the scripts folder." : {
+    "This removes the installed file." : {
       "comment" : "Message shown when confirming an extension uninstall",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这会从脚本目录中移除它的脚本。"
+            "value" : "这会移除已安装的文件。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這會從指令碼目錄中移除它的指令碼。"
+            "value" : "這會移除已安裝的檔案。"
           }
         }
       }
