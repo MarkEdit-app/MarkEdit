@@ -20,6 +20,7 @@ extension ExtensionsViewController {
   struct TrailingControlKey: Hashable {
     let isLocalList: Bool
     let isInstalled: Bool
+    let isCssTheme: Bool
     let hasUpdate: Bool
   }
 
@@ -80,6 +81,7 @@ extension ExtensionsViewController {
     let controlKey = TrailingControlKey(
       isLocalList: model.mode.isLocalList,
       isInstalled: item.isInstalled,
+      isCssTheme: item.isCssTheme,
       hasUpdate: item.updateVersion != nil
     )
 

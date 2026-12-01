@@ -690,6 +690,7 @@ final class ExtensionCoreTests: XCTestCase {
     for (category, hash, failure) in [
       (ExtensionEntry.Category.extension, digest, ExtensionDownloader.Failure.unsupportedFormat),
       (.theme, "bad", .integrityMismatch),
+      (.theme, digest, .invalidThemeMetadata),
     ] {
       do {
         _ = try await ExtensionDownloader.install(entry: makeEntry(id: "paper", category: category, url: url, sha256: hash)) { _ in bytes }
@@ -701,7 +702,7 @@ final class ExtensionCoreTests: XCTestCase {
       XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
     }
 
-    let theme = makeEntry(id: "paper", category: .theme, url: url, sha256: digest)
+    let theme = makeEntry(id: "paper", category: .theme, url: url, sha256: digest, colorScheme: .both)
     try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
     try Data("/* manually installed theme */".utf8).write(to: destination)
 
@@ -710,6 +711,66 @@ final class ExtensionCoreTests: XCTestCase {
     XCTAssertEqual(record.sha256, digest)
     XCTAssertEqual(try Data(contentsOf: destination), bytes)
     XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appending(path: "scripts/paper.js").path))
+
+    ExtensionConfig.upsertInstalled(record)
+    ExtensionConfig.setEnabled(false, forID: record.id)
+    ExtensionConfig.reconcileInstalled(registry: nil)
+
+    let saved = try XCTUnwrap(ExtensionConfig.installed.first)
+    XCTAssertEqual(saved.theme?.name, "paper")
+    XCTAssertEqual(saved.theme?.colorScheme, .both)
+
+    let fallback = try await ExtensionDownloader.install(
+      entry: makeEntry(id: "paper", category: .theme, url: url, sha256: digest)
+    ) { _ in bytes }
+
+    XCTAssertEqual(
+      fallback.theme,
+      saved.theme
+    )
+
+    let updated = try await ExtensionDownloader.install(entry: makeEntry(
+      id: "paper", name: "Paper Updated", category: .theme, url: url, sha256: digest, colorScheme: .dark
+    )) { _ in bytes }
+
+    let merged = updated.merging(preserving: saved)
+    XCTAssertEqual(merged.theme?.name, "Paper Updated")
+    XCTAssertEqual(merged.theme?.colorScheme, .dark)
+    XCTAssertFalse(merged.enabled ?? true)
+  }
+
+  func testReconcileBackfillsThemeMetadataOnlyOnce() throws {
+    let dir = try makeTempDir()
+    let original = ExtensionEnvironment.documentsDirectory
+    defer {
+      ExtensionEnvironment.documentsDirectory = original
+      try? FileManager.default.removeItem(at: dir)
+    }
+
+    ExtensionEnvironment.documentsDirectory = dir
+    let styles = dir.appending(path: "styles")
+    try FileManager.default.createDirectory(at: styles, withIntermediateDirectories: true)
+    try Data().write(to: styles.appending(path: "paper.css"))
+    try Data().write(to: styles.appending(path: "local.css"))
+    let record = ExtensionConfig.Installed(
+      id: "paper", version: "1", url: nil, sha256: nil, file: "paper.css", enabled: false, installDate: nil
+    )
+
+    ExtensionConfig.upsertInstalled(record)
+    let theme = makeEntry(id: "paper", category: .theme, url: "https://example.com/paper.css", colorScheme: .dark)
+
+    ExtensionConfig.reconcileInstalled(registry: makeIndex([theme]))
+    let stored = try XCTUnwrap(ExtensionConfig.installed.first)
+    XCTAssertEqual(stored.theme?.colorScheme, .dark)
+    XCTAssertFalse(stored.enabled ?? true)
+    XCTAssertNil(ExtensionConfig.installed.last?.theme)
+
+    ExtensionConfig.reconcileInstalled(registry: nil)
+    XCTAssertEqual(ExtensionConfig.installed.first, stored)
+
+    let changed = makeEntry(id: "paper", category: .theme, url: "https://example.com/paper.css", colorScheme: .light)
+    ExtensionConfig.reconcileInstalled(registry: makeIndex([changed]))
+    XCTAssertEqual(ExtensionConfig.installed.first, stored)
   }
 
   func testLegacyRegistryURLsStillInstallAndOfferJavaScriptUpdates() async throws {
@@ -733,6 +794,7 @@ final class ExtensionCoreTests: XCTestCase {
         )
 
         let record = try await ExtensionDownloader.install(entry: entry) { _ in bytes }
+        XCTAssertNil(record.theme)
         XCTAssertEqual(record.file, "legacy.js")
         XCTAssertEqual(try Data(contentsOf: dir.appending(path: "scripts/legacy.js")), bytes)
         XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appending(path: "styles/legacy.css").path))
@@ -774,7 +836,8 @@ private extension ExtensionCoreTests {
     releaseDate: String? = nil,
     featured: Bool? = nil,
     url: String = "https://example.com/sample.js",
-    sha256: String = "abc"
+    sha256: String = "abc",
+    colorScheme: ExtensionEntry.ColorScheme? = nil
   ) -> ExtensionEntry {
     ExtensionEntry(
       id: id,
@@ -784,7 +847,7 @@ private extension ExtensionCoreTests {
       homepage: "",
       addedDate: addedDate.map(iso8601Date),
       category: category,
-      colorScheme: nil,
+      colorScheme: colorScheme,
       colorPatterns: nil,
       featured: featured,
       latest: ExtensionRelease(

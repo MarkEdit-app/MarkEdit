@@ -83,6 +83,7 @@ extension EditorConfig {
       invisiblesBehavior: .never,
       tabKeyBehavior: nil,
       localizable: nil,
+      userStyles: nil,
       autoCharacterPairs: false,
       indentBehavior: .never,
       undoGroupingInterval: nil,

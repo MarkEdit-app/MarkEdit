@@ -169,10 +169,10 @@ struct EditorSettingsView: View {
       }
     }
     .onAppear {
-      extensionsModel.primeFromCache()
+      refreshThemes()
     }
     .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
-      extensionsModel.primeFromCache()
+      refreshThemes()
     }
   }
 }
@@ -220,7 +220,7 @@ private extension EditorSettingsView {
     }
 
     Section(Localized.Settings.themeExtensions) {
-      ForEach(extensionsModel.installedThemes.filter(\.isEnabled)) { theme in
+      ForEach(extensionsModel.installedThemes.filter { $0.isEnabled && $0.installed?.fileType == .script }) { theme in
         Label {
           Text(theme.name.hasSuffix(" Theme") ? String(theme.name.dropLast(" Theme".count)) : theme.name)
         } icon: {
@@ -240,7 +240,7 @@ private extension EditorSettingsView {
   }
 
   func createThemePicker(isDark: Bool) -> some View {
-    ForEach(AppTheme.allCases.filter { $0.isDark == isDark }, id: \.self) { theme in
+    ForEach((AppTheme.allCases + extensionsModel.installedCssThemes).filter { $0.isDark == isDark }, id: \.selectionName) { theme in
       Label {
         Text(theme.displayName)
       } icon: {
@@ -249,38 +249,27 @@ private extension EditorSettingsView {
           .accessibilityHidden(true)
       }
       .labelStyle(.titleAndIcon)
-      .tag(theme.editorTheme)
+      .tag(theme.selectionName)
     }
   }
 
   func themePatternImage(_ theme: ExtensionsModel.Item, isDarkMode: Bool) -> NSImage? {
-    guard let patterns = theme.colorPatterns, !patterns.isEmpty else {
+    guard let colors = AppTheme.colorPattern(
+      theme.colorPatterns,
+      colorScheme: theme.colorScheme,
+      isDark: isDarkMode
+    ) else {
       return nil
     }
 
-    let index = theme.colorScheme == .both && isDarkMode && patterns.count >= 2 ? 1 : 0
-    let colors = patterns[index]
-      .split(separator: ",")
-      .map { $0.trimmingCharacters(in: .whitespaces) }
-      .filter { !$0.isEmpty }
-      .map { color in
-        if color.hasPrefix("#"), color.count == 4 {
-          return "#" + color.dropFirst().map { String(repeating: String($0), count: 2) }.joined()
-        }
-        return color
-      }
-
-    guard !colors.isEmpty else {
-      return nil
-    }
-
-    guard colors.allSatisfy({ $0.hasPrefix("#") && $0.count == 7 && UInt32($0.dropFirst(), radix: 16) != nil }) else {
-      Logger.log(.error, "Invalid color pattern for theme extension \(theme.id)")
-      return nil
-    }
-
-    let isDark = theme.colorScheme == .dark || (theme.colorScheme == .both && index == 1)
+    let isDark = theme.colorScheme == .dark || (theme.colorScheme == .both && isDarkMode)
     return AppTheme.patternImage(colorPattern: colors, isDark: isDark)
+  }
+
+  func refreshThemes() {
+    extensionsModel.primeFromCache()
+    lightTheme = AppTheme.withName(AppPreferences.Editor.lightTheme).selectionName
+    darkTheme = AppTheme.withName(AppPreferences.Editor.darkTheme, fallback: .GitHubDark).selectionName
   }
 
   func extensionTarget(for selection: String) -> ExtensionsScrollTarget? {

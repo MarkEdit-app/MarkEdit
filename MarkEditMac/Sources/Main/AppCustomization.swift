@@ -92,9 +92,23 @@ struct AppCustomization {
       return []
     }
 
-    return enabledFiles(of: .stylesheet, in: installed).compactMap {
+    let customizations = installed.filter { !$0.isCssTheme }
+    return enabledFiles(of: .stylesheet, in: customizations).compactMap {
       stylesDirectory.createContents(url: $0.url)
     } + [editorStyle.fileContents]
+  }
+
+  static func userStyles(for theme: AppTheme) -> String {
+    guard !isSafeMode, let url = theme.cssTheme?.fileURL else {
+      return ""
+    }
+
+    do {
+      return try String(contentsOf: url, encoding: .utf8)
+    } catch {
+      Logger.log(.error, "Unable to load CSS theme \(url.lastPathComponent): \(error)")
+      return ""
+    }
   }
 
   static func userScripts(

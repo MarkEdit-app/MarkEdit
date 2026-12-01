@@ -296,7 +296,7 @@ extension FontStyle {
 }
 
 extension AppPreferences {
-  static func editorConfig(theme: String) -> EditorConfig {
+  static func editorConfig(theme: String, userStyles: String? = nil) -> EditorConfig {
     EditorConfig(
       host: .mainApp,
       text: "",
@@ -314,6 +314,7 @@ extension AppPreferences {
       }(),
       tabKeyBehavior: Editor.tabKeyBehavior.rawValue,
       localizable: EditorLocalizable.main,
+      userStyles: userStyles,
       autoCharacterPairs: AppRuntimeConfig.autoCharacterPairs,
       indentBehavior: AppRuntimeConfig.indentBehavior,
       undoGroupingInterval: AppRuntimeConfig.undoGroupingInterval,

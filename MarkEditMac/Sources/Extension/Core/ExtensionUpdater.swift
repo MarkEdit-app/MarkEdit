@@ -65,6 +65,45 @@ enum ExtensionUpdater {
 // MARK: - Private
 
 private extension ExtensionUpdater {
+  /// Downloads and persists each update, returning the ones that failed.
+  @discardableResult
+  static func apply(
+    updates: [ExtensionUpdate],
+    promptRelaunch: Bool
+  ) async -> [(name: String, error: Error)] {
+    var didUpdate = false
+    var requiresRelaunch = false
+    var failures: [(name: String, error: Error)] = []
+
+    for update in updates {
+      do {
+        // Preserve the previous enabled state
+        let merged = try await ExtensionDownloader.downloadUpdate(for: update.installed, entry: update.entry)
+        ExtensionConfig.upsertInstalled(merged)
+        didUpdate = true
+
+        requiresRelaunch = requiresRelaunch || ExtensionInstaller.requiresRelaunch(
+          for: merged,
+          replacing: update.installed
+        )
+      } catch {
+        failures.append((update.entry.name, error))
+        Logger.log(.error, "Failed to install extension \(update.entry.id): \(error)")
+      }
+    }
+
+    if didUpdate {
+      AppTheme.current.updateAppearance()
+      requestMenuUpdate()
+
+      if promptRelaunch && requiresRelaunch {
+        presentRelaunch()
+      }
+    }
+
+    return failures
+  }
+
   static func presentPrompt(updates: [ExtensionUpdate]) async {
     let lines = updates.map { update in
       "**• \(update.entry.name)** _(\(update.installed.version ?? Localized.Extension.local.lowercased()) → \(update.entry.latest.version))_"
@@ -86,39 +125,6 @@ private extension ExtensionUpdater {
     if !failures.isEmpty {
       presentFailure(failures)
     }
-  }
-
-  /// Downloads and persists each update, returning the ones that failed.
-  @discardableResult
-  static func apply(updates: [ExtensionUpdate], promptRelaunch: Bool) async -> [(name: String, error: Error)] {
-    var didUpdate = false
-    var failures: [(name: String, error: Error)] = []
-
-    for update in updates {
-      do {
-        // Preserve the previous enabled state
-        let merged = try await ExtensionDownloader.downloadUpdate(
-          for: update.installed,
-          entry: update.entry
-        )
-
-        ExtensionConfig.upsertInstalled(merged)
-        didUpdate = true
-      } catch {
-        failures.append((update.entry.name, error))
-        Logger.log(.error, "Failed to install extension \(update.entry.id): \(error)")
-      }
-    }
-
-    if didUpdate {
-      requestMenuUpdate()
-
-      if promptRelaunch {
-        presentRelaunch()
-      }
-    }
-
-    return failures
   }
 
   static func presentFailure(_ failures: [(name: String, error: Error)]) {

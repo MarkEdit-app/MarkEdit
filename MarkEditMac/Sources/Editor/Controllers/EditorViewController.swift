@@ -26,6 +26,7 @@ final class EditorViewController: NSViewController {
   }
 
   var hasUnfinishedAnimations = false
+  var pendingTheme: AppTheme?
   var hasBeenEdited = false
   var mouseExitedWindow = false
   var nativeSearchQueryChanged = false
@@ -137,14 +138,17 @@ final class EditorViewController: NSViewController {
     webView.actionDelegate = self
     webView.disableWindowOcclusionDetection()
 
-    let theme = AppTheme.current.editorTheme
+    let theme = AppTheme.current
     DispatchQueue.global(qos: .userInitiated).async {
       let scriptSources = EditorUserAsset.contextualSources(for: scriptInputs)
       let styles = AppCustomization.userStyles(installed: installed)
 
       let html = ([
         EditorIndexHtml.fromAppBundle(
-          config: AppPreferences.editorConfig(theme: theme),
+          config: AppPreferences.editorConfig(
+            theme: theme.editorTheme,
+            userStyles: AppCustomization.userStyles(for: theme)
+          ),
           userSettings: AppRuntimeConfig.jsonLiteral
         ),
       ] + styles).joined(separator: "\n\n")

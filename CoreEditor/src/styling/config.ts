@@ -26,9 +26,11 @@ export default interface StyleSheets {
   focusMode?: HTMLStyleElement;
   lineHeight?: HTMLStyleElement;
   taskMarker?: HTMLStyleElement;
+  userStyles?: HTMLStyleElement;
 }
 
 export function setUp(config: Config, colors: EditorColors) {
+  setUserStyles(config.userStyles ?? '');
   setEditorColors(colors);
   setFontFace(config.fontFace);
   setFontSize(config.fontSize);
@@ -50,6 +52,14 @@ export function setTheme(theme: EditorTheme) {
   });
 
   setEditorColors(theme.colors);
+}
+
+export function setUserStyles(css: string) {
+  if (styleSheets.userStyles === undefined) {
+    styleSheets.userStyles = createStyleSheet(css);
+  } else if (styleSheets.userStyles.textContent !== css) {
+    styleSheets.userStyles.textContent = css;
+  }
 }
 
 export function setFontFace(fontFace: WebFontFace) {

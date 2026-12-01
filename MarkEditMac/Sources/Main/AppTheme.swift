@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import MarkEditKit
 
 struct AppTheme {
   let isDark: Bool
@@ -15,13 +16,23 @@ struct AppTheme {
   let colorPattern: [String]
   // Enables editor-colored tinting for translucent surfaces.
   let prefersTintedColors: Bool
+  var cssTheme: CssTheme?
 
   @MainActor static var current: Self {
     NSApplication.shared.isDarkMode ? darkTheme : lightTheme
   }
 
-  static func withName(_ name: String) -> Self {
-    allCases.first { $0.editorTheme == name } ?? GitHubLight
+  static func withName(_ name: String, fallback: Self = GitHubLight) -> Self {
+    if let theme = (allCases.first { $0.selectionName == name }) {
+      return theme
+    }
+
+    if let theme = (installedCssThemes().first { $0.selectionName == name }) {
+      return theme
+    }
+
+    Logger.log(.error, "Theme '\(name)' is unavailable; using \(fallback.selectionName)")
+    return fallback
   }
 
   /// Get a "resolved" appearance name based on the current effective appearance.
@@ -271,6 +282,10 @@ extension AppTheme: CaseIterable, Hashable {
   }
 
   var displayName: String {
+    if let cssTheme {
+      return cssTheme.name
+    }
+
     switch self {
     case Self.GitHubLight, Self.GitHubDark:
       return "GitHub"
@@ -305,10 +320,10 @@ extension AppTheme: CaseIterable, Hashable {
 @MainActor
 private extension AppTheme {
   static var lightTheme: Self {
-    withName(AppPreferences.Editor.lightTheme)
+    withName(AppPreferences.Editor.lightTheme, fallback: GitHubLight)
   }
 
   static var darkTheme: Self {
-    withName(AppPreferences.Editor.darkTheme)
+    withName(AppPreferences.Editor.darkTheme, fallback: GitHubDark)
   }
 }

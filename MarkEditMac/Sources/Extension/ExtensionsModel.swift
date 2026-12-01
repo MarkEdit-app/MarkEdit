@@ -87,19 +87,27 @@ final class ExtensionsModel {
     let installed: ExtensionConfig.Installed?
     let entry: ExtensionEntry?
 
-    /// Installed stylesheets are themes; otherwise use the registry category.
+    /// Unregistered files have no inferred category.
     var category: ExtensionEntry.Category? {
-      installed?.fileType == .stylesheet ? .theme : entry?.category
+      isCssTheme ? .theme : entry?.category
     }
 
     /// Palette(s) driving the illustrated theme preview.
     var colorPatterns: [String]? {
-      entry?.colorPatterns
+      if let theme = installed?.theme {
+        return theme.colorPatterns
+      }
+
+      return entry?.colorPatterns
     }
 
     /// Light/dark scheme for the theme preview.
     var colorScheme: ExtensionEntry.ColorScheme? {
-      entry?.colorScheme
+      installed?.theme?.colorScheme ?? entry?.colorScheme
+    }
+
+    var isCssTheme: Bool {
+      installed?.isCssTheme ?? (entry?.fileType == .stylesheet)
     }
 
     /// Whether the author is the MarkEdit-app organization, shown as an official badge.
@@ -119,7 +127,7 @@ final class ExtensionsModel {
 
     /// A local file with no registry entry and no source url, only its file name is meaningful.
     var isUntracked: Bool {
-      isLocal && entry == nil && installed?.url == nil
+      isLocal && entry == nil && installed?.url == nil && !isCssTheme
     }
 
     /// Row title, the registry name or the local file path for untracked files.
@@ -203,6 +211,10 @@ final class ExtensionsModel {
     installedItems.filter { $0.category == .theme }
   }
 
+  var installedCssThemes: [AppTheme] {
+    AppTheme.installedCssThemes(installed: installedItems.compactMap(\.installed))
+  }
+
   /// Items for the current mode, filtered to updatable extensions in the Updates mode and by the search query.
   var items: [Item] {
     var base = mode.isLocalList ? installedItems : discoverItems
@@ -260,10 +272,22 @@ extension ExtensionsModel {
   /// Reconciles installed extensions with disk, refreshes the registry index, and rebuilds both lists.
   func load(forceRefresh: Bool = false) async {
     phase = .loading
-    ExtensionConfig.reconcileInstalled()
 
     let index = await ExtensionRegistry.refresh(force: forceRefresh)
-    rebuildItems(index: index)
+    let previous = ExtensionConfig.installed
+    ExtensionConfig.reconcileInstalled(registry: index)
+
+    let installed = ExtensionConfig.installed
+    for theme in installed where theme.isCssTheme {
+      let requiresRelaunch = ExtensionInstaller.requiresRelaunch(
+        for: theme,
+        replacing: previous.first { $0.id == theme.id }
+      )
+
+      pendingRelaunch = pendingRelaunch || requiresRelaunch
+    }
+
+    rebuildItems(index: index, installed: installed)
     phase = index == nil ? .failed : .ready
 
     // A fresh index may surface or clear updates, let the menu-bar hint refresh
@@ -295,7 +319,8 @@ extension ExtensionsModel {
     }
 
     ExtensionDownloader.uninstall(installed)
-    markChanged()
+    AppTheme.deselectCssTheme(id: installed.id)
+    markChanged(requiresRelaunch: !item.isCssTheme)
   }
 
   func installExtension(_ item: Item) async {
@@ -305,12 +330,16 @@ extension ExtensionsModel {
 
     await runBusyAction(itemID: item.id) {
       let record = try await ExtensionDownloader.install(entry: entry)
+      let previous = ExtensionConfig.installed.first { $0.id == record.id }
       let position = insertionPosition(for: entry.category)
       ExtensionConfig.upsertInstalled(
         record,
         afterID: position.afterID,
         beforeIDs: position.beforeIDs
       )
+
+      AppTheme.selectInstalledCssTheme(record)
+      return ExtensionInstaller.requiresRelaunch(for: record, replacing: previous)
     }
   }
 
@@ -322,6 +351,8 @@ extension ExtensionsModel {
     await runBusyAction(itemID: item.id) {
       let merged = try await ExtensionDownloader.downloadUpdate(for: installed, entry: entry)
       ExtensionConfig.upsertInstalled(merged)
+
+      return ExtensionInstaller.requiresRelaunch(for: merged, replacing: installed)
     }
   }
 
@@ -347,6 +378,8 @@ extension ExtensionsModel {
     // Continue past per-item failures so one bad extension doesn't abort the batch
     var failures: [Error] = []
     await runBusyAction {
+      var requiresRelaunch = false
+
       // Set here (not before), so a re-entrant call doesn't flash a stale 0/total
       if tracksProgress {
         updateProgress = (0, total)
@@ -356,6 +389,11 @@ extension ExtensionsModel {
         do {
           let merged = try await ExtensionDownloader.downloadUpdate(for: installed, entry: entry)
           ExtensionConfig.upsertInstalled(merged)
+
+          requiresRelaunch = requiresRelaunch || ExtensionInstaller.requiresRelaunch(
+            for: merged,
+            replacing: installed
+          )
         } catch {
           Logger.log(.error, "Failed to update extension \(installed.id): \(error)")
           failures.append(error)
@@ -368,6 +406,8 @@ extension ExtensionsModel {
           }
         }
       }
+
+      return requiresRelaunch
     }
 
     if let failure = failures.first {
@@ -378,7 +418,12 @@ extension ExtensionsModel {
   func installExtension(from url: URL) async {
     await runBusyAction {
       let record = try await ExtensionDownloader.install(url: url)
+      let previous = ExtensionConfig.installed.first { $0.id == record.id }
+
       ExtensionConfig.upsertInstalled(record)
+      AppTheme.selectInstalledCssTheme(record)
+
+      return ExtensionInstaller.requiresRelaunch(for: record, replacing: previous)
     }
   }
 
@@ -442,7 +487,7 @@ private extension ExtensionsModel {
       let entry = entryByID[installed.id]
       return Item(
         id: installed.id,
-        name: entry?.name ?? installed.id,
+        name: installed.theme?.name ?? entry?.name ?? installed.id,
         author: entry?.author ?? "",
         details: entry?.description ?? "",
         homepage: entry.flatMap { URL(string: $0.homepage) },
@@ -476,8 +521,8 @@ private extension ExtensionsModel {
     }
   }
 
-  /// Runs a mutating action in the busy state (ignoring re-entrant calls), keeping the spinner briefly visible and reporting failures.
-  func runBusyAction(itemID: String? = nil, _ action: () async throws -> Void) async {
+  /// The action returns whether a relaunch is needed.
+  func runBusyAction(itemID: String? = nil, _ action: () async throws -> Bool) async {
     guard !isBusy else {
       return
     }
@@ -491,7 +536,7 @@ private extension ExtensionsModel {
 
     let started = Date()
     do {
-      try await action()
+      let requiresRelaunch = try await action()
       let remaining = Constants.minimumBusyDuration - Date().timeIntervalSince(started)
       if remaining > 0 {
         try? await Task.sleep(for: .seconds(remaining))
@@ -499,7 +544,8 @@ private extension ExtensionsModel {
 
       // Apply the change (e.g. Install -> Reveal) while the spinner still covers the button,
       // then let it render before clearing busy; doing both at once cancels the fade-in.
-      markChanged()
+      markChanged(requiresRelaunch: requiresRelaunch)
+      AppTheme.current.updateAppearance()
       try? await Task.sleep(for: Constants.busyRenderDelay)
     } catch is CancellationError {
       // Cancelled (e.g. the window closed mid-action); not a user-facing failure
@@ -509,9 +555,9 @@ private extension ExtensionsModel {
     }
   }
 
-  /// Marks changes as staged (surfacing the relaunch bar) and rebuilds from the cached index.
-  func markChanged() {
-    pendingRelaunch = true
+  /// Rebuilds the list and keeps any outstanding relaunch requirement.
+  func markChanged(requiresRelaunch: Bool = true) {
+    pendingRelaunch = pendingRelaunch || requiresRelaunch
     rebuildItems(index: ExtensionRegistry.cachedIndex)
     ExtensionUpdater.requestMenuUpdate()
   }
