@@ -140,8 +140,8 @@ final class EditorViewController: NSViewController {
     DispatchQueue.global(qos: .userInitiated).async {
       let scriptSources = EditorUserAsset.contextualSources(for: scriptInputs)
       let styles = AppCustomization.isSafeMode ? [] : [
-        AppCustomization.editorStyle.fileContents,
         AppCustomization.stylesDirectory.styleContents().joined(separator: "\n"),
+        AppCustomization.editorStyle.fileContents,
       ]
 
       let html = ([
