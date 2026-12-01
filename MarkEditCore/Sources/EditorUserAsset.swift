@@ -71,7 +71,8 @@ public enum EditorUserAsset {
    */
   public static func style(for url: URL, contents: String) -> String {
     let comment = url.lastPathComponent.replacingOccurrences(of: "*/", with: "*\\/")
-    return "<style>/* \(comment) */\n\(contents)\n</style>"
+    let css = contents.replacing(/<(?=\/style)/.ignoresCase(), with: "<\\")
+    return "<style>/* \(comment) */\n\(css)\n</style>"
   }
 }
 
