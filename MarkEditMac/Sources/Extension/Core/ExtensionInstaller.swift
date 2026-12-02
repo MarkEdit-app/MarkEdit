@@ -27,6 +27,16 @@ enum ExtensionInstaller {
       Logger.log(.error, "Invalid install-extension deep link")
     }
   }
+
+  static func requiresRelaunch(
+    for installed: ExtensionConfig.Installed,
+    replacing previous: ExtensionConfig.Installed?
+  ) -> Bool {
+    let replacesCustomization = previous?.fileType == .stylesheet
+      && previous?.isCssTheme == false && previous?.enabled != false
+
+    return !installed.isCssTheme || replacesCustomization
+  }
 }
 
 // MARK: - Private
@@ -72,10 +82,16 @@ private extension ExtensionInstaller {
   static func completeInstall(_ download: () async throws -> ExtensionConfig.Installed) async {
     do {
       let installed = try await download()
+      let previous = ExtensionConfig.installed.first { $0.id == installed.id }
+
       ExtensionConfig.upsertInstalled(installed)
+      AppTheme.selectInstalledCssTheme(installed)
 
       ExtensionUpdater.requestMenuUpdate()
-      presentInstalled(id: installed.id)
+      presentInstalled(
+        id: installed.id,
+        requiresRelaunch: requiresRelaunch(for: installed, replacing: previous)
+      )
     } catch {
       Logger.log(.error, "Failed to install extension: \(error)")
       presentError(message: Localized.Extension.failureMessage(for: error))
@@ -98,9 +114,16 @@ private extension ExtensionInstaller {
     return response
   }
 
-  static func presentInstalled(id: String) {
+  static func presentInstalled(id: String, requiresRelaunch: Bool) {
     let alert = NSAlert()
     alert.messageText = Localized.Extension.installedTitle
+
+    guard requiresRelaunch else {
+      alert.informativeText = id
+      alert.runModal()
+      return
+    }
+
     alert.informativeText = String(format: Localized.Extension.installedMessageFormat, id)
     alert.addButton(withTitle: Localized.Extension.relaunchButton)
     alert.addButton(withTitle: Localized.Extension.laterButton)

@@ -238,10 +238,12 @@ private extension ExtensionsRowView {
           }
         }
 
-        Toggle(Localized.Extension.enabled, isOn: enabledBinding(for: item))
-          .toggleStyle(.checkbox)
-          .labelsHidden()
-          .help(Localized.Extension.enabledTooltip)
+        if !item.isCssTheme {
+          Toggle(Localized.Extension.enabled, isOn: enabledBinding(for: item))
+            .toggleStyle(.checkbox)
+            .labelsHidden()
+            .help(Localized.Extension.enabledTooltip)
+        }
       }
     } else if !item.isInstalled {
       busyControl {

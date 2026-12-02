@@ -19,6 +19,7 @@ public enum ExtensionDownloader {
     case unsupportedFormat
     case downloadFailed
     case integrityMismatch
+    case invalidThemeMetadata
     case incompatible(minAppVersion: String)
     case writeFailed
   }
@@ -51,7 +52,14 @@ public enum ExtensionDownloader {
       throw Failure.integrityMismatch
     }
 
-    return try write(data, id: entry.id, fileType: fileType, url: url, release: release)
+    return try write(
+      data,
+      id: entry.id,
+      fileType: fileType,
+      url: url,
+      release: release,
+      theme: ExtensionConfig.Theme(entry: entry)
+    )
   }
 
   /// Installs from a raw url the user provided, for extensions not in the registry.
@@ -117,7 +125,8 @@ private extension ExtensionDownloader {
     id: String,
     fileType: ExtensionConfig.FileType,
     url: URL,
-    release: ExtensionRelease? = nil
+    release: ExtensionRelease? = nil,
+    theme: ExtensionConfig.Theme? = nil
   ) throws -> ExtensionConfig.Installed {
     let previous = ExtensionConfig.installed.first {
       $0.id == id
@@ -134,8 +143,15 @@ private extension ExtensionDownloader {
       sha256: release?.sha256 ?? data.sha256Hash,
       file: "\(id).\(fileType.rawValue)",
       enabled: true,
-      installDate: Date.now.ISO8601Format()
+      installDate: Date.now.ISO8601Format(),
+      theme: fileType == .stylesheet ? theme ?? previous?.theme ?? {
+        ExtensionRegistry.cachedIndex?.extensions.first { $0.id == id }.flatMap(ExtensionConfig.Theme.init)
+      }() : nil
     )
+
+    guard fileType != .stylesheet || release == nil || record.theme != nil else {
+      throw Failure.invalidThemeMetadata
+    }
 
     guard let destination = record.fileURL(in: ExtensionEnvironment.documentsDirectory) else {
       throw Failure.invalidIdentifier

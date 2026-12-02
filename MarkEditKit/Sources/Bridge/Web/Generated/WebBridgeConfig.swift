@@ -18,9 +18,10 @@ public final class WebBridgeConfig {
     self.webView = webView
   }
 
-  public func setTheme(name: String, completion: ((Result<Void, WKWebView.InvokeError>) -> Void)? = nil) {
+  public func setTheme(name: String, userStyles: String?, completion: ((Result<Void, WKWebView.InvokeError>) -> Void)? = nil) {
     let message = BridgeMessage(
-      ("name", name)
+      ("name", name),
+      ("userStyles", userStyles)
     )
 
     webView?.invoke(path: "webModules.config.setTheme", message: message, completion: completion)

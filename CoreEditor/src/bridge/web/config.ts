@@ -27,7 +27,7 @@ import {
  * @overrideModuleName WebBridgeConfig
  */
 export interface WebModuleConfig extends WebModule {
-  setTheme({ name }: { name: string }): void;
+  setTheme({ name, userStyles }: { name: string; userStyles?: string }): void;
   setFontFace({ fontFace }: { fontFace: WebFontFace }): void;
   setFontSize({ fontSize }: { fontSize: number }): void;
   setShowLineNumbers({ enabled }: { enabled: boolean }): void;
@@ -46,8 +46,8 @@ export interface WebModuleConfig extends WebModule {
 }
 
 export class WebModuleConfigImpl implements WebModuleConfig {
-  setTheme({ name }: { name: string }): void {
-    setTheme(name);
+  setTheme({ name, userStyles }: { name: string; userStyles?: string }): void {
+    setTheme(name, userStyles);
   }
 
   setFontFace({ fontFace }: { fontFace: WebFontFace }): void {

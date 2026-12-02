@@ -63,6 +63,7 @@ export interface Config extends EditorConfig {
   invisiblesBehavior: InvisiblesBehavior;
   tabKeyBehavior?: CodeGen_Int;
   localizable?: Localizable;
+  userStyles?: string;
   // Runtime config from settings.json, not dynamically changeable
   autoCharacterPairs: boolean;
   indentBehavior: IndentBehavior;

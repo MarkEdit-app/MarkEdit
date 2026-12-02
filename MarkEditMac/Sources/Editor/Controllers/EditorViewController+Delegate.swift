@@ -135,6 +135,11 @@ extension EditorViewController: EditorWebViewActionDelegate {
 extension EditorViewController: EditorModuleCoreDelegate {
   func editorCoreWindowDidLoad(_ sender: EditorModuleCore) {
     hasFinishedLoading = true
+    if let pendingTheme {
+      self.pendingTheme = nil
+      setTheme(pendingTheme)
+    }
+
     resetEditor()
     notifyAppReady()
   }

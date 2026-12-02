@@ -11,7 +11,7 @@ import MarkEditKit
 
 extension EditorViewController {
   func setTheme(_ theme: AppTheme, animated: Bool) {
-    guard animated && !AppDesign.reduceMotion else {
+    guard hasFinishedLoading && animated && !AppDesign.reduceMotion else {
       return setTheme(theme)
     }
 
@@ -35,8 +35,16 @@ extension EditorViewController {
   }
 
   func setTheme(_ theme: AppTheme) {
+    guard hasFinishedLoading else {
+      pendingTheme = theme
+      return
+    }
+
     updateWindowColors(theme)
-    bridge.config.setTheme(name: theme.editorTheme)
+    bridge.config.setTheme(
+      name: theme.editorTheme,
+      userStyles: AppCustomization.userStyles(for: theme)
+    )
 
     // It's possible to select a light theme for dark mode,
     // override the window appearance to keep consistent.

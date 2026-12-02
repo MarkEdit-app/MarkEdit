@@ -47,6 +47,28 @@ public enum ExtensionConfig {
     case automatic // Update automatically
   }
 
+  /// Metadata needed to use an installed CSS theme without the registry.
+  public struct Theme: Codable, Equatable, Sendable {
+    public let name: String
+    public let colorScheme: ExtensionEntry.ColorScheme
+    public let colorPatterns: [String]?
+
+    public init?(entry: ExtensionEntry) {
+      guard entry.fileType == .stylesheet else {
+        return nil
+      }
+
+      guard let colorScheme = entry.colorScheme else {
+        Logger.log(.error, "Missing color scheme for CSS theme \(entry.id)")
+        return nil
+      }
+
+      self.name = entry.name
+      self.colorScheme = colorScheme
+      self.colorPatterns = entry.colorPatterns
+    }
+  }
+
   /// A single installed extension, array order is injection order.
   public struct Installed: Codable, Equatable, Sendable {
     public let id: String
@@ -56,9 +78,15 @@ public enum ExtensionConfig {
     public let file: String
     public let enabled: Bool? // Absent means enabled, tolerates hand-edited files
     public let installDate: String?
+    public let theme: Theme?
 
     public var fileType: FileType? {
       FileType(rawValue: (file as NSString).pathExtension.lowercased())
+    }
+
+    public var isCssTheme: Bool {
+      // Older registry installs have a version but may not yet have a metadata snapshot
+      fileType == .stylesheet && (theme != nil || version != nil)
     }
 
     public func fileURL(in documents: URL) -> URL? {
@@ -76,7 +104,8 @@ public enum ExtensionConfig {
       sha256: String?,
       file: String,
       enabled: Bool?,
-      installDate: String?
+      installDate: String?,
+      theme: Theme? = nil
     ) {
       self.id = id
       self.version = version
@@ -85,6 +114,7 @@ public enum ExtensionConfig {
       self.file = file
       self.enabled = enabled
       self.installDate = installDate
+      self.theme = theme
     }
   }
 
@@ -113,7 +143,7 @@ public enum ExtensionConfig {
   /// The filesystem is the source of truth: records whose file was removed are dropped,
   /// untracked files are adopted in discovery order, and nothing is written when
   /// already in sync.
-  public static func reconcileInstalled() {
+  public static func reconcileInstalled(registry: ExtensionIndex? = ExtensionRegistry.cachedIndex) {
     let documents = ExtensionEnvironment.documentsDirectory
     let onDiskURLs = FileType.allCases.flatMap {
       $0.directory(in: documents).sortedFiles(types: [$0.rawValue])
@@ -144,7 +174,7 @@ public enum ExtensionConfig {
       }
       .map { Installed(adopting: $0) }
 
-    let reconciled = retained + adopted
+    let reconciled = (retained + adopted).map { $0.addingThemeMetadata(from: registry) }
     guard reconciled != installed else {
       return
     }
@@ -329,7 +359,8 @@ public extension ExtensionConfig.Installed {
       sha256: sha256,
       file: file,
       enabled: previous.enabled,
-      installDate: previous.installDate ?? installDate
+      installDate: previous.installDate ?? installDate,
+      theme: theme ?? previous.theme
     )
   }
 
@@ -342,7 +373,29 @@ public extension ExtensionConfig.Installed {
       sha256: sha256,
       file: file,
       enabled: enabled,
-      installDate: installDate
+      installDate: installDate,
+      theme: theme
+    )
+  }
+}
+
+private extension ExtensionConfig.Installed {
+  func addingThemeMetadata(from registry: ExtensionIndex?) -> Self {
+    guard fileType == .stylesheet, theme == nil,
+          let entry = (registry?.extensions.first { $0.id == id }),
+          let theme = ExtensionConfig.Theme(entry: entry) else {
+      return self
+    }
+
+    return Self(
+      id: id,
+      version: version,
+      url: url,
+      sha256: sha256,
+      file: file,
+      enabled: enabled,
+      installDate: installDate,
+      theme: theme
     )
   }
 }

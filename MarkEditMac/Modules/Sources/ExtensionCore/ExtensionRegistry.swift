@@ -137,7 +137,7 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
 }
 
 extension ExtensionEntry {
-  var fileType: ExtensionConfig.FileType? {
+  public var fileType: ExtensionConfig.FileType? {
     guard let url = URL(string: latest.url) else {
       return nil
     }

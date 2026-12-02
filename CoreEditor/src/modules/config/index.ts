@@ -14,8 +14,13 @@ import { notifyEditorConfigChange } from '../../api/methods';
 import * as styling from '../../styling/config';
 import * as completion from '../completion';
 
-export function setTheme(name: string) {
+export function setTheme(name: string, userStyles?: string) {
   window.config.theme = name;
+  if (userStyles !== undefined) {
+    window.config.userStyles = userStyles;
+    styling.setUserStyles(userStyles);
+  }
+
   styling.setTheme(loadTheme(name));
   afterDomUpdate(notifyBackgroundColor);
   notifyEditorConfigChange('theme', name);
