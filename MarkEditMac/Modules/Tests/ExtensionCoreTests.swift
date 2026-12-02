@@ -270,12 +270,12 @@ final class ExtensionCoreTests: XCTestCase {
     XCTAssertTrue(updates.isEmpty)
   }
 
-  func testAvailableUpdatesOnlyOffersCSSForAnInstalledStylesheet() {
+  func testAvailableUpdatesOffersCssForScriptsAndStylesheets() {
     let theme = makeEntry(id: "paper", version: "2.0.0", category: .theme, url: "https://example.com/paper.css")
     let index = makeIndex([theme])
     let script = makeInstalled(id: "paper", version: "1.0.0")
     let stylesheet = ExtensionConfig.Installed(id: "paper", version: "1.0.0", url: nil, sha256: nil, file: "paper.css", enabled: false, installDate: nil)
-    XCTAssertTrue(ExtensionRegistry.availableUpdates(index: index, installed: [script]).isEmpty)
+    XCTAssertEqual(ExtensionRegistry.availableUpdates(index: index, installed: [script]).first?.installed, script)
     XCTAssertEqual(ExtensionRegistry.availableUpdates(index: index, installed: [stylesheet]).first?.installed, stylesheet)
   }
 
@@ -611,7 +611,7 @@ final class ExtensionCoreTests: XCTestCase {
     let fileURL = scripts.appending(path: "b.js", directoryHint: .notDirectory)
     try Data("console.log('b')".utf8).write(to: fileURL)
 
-    ExtensionDownloader.uninstall(makeInstalled(id: "b", version: "1.0.0"))
+    try ExtensionDownloader.uninstall(makeInstalled(id: "b", version: "1.0.0"))
     XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
     XCTAssertEqual(installedIds(in: dir), ["a"])
   }
@@ -660,7 +660,7 @@ final class ExtensionCoreTests: XCTestCase {
     XCTAssertEqual(ExtensionConfig.installed.map(\.id), [adopted.id, record.id])
     XCTAssertEqual(ExtensionConfig.installed.first?.enabled, false)
 
-    ExtensionDownloader.uninstall(record)
+    try ExtensionDownloader.uninstall(record)
     XCTAssertFalse(FileManager.default.fileExists(atPath: managed.path))
     XCTAssertTrue(FileManager.default.fileExists(atPath: local.path))
 
@@ -668,7 +668,7 @@ final class ExtensionCoreTests: XCTestCase {
     ExtensionConfig.reconcileInstalled()
     XCTAssertEqual(ExtensionConfig.installed.map(\.id), [adopted.id])
 
-    ExtensionDownloader.uninstall(adopted)
+    try ExtensionDownloader.uninstall(adopted)
     XCTAssertFalse(FileManager.default.fileExists(atPath: local.path))
     XCTAssertTrue(ExtensionConfig.installed.isEmpty)
   }

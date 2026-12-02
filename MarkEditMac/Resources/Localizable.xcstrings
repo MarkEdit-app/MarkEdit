@@ -1447,6 +1447,23 @@
         }
       }
     },
+    "Extension Error" : {
+      "comment" : "Title for a failed extension manager action, including uninstalling",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扩展功能错误"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "擴充功能錯誤"
+          }
+        }
+      }
+    },
     "Extension Installed" : {
       "comment" : "Title for the extension installed confirmation",
       "localizations" : {
@@ -4330,6 +4347,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法下載或驗證該擴充功能。"
+          }
+        }
+      }
+    },
+    "The extension files or configuration couldn’t be saved." : {
+      "comment" : "Error when saving an extension or its configuration fails",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存扩展功能文件或配置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存擴充功能檔案或設定。"
           }
         }
       }

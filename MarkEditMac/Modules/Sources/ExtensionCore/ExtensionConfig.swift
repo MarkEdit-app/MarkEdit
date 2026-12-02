@@ -79,6 +79,7 @@ public enum ExtensionConfig {
     public let enabled: Bool? // Absent means enabled, tolerates hand-edited files
     public let installDate: String?
     public let theme: Theme?
+    public let legacyScript: String? // Legacy filename to retire after a JS-to-CSS migration
 
     public var fileType: FileType? {
       FileType(rawValue: (file as NSString).pathExtension.lowercased())
@@ -90,11 +91,16 @@ public enum ExtensionConfig {
     }
 
     public func fileURL(in documents: URL) -> URL? {
-      guard file == (file as NSString).lastPathComponent else {
+      Self.fileURL(named: file, in: documents)
+    }
+
+    public func legacyScriptURL(in documents: URL) -> URL? {
+      guard isCssTheme, let legacyScript,
+            (legacyScript as NSString).pathExtension.lowercased() == FileType.script.rawValue else {
         return nil
       }
 
-      return fileType?.directory(in: documents).appending(path: file, directoryHint: .notDirectory)
+      return Self.fileURL(named: legacyScript, in: documents)
     }
 
     public init(
@@ -105,7 +111,8 @@ public enum ExtensionConfig {
       file: String,
       enabled: Bool?,
       installDate: String?,
-      theme: Theme? = nil
+      theme: Theme? = nil,
+      legacyScript: String? = nil
     ) {
       self.id = id
       self.version = version
@@ -115,6 +122,7 @@ public enum ExtensionConfig {
       self.enabled = enabled
       self.installDate = installDate
       self.theme = theme
+      self.legacyScript = legacyScript
     }
   }
 
@@ -141,22 +149,44 @@ public enum ExtensionConfig {
   /// Retains installed files that still exist and adopts new local scripts and stylesheets.
   ///
   /// The filesystem is the source of truth: records whose file was removed are dropped,
-  /// untracked files are adopted in discovery order, and nothing is written when
-  /// already in sync.
-  public static func reconcileInstalled(registry: ExtensionIndex? = ExtensionRegistry.cachedIndex) {
+  /// untracked files are adopted in discovery order, and nothing is written when already in sync.
+  /// Pending script retirement is retained on failure and retried only during startup.
+  public static func reconcileInstalled(
+    registry: ExtensionIndex? = ExtensionRegistry.cachedIndex,
+    retiringLegacyScripts: Bool = false
+  ) {
     let documents = ExtensionEnvironment.documentsDirectory
+    let original = installed
+    if (original.contains { $0.legacyScript != nil }) {
+      do {
+        for type in FileType.allCases {
+          _ = try FileManager.default.contentsOfDirectory(
+            at: type.directory(in: documents),
+            includingPropertiesForKeys: []
+          )
+        }
+      } catch {
+        Logger.log(.error, "Cannot reconcile pending theme migrations: \(error)")
+        return
+      }
+    }
+
+    var retiredScripts: [URL: Data] = [:]
+    let installed = retiringLegacyScripts ? original.map {
+      $0.retiringLegacyScript(in: documents, preserving: &retiredScripts)
+    } : original
+
     let onDiskURLs = FileType.allCases.flatMap {
       $0.directory(in: documents).sortedFiles(types: [$0.rawValue])
     }
 
     let onDiskFiles = onDiskURLs.map(\.lastPathComponent)
-    let installed = currentDefinition?.installed ?? []
-    let tracked = Set(installed.map(\.file))
+    let tracked = Set(installed.flatMap { [$0.file, $0.legacyScript].compactMap { $0 } })
     let existing = Set(onDiskFiles)
 
     // Drop records whose file was removed, keep the rest in order
     let retained = installed.filter {
-      existing.contains($0.file)
+      existing.contains($0.file) || $0.legacyScript.map { existing.contains($0) } == true
     }
 
     // Keep IDs unique without renaming files or changing existing registry identity
@@ -175,20 +205,30 @@ public enum ExtensionConfig {
       .map { Installed(adopting: $0) }
 
     let reconciled = (retained + adopted).map { $0.addingThemeMetadata(from: registry) }
-    guard reconciled != installed else {
+    guard reconciled != original else {
       return
     }
 
-    persist(installed: reconciled)
+    if !persist(installed: reconciled) {
+      for (url, contents) in retiredScripts {
+        do {
+          try contents.write(to: url, options: .atomic)
+        } catch {
+          Logger.log(.error, "Failed to restore legacy theme script \(url.lastPathComponent): \(error)")
+        }
+      }
+    }
   }
 
   /// Persists an installed extension, placing a new entry at the requested insertion boundary.
+  @discardableResult
   public static func upsertInstalled(
     _ entry: Installed,
     afterID: String? = nil,
     beforeIDs: Set<String> = []
-  ) {
+  ) -> Bool {
     var installed = currentDefinition?.installed ?? []
+    let previousFile = installed.first { $0.id == entry.id }?.file
     if let index = (installed.firstIndex { $0.id == entry.id }) {
       installed[index] = entry
     } else if let index = (installed.firstIndex { $0.id == afterID }) {
@@ -199,7 +239,17 @@ public enum ExtensionConfig {
       installed.append(entry)
     }
 
-    persist(installed: installed)
+    let saved = persist(installed: installed)
+    if !saved, entry.legacyScript != nil, entry.file != previousFile,
+       let url = entry.fileURL(in: ExtensionEnvironment.documentsDirectory) {
+      do {
+        try removeFileIfPresent(at: url)
+      } catch {
+        Logger.log(.error, "Failed to discard uncommitted theme file \(entry.file): \(error)")
+      }
+    }
+
+    return saved
   }
 
   /// Set enabled for an installed id.
@@ -217,9 +267,10 @@ public enum ExtensionConfig {
   }
 
   /// Remove an installed record by id.
-  public static func remove(id: String) {
+  @discardableResult
+  public static func remove(id: String) -> Bool {
     guard let installed = currentDefinition?.installed else {
-      return
+      return true
     }
 
     let filtered = installed.filter {
@@ -227,10 +278,10 @@ public enum ExtensionConfig {
     }
 
     guard filtered.count != installed.count else {
-      return
+      return true
     }
 
-    persist(installed: filtered)
+    return persist(installed: filtered)
   }
 
   /// Reorder installed records by id; unmatched ids stay at the end.
@@ -250,6 +301,20 @@ public enum ExtensionConfig {
 
     if reordered.map(\.id) != installed.map(\.id) {
       persist(installed: reordered)
+    }
+  }
+
+  static func removeFileIfPresent(at url: URL) throws {
+    do {
+      try FileManager.default.removeItem(at: url)
+    } catch let error as CocoaError where error.code == .fileNoSuchFile {
+      // An unavailable parent must not be mistaken for an already-removed file
+      _ = try FileManager.default.contentsOfDirectory(
+        at: url.deletingLastPathComponent(),
+        includingPropertiesForKeys: []
+      )
+
+      return
     }
   }
 
@@ -300,10 +365,11 @@ private extension ExtensionConfig {
   }
 
   /// Rewrites extensions.json, changing only the provided fields and preserving the rest.
+  @discardableResult
   static func persist(
     updateBehavior: UpdateBehavior? = nil,
     installed: [Installed]? = nil
-  ) {
+  ) -> Bool {
     let base = currentDefinition ?? defaultDefinition
     let definition = Definition(
       __schema: base.__schema ?? Constants.schemaURL,
@@ -313,13 +379,15 @@ private extension ExtensionConfig {
     )
 
     guard let data = encode(definition: definition) else {
-      return
+      return false
     }
 
     do {
       try data.write(to: ExtensionEnvironment.extensionsURL, options: .atomic)
+      return true
     } catch {
-      Logger.log(.error, "Failed to write extensions.json")
+      Logger.log(.error, "Failed to write extensions.json: \(error)")
+      return false
     }
   }
 }
@@ -360,7 +428,8 @@ public extension ExtensionConfig.Installed {
       file: file,
       enabled: previous.enabled,
       installDate: previous.installDate ?? installDate,
-      theme: theme ?? previous.theme
+      theme: theme ?? previous.theme,
+      legacyScript: legacyScript ?? previous.legacyScript
     )
   }
 
@@ -374,12 +443,61 @@ public extension ExtensionConfig.Installed {
       file: file,
       enabled: enabled,
       installDate: installDate,
-      theme: theme
+      theme: theme,
+      legacyScript: legacyScript
     )
   }
 }
 
 private extension ExtensionConfig.Installed {
+  static func fileURL(named file: String, in documents: URL) -> URL? {
+    guard file == (file as NSString).lastPathComponent else {
+      return nil
+    }
+
+    let type = ExtensionConfig.FileType(rawValue: (file as NSString).pathExtension.lowercased())
+    return type?.directory(in: documents).appending(path: file, directoryHint: .notDirectory)
+  }
+
+  func retiringLegacyScript(in documents: URL, preserving retiredScripts: inout [URL: Data]) -> Self {
+    guard legacyScript != nil else {
+      return self
+    }
+
+    guard let legacyURL = legacyScriptURL(in: documents),
+          let cssURL = fileURL(in: documents), theme != nil,
+          FileManager.default.fileExists(atPath: cssURL.path) else {
+      Logger.log(.error, "Cannot finish CSS theme migration for \(id): invalid or missing files")
+      return self
+    }
+
+    do {
+      let contents: Data?
+      do {
+        contents = try Data(contentsOf: legacyURL)
+      } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+        contents = nil
+      }
+
+      try ExtensionConfig.removeFileIfPresent(at: legacyURL)
+      retiredScripts[legacyURL] = contents
+    } catch {
+      Logger.log(.error, "Failed to retire legacy theme script \(legacyURL.lastPathComponent): \(error)")
+      return self
+    }
+
+    return Self(
+      id: id,
+      version: version,
+      url: url,
+      sha256: sha256,
+      file: file,
+      enabled: enabled,
+      installDate: installDate,
+      theme: theme
+    )
+  }
+
   func addingThemeMetadata(from registry: ExtensionIndex?) -> Self {
     guard fileType == .stylesheet, theme == nil,
           let entry = (registry?.extensions.first { $0.id == id }),
@@ -395,7 +513,8 @@ private extension ExtensionConfig.Installed {
       file: file,
       enabled: enabled,
       installDate: installDate,
-      theme: theme
+      theme: theme,
+      legacyScript: legacyScript
     )
   }
 }

@@ -48,6 +48,36 @@ final class CssThemeTests: XCTestCase {
       AppPreferences.Editor.darkTheme = originalDark
     }
 
+    let legacyScript = AppCustomization.scriptsDirectory.fileURL.appending(path: "\(UUID().uuidString).js")
+    try Data("/* legacy theme */".utf8).write(to: legacyScript)
+    addTeardownBlock { try FileManager.default.removeItem(at: legacyScript) }
+
+    let migrated = ExtensionConfig.Installed(
+      id: both.id,
+      version: "1",
+      url: nil,
+      sha256: nil,
+      file: both.file,
+      enabled: false,
+      installDate: nil,
+      theme: both.theme,
+      legacyScript: legacyScript.lastPathComponent
+    )
+
+    XCTAssertTrue(AppTheme.cssThemes(for: migrated).isEmpty)
+    XCTAssertFalse(AppCustomization.userStyles(installed: [migrated]).joined().contains("registered"))
+
+    for record in [migrated, migrated.settingEnabled(true)] {
+      XCTAssertTrue(ExtensionInstaller.requiresRelaunch(for: record, replacing: nil))
+      AppTheme.selectInstalledCssTheme(record)
+
+      XCTAssertEqual(AppPreferences.Editor.lightTheme, originalLight)
+      XCTAssertEqual(AppPreferences.Editor.darkTheme, originalDark)
+
+      let scripts = AppCustomization.userScripts(installed: [record])
+      XCTAssertEqual(scripts.contains { $0.id == record.id }, record.enabled != false)
+    }
+
     AppTheme.selectInstalledCssTheme(both)
     XCTAssertEqual(AppPreferences.Editor.lightTheme, lightTheme.selectionName)
     XCTAssertEqual(AppPreferences.Editor.darkTheme, bothDarkTheme.selectionName)
@@ -59,6 +89,121 @@ final class CssThemeTests: XCTestCase {
     AppTheme.deselectCssTheme(id: dark.id)
     XCTAssertEqual(AppPreferences.Editor.lightTheme, lightTheme.selectionName)
     XCTAssertEqual(AppPreferences.Editor.darkTheme, AppTheme.GitHubDark.selectionName)
+  }
+
+  func testManagerUsesCssReleaseAndTracksPendingRetirement() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: "CssThemeManager-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let originalDocuments = ExtensionEnvironment.documentsDirectory
+    let originalCaches = ExtensionEnvironment.cachesDirectory
+
+    ExtensionEnvironment.documentsDirectory = directory
+    ExtensionEnvironment.cachesDirectory = directory
+    defer {
+      ExtensionEnvironment.documentsDirectory = originalDocuments
+      ExtensionEnvironment.cachesDirectory = originalCaches
+    }
+
+    addTeardownBlock {
+      try FileManager.default.removeItem(at: directory)
+    }
+
+    let theme = ExtensionEntry(
+      id: "palette",
+      name: "Palette",
+      description: "",
+      author: "",
+      homepage: "",
+      category: .theme,
+      colorScheme: .both,
+      colorPatterns: nil,
+      featured: nil,
+      latest: .init(version: "2", url: "https://example.com/palette.js", sha256: "", minAppVersion: nil, notes: "JS notes"),
+      latestCss: .init(
+        version: "1",
+        url: "https://github.com/example/palette/releases/download/v1/palette.css",
+        sha256: "",
+        minAppVersion: nil,
+        notes: nil
+      )
+    )
+
+    let cache = ExtensionEnvironment.indexCacheDirectory
+    try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+    try JSONEncoder().encode(ExtensionIndex(schemaVersion: 1, extensions: [theme]))
+      .write(to: cache.appending(path: "index.json"))
+    let script = ExtensionConfig.Installed(
+      id: theme.id, version: "2", url: nil, sha256: nil, file: "Palette.js", enabled: true, installDate: nil
+    )
+
+    XCTAssertTrue(ExtensionConfig.upsertInstalled(script))
+    let model = ExtensionsModel()
+    model.primeFromCache()
+
+    XCTAssertEqual(model.items.first?.version, "1")
+    model.mode = .installed
+
+    let item = try XCTUnwrap(model.items.first)
+    XCTAssertEqual(item.updateVersion, "1")
+    XCTAssertEqual(item.version, "2")
+    XCTAssertEqual(item.latestReleaseURL?.absoluteString, "https://github.com/example/palette/releases/tag/v1")
+    XCTAssertNil(item.updateNotes)
+    XCTAssertNil(item.updateSummary)
+    XCTAssertFalse(model.pendingRelaunch)
+
+    let migrated = ExtensionConfig.Installed(
+      id: theme.id,
+      version: "1",
+      url: nil,
+      sha256: nil,
+      file: "palette.css",
+      enabled: true,
+      installDate: nil,
+      theme: .init(entry: theme),
+      legacyScript: script.file
+    )
+
+    XCTAssertTrue(ExtensionConfig.upsertInstalled(migrated))
+    model.primeFromCache()
+
+    XCTAssertTrue(model.pendingRelaunch)
+    XCTAssertNil(model.items.first?.updateVersion)
+  }
+
+  func testRetiredThemesSelectInInstalledOrder() throws {
+    let first = try stylesheet(id: "first", css: "/* first */", theme: .init(entry: entry(id: "first", scheme: .both)))
+    let dark = try stylesheet(id: "dark", css: "/* dark */", theme: .init(entry: entry(id: "dark", scheme: .dark)))
+    let disabled = try stylesheet(
+      id: "disabled", css: "/* disabled */", enabled: false, theme: .init(entry: entry(id: "disabled", scheme: .both))
+    )
+
+    let unchanged = try stylesheet(
+      id: "unchanged", css: "/* existing */", theme: .init(entry: entry(id: "unchanged", scheme: .both))
+    )
+
+    let pending = try stylesheet(
+      id: "pending",
+      css: "/* not retired */",
+      theme: .init(entry: entry(id: "pending", scheme: .both)),
+      legacyScript: "pending.js"
+    )
+
+    let originalLight = AppPreferences.Editor.lightTheme
+    let originalDark = AppPreferences.Editor.darkTheme
+    defer {
+      AppPreferences.Editor.lightTheme = originalLight
+      AppPreferences.Editor.darkTheme = originalDark
+    }
+
+    let installed = [first, dark, disabled, unchanged, pending]
+    AppTheme.selectMigratedCssThemes(pendingIDs: [first.id, dark.id, disabled.id, pending.id], installed: installed)
+    XCTAssertEqual(AppPreferences.Editor.lightTheme, AppTheme.cssThemes(for: first).first?.selectionName)
+    XCTAssertEqual(AppPreferences.Editor.darkTheme, AppTheme.cssThemes(for: dark).first?.selectionName)
+
+    AppTheme.selectInstalledCssTheme(unchanged)
+    AppTheme.selectMigratedCssThemes(pendingIDs: [], installed: installed)
+    XCTAssertEqual(AppPreferences.Editor.lightTheme, AppTheme.cssThemes(for: unchanged).first?.selectionName)
+    XCTAssertEqual(AppPreferences.Editor.darkTheme, AppTheme.cssThemes(for: unchanged).last?.selectionName)
   }
 
   func testLiveSwitchingPreservesContentAndPersonalCSS() async throws {
@@ -166,7 +311,8 @@ private extension CssThemeTests {
     id: String,
     css: String,
     enabled: Bool = true,
-    theme: ExtensionConfig.Theme? = nil
+    theme: ExtensionConfig.Theme? = nil,
+    legacyScript: String? = nil
   ) throws -> ExtensionConfig.Installed {
     AppCustomization.createFiles()
 
@@ -182,7 +328,8 @@ private extension CssThemeTests {
       file: url.lastPathComponent,
       enabled: enabled,
       installDate: nil,
-      theme: theme
+      theme: theme,
+      legacyScript: legacyScript
     )
   }
 

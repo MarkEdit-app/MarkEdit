@@ -178,8 +178,20 @@ struct AppCustomization {
     in installed: [ExtensionConfig.Installed]
   ) -> [(id: String, url: URL)] {
     installed.compactMap { entry in
-      guard entry.enabled != false, entry.fileType == fileType,
-            let url = entry.fileURL(in: ApplicationEnvironment.documentsDirectory) else {
+      guard entry.enabled != false else {
+        return nil
+      }
+
+      let documents = ApplicationEnvironment.documentsDirectory
+      let url: URL? = if fileType == .script, entry.legacyScript != nil {
+        entry.legacyScriptURL(in: documents)
+      } else if entry.fileType == fileType {
+        entry.fileURL(in: documents)
+      } else {
+        nil
+      }
+
+      guard let url else {
         return nil
       }
 

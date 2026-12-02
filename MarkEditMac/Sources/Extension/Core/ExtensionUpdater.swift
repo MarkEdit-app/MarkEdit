@@ -79,7 +79,10 @@ private extension ExtensionUpdater {
       do {
         // Preserve the previous enabled state
         let merged = try await ExtensionDownloader.downloadUpdate(for: update.installed, entry: update.entry)
-        ExtensionConfig.upsertInstalled(merged)
+        guard ExtensionConfig.upsertInstalled(merged) else {
+          throw ExtensionDownloader.Failure.writeFailed
+        }
+
         didUpdate = true
 
         requiresRelaunch = requiresRelaunch || ExtensionInstaller.requiresRelaunch(
@@ -106,7 +109,7 @@ private extension ExtensionUpdater {
 
   static func presentPrompt(updates: [ExtensionUpdate]) async {
     let lines = updates.map { update in
-      "**• \(update.entry.name)** _(\(update.installed.version ?? Localized.Extension.local.lowercased()) → \(update.entry.latest.version))_"
+      "**• \(update.entry.name)** _(\(update.installed.version ?? Localized.Extension.local.lowercased()) → \(update.entry.preferredRelease.version))_"
     }
 
     let alert = NSAlert()
