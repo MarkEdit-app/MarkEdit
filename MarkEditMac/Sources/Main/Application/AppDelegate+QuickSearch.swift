@@ -140,8 +140,7 @@ extension AppDelegate {
         try await Self.refocusSourceWindow(sourceWindow)
       },
       screen: screen,
-      appearance: AppTheme.current.resolvedAppearance,
-      tintColor: quickSearchTintColor
+      appearance: AppTheme.current.resolvedAppearance
     )
 
     EditorPreloader.shared.scheduleWarmUp()
@@ -153,7 +152,6 @@ extension AppDelegate {
     }
 
     window.appearance = AppTheme.current.resolvedAppearance
-    window.tintColor = quickSearchTintColor
   }
 }
 
@@ -243,16 +241,6 @@ private extension AppDelegate {
         }
       }
     )
-  }
-
-  var quickSearchTintColor: NSColor? {
-    let theme = AppTheme.current
-
-    if let editor = quickSearchSourceWindow?.contentViewController as? EditorViewController {
-      return editor.transientTintColor(for: theme)
-    }
-
-    return theme.prefersTintedColors ? theme.windowBackground.withAlphaComponent(0.5).resolvedColor() : nil
   }
 }
 

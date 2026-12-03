@@ -27,7 +27,6 @@ public final class QuickSearchWindow: NSWindow {
   /// The handler returns `true` to dismiss the window, or `false` to beep and select the input for correction.
   public init(
     effectViewType: NSView.Type,
-    tintColor: NSColor? = nil,
     relativeTo parentRect: CGRect,
     placeholder: String,
     accessibilityHelp: String,
@@ -51,7 +50,6 @@ public final class QuickSearchWindow: NSWindow {
 
     self.contentView = QuickSearchView(
       effectViewType: effectViewType,
-      tintColor: tintColor,
       frame: rect,
       placeholder: placeholder,
       accessibilityHelp: accessibilityHelp,
@@ -68,7 +66,6 @@ public final class QuickSearchWindow: NSWindow {
 
   public convenience init(
     effectViewType: NSView.Type,
-    tintColor: NSColor? = nil,
     relativeTo parentRect: CGRect,
     visibleFrame: CGRect,
     placeholder: String,
@@ -79,7 +76,6 @@ public final class QuickSearchWindow: NSWindow {
   ) {
     self.init(
       effectViewType: effectViewType,
-      tintColor: tintColor,
       relativeTo: parentRect,
       placeholder: placeholder,
       accessibilityHelp: accessibilityHelp,
@@ -172,15 +168,6 @@ public final class QuickSearchWindow: NSWindow {
     }
 
     return super.performKeyEquivalent(with: event)
-  }
-
-  public var tintColor: NSColor? {
-    get {
-      (contentView as? QuickSearchView)?.tintColor
-    }
-    set {
-      (contentView as? QuickSearchView)?.tintColor = newValue
-    }
   }
 
   override public var canBecomeKey: Bool {

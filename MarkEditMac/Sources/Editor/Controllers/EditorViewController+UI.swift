@@ -161,12 +161,11 @@ extension EditorViewController {
       }
 
       window.appearance = theme.resolvedAppearance
-      window.tintColor = tintColor
     }
 
     NSApp.appDelegate?.updateQuickSearchAppearance()
-    presentedViewControllers?.forEach {
-      $0.view.layerBackgroundColor = tintColor
+    for case let controller as StatisticsController in presentedViewControllers ?? [] {
+      controller.view.layerBackgroundColor = tintColor
     }
   }
 
