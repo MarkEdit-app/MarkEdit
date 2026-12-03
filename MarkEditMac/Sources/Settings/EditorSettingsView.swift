@@ -11,7 +11,6 @@ import SwiftUI
 import FontPicker
 import SettingsUI
 import SharedUI
-import ExtensionCore
 import MarkEditCore
 import MarkEditKit
 
@@ -43,11 +42,11 @@ struct EditorSettingsView: View {
       SettingsForm {
         Section {
           Picker(Localized.Settings.lightTheme, selection: $lightTheme) {
-            createThemePicker(isDarkMode: false)
+            createThemePicker()
           }
           .onChange(of: lightTheme) {
-            if let target = extensionTarget(for: lightTheme) {
-              showExtensions(target: target, selection: $lightTheme, revertTo: AppPreferences.Editor.lightTheme)
+            if lightTheme == Constants.getMoreThemesTag {
+              showMoreThemes(selection: $lightTheme, revertTo: AppPreferences.Editor.lightTheme)
             } else {
               AppPreferences.Editor.lightTheme = lightTheme
             }
@@ -55,11 +54,11 @@ struct EditorSettingsView: View {
           .formMenuPicker()
 
           Picker(Localized.Settings.darkTheme, selection: $darkTheme) {
-            createThemePicker(isDarkMode: true)
+            createThemePicker()
           }
           .onChange(of: darkTheme) {
-            if let target = extensionTarget(for: darkTheme) {
-              showExtensions(target: target, selection: $darkTheme, revertTo: AppPreferences.Editor.darkTheme)
+            if darkTheme == Constants.getMoreThemesTag {
+              showMoreThemes(selection: $darkTheme, revertTo: AppPreferences.Editor.darkTheme)
             } else {
               AppPreferences.Editor.darkTheme = darkTheme
             }
@@ -181,8 +180,7 @@ struct EditorSettingsView: View {
 
 private extension EditorSettingsView {
   enum Constants {
-    static let manageThemesTag = "$manageThemes"
-    static let themeExtensionTagPrefix = "$themeExtension:"
+    static let getMoreThemesTag = "$getMoreThemes"
   }
 
   var fontPickerConfiguration: FontPickerConfiguration {
@@ -210,7 +208,7 @@ private extension EditorSettingsView {
   }
 
   @ViewBuilder
-  func createThemePicker(isDarkMode: Bool) -> some View {
+  func createThemePicker() -> some View {
     Section(Localized.Settings.lightThemes) {
       createThemePicker(isDark: false)
     }
@@ -219,23 +217,9 @@ private extension EditorSettingsView {
       createThemePicker(isDark: true)
     }
 
-    Section(Localized.Settings.themeExtensions) {
-      ForEach(extensionsModel.installedThemes.filter { $0.isEnabled && $0.installed?.fileType == .script }) { theme in
-        Label {
-          Text(theme.name.hasSuffix(" Theme") ? String(theme.name.dropLast(" Theme".count)) : theme.name)
-        } icon: {
-          if let image = themePatternImage(theme, isDarkMode: isDarkMode) {
-            Image(nsImage: image)
-              .renderingMode(.original)
-              .accessibilityHidden(true)
-          }
-        }
-        .labelStyle(.titleAndIcon)
-        .tag(Constants.themeExtensionTagPrefix + theme.id)
-      }
-
-      Text(Localized.Settings.manageThemes)
-        .tag(Constants.manageThemesTag)
+    Section {
+      Text(Localized.Settings.getMoreThemes)
+        .tag(Constants.getMoreThemesTag)
     }
   }
 
@@ -253,43 +237,14 @@ private extension EditorSettingsView {
     }
   }
 
-  func themePatternImage(_ theme: ExtensionsModel.Item, isDarkMode: Bool) -> NSImage? {
-    guard let colors = AppTheme.colorPattern(
-      theme.colorPatterns,
-      colorScheme: theme.colorScheme,
-      isDark: isDarkMode
-    ) else {
-      return nil
-    }
-
-    let isDark = theme.colorScheme == .dark || (theme.colorScheme == .both && isDarkMode)
-    return AppTheme.patternImage(colorPattern: colors, isDark: isDark)
-  }
-
   func refreshThemes() {
     extensionsModel.primeFromCache()
     lightTheme = AppTheme.withName(AppPreferences.Editor.lightTheme).selectionName
     darkTheme = AppTheme.withName(AppPreferences.Editor.darkTheme, fallback: .GitHubDark).selectionName
   }
 
-  func extensionTarget(for selection: String) -> ExtensionsScrollTarget? {
-    if selection == Constants.manageThemesTag {
-      if let theme = extensionsModel.installedThemes.first(where: \.isEnabled) {
-        return .item(id: theme.id, highlight: false)
-      }
-
-      return .category(.theme)
-    }
-
-    guard selection.hasPrefix(Constants.themeExtensionTagPrefix) else {
-      return nil
-    }
-
-    return .item(id: String(selection.dropFirst(Constants.themeExtensionTagPrefix.count)))
-  }
-
-  func showExtensions(target: ExtensionsScrollTarget, selection: Binding<String>, revertTo value: String) {
-    ExtensionsWindowController.shared.present(mode: .installed, scrollTo: target)
+  func showMoreThemes(selection: Binding<String>, revertTo value: String) {
+    ExtensionsWindowController.shared.present(mode: .discover, scrollTo: .category(.theme))
     NSApp.windows.forEach {
       if $0.contentViewController is SettingsRootViewController {
         $0.close()

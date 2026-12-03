@@ -1364,23 +1364,6 @@
         }
       }
     },
-    "Enabled Extensions" : {
-      "comment" : "Enabled theme extensions section title",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已启用的扩展"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已啟用的擴充功能"
-          }
-        }
-      }
-    },
     "Enter the line number and hit return" : {
       "comment" : "Help text for goto line window",
       "localizations" : {
@@ -1913,6 +1896,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "獲取檔案內容"
+          }
+        }
+      }
+    },
+    "Get More Themes…" : {
+      "comment" : "Open the theme catalog from the theme picker",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取更多主题…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "獲取更多主題…"
           }
         }
       }
@@ -2681,23 +2681,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS / Unix (LF)"
-          }
-        }
-      }
-    },
-    "Manage…" : {
-      "comment" : "Open installed theme extensions",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "管理…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "管理…"
           }
         }
       }

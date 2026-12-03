@@ -206,11 +206,6 @@ final class ExtensionsModel {
   private var discoverItems: [Item] = []
   private var installedItems: [Item] = []
 
-  /// Installed theme extensions in injection order, including disabled themes.
-  var installedThemes: [Item] {
-    installedItems.filter { $0.category == .theme }
-  }
-
   var installedCssThemes: [AppTheme] {
     AppTheme.installedCssThemes(installed: installedItems.compactMap(\.installed))
   }
