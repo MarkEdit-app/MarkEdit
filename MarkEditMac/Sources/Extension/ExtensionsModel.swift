@@ -110,6 +110,10 @@ final class ExtensionsModel {
       installed?.isCssTheme ?? (entry?.fileType == .stylesheet)
     }
 
+    var canShowThemeSettings: Bool {
+      isCssTheme && installed?.theme != nil && installed?.legacyScript == nil
+    }
+
     /// Whether the author is the MarkEdit-app organization, shown as an official badge.
     var isOfficial: Bool {
       author.caseInsensitiveCompare("MarkEdit-app") == .orderedSame

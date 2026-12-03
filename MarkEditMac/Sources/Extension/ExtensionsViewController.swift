@@ -239,8 +239,18 @@ extension ExtensionsViewController: NSMenuDelegate {
     }
 
     let clickedItem = displayedItems[clickedRow]
+    if clickedItem.canShowThemeSettings {
+      menu.addItem(withTitle: Localized.Extension.reveal) { [model] in
+        model.revealInstalledFile(clickedItem)
+      }
+    }
+
     guard model.mode == .discover else {
       return
+    }
+
+    if !menu.items.isEmpty {
+      menu.addItem(.separator())
     }
 
     let registryLink = "https://markedit-app.github.io/extensions/#\(clickedItem.id)"

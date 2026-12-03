@@ -280,6 +280,15 @@ extension AppDelegate {
       settingsWindowController?.showWindow(self)
     }
   }
+
+  func showThemeSettings() {
+    showPreferences(nil)
+    guard let controller = settingsWindowController?.window?.contentViewController as? SettingsRootViewController else {
+      return Logger.assertFail("Missing Settings view controller")
+    }
+
+    controller.selectedTabViewItemIndex = 0
+  }
 }
 
 // MARK: - Private

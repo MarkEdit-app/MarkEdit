@@ -3943,6 +3943,23 @@
         }
       }
     },
+    "Settings…" : {
+      "comment" : "Button to open Editor settings from an installed CSS theme",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定…"
+          }
+        }
+      }
+    },
     "Share this document" : {
       "comment" : "Toolbar item to share the document",
       "localizations" : {

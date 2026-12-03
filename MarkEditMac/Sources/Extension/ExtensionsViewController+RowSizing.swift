@@ -21,6 +21,7 @@ extension ExtensionsViewController {
     let isLocalList: Bool
     let isInstalled: Bool
     let isCssTheme: Bool
+    let canShowThemeSettings: Bool
     let hasUpdate: Bool
   }
 
@@ -82,6 +83,7 @@ extension ExtensionsViewController {
       isLocalList: model.mode.isLocalList,
       isInstalled: item.isInstalled,
       isCssTheme: item.isCssTheme,
+      canShowThemeSettings: item.canShowThemeSettings,
       hasUpdate: item.updateVersion != nil
     )
 
