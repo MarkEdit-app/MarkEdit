@@ -230,7 +230,7 @@ private extension ExtensionsRowView {
     if model.mode.isLocalList {
       HStack(spacing: 8) {
         updateButton(for: item)
-        revealButton(for: item)
+        installedAction(for: item)
 
         PillButton(Localized.Extension.uninstall, style: .bordered) {
           Task {
@@ -256,10 +256,10 @@ private extension ExtensionsRowView {
     } else if item.updateVersion != nil {
       HStack(spacing: 8) {
         updateButton(for: item)
-        revealButton(for: item)
+        installedAction(for: item)
       }
     } else {
-      revealButton(for: item)
+      installedAction(for: item)
     }
   }
 
@@ -306,9 +306,16 @@ private extension ExtensionsRowView {
     .accessibilityLabel(String(format: Localized.Extension.updateToFormat, version))
   }
 
-  func revealButton(for item: ExtensionsModel.Item) -> some View {
-    PillButton(Localized.Extension.reveal, style: .bordered) {
-      model.revealInstalledFile(item)
+  @ViewBuilder
+  func installedAction(for item: ExtensionsModel.Item) -> some View {
+    if item.canShowThemeSettings {
+      PillButton(Localized.Extension.settingsButton, style: .bordered) {
+        NSApp.appDelegate?.showThemeSettings()
+      }
+    } else {
+      PillButton(Localized.Extension.reveal, style: .bordered) {
+        model.revealInstalledFile(item)
+      }
     }
   }
 
