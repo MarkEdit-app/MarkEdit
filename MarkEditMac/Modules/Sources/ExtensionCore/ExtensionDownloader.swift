@@ -24,13 +24,13 @@ public enum ExtensionDownloader {
     case writeFailed
   }
 
-  /// Downloads `entry.latest`, verifies its hash, and installs it, returning the record to persist.
+  /// Downloads the preferred release, verifies its hash, and installs it, returning the record to persist.
   public static func install(entry: ExtensionEntry) async throws -> ExtensionConfig.Installed {
     try await install(entry: entry, download: download(from:))
   }
 
   static func install(entry: ExtensionEntry, download: (URL) async throws -> Data) async throws -> ExtensionConfig.Installed {
-    let release = entry.latest
+    let release = entry.preferredRelease
     guard release.isCompatible else {
       throw Failure.incompatible(minAppVersion: release.minAppVersion ?? "")
     }
@@ -82,12 +82,23 @@ public enum ExtensionDownloader {
   }
 
   /// Delete the installed file and remove its record.
-  public static func uninstall(_ installed: ExtensionConfig.Installed) {
-    if let fileURL = installed.fileURL(in: ExtensionEnvironment.documentsDirectory) {
-      try? FileManager.default.removeItem(at: fileURL)
+  public static func uninstall(_ installed: ExtensionConfig.Installed) throws {
+    let current = ExtensionConfig.installed.first { $0.id == installed.id } ?? installed
+    let documents = ExtensionEnvironment.documentsDirectory
+    let legacyURL = current.legacyScriptURL(in: documents)
+    guard current.legacyScript == nil || legacyURL != nil,
+          let fileURL = current.fileURL(in: documents) else {
+      throw Failure.invalidIdentifier
     }
 
-    ExtensionConfig.remove(id: installed.id)
+    // Keep the legacy script usable if removing the pending CSS fails.
+    for url in [fileURL, legacyURL].compactMap({ $0 }) {
+      try ExtensionConfig.removeFileIfPresent(at: url)
+    }
+
+    guard ExtensionConfig.remove(id: installed.id) else {
+      throw Failure.writeFailed
+    }
   }
 }
 
@@ -132,7 +143,8 @@ private extension ExtensionDownloader {
       $0.id == id
     }
 
-    if let previous, previous.fileType != fileType {
+    let migratesScript = previous?.fileType == .script && fileType == .stylesheet
+    if let previous, previous.fileType != fileType, !migratesScript {
       throw Failure.unsupportedFormat
     }
 
@@ -142,18 +154,21 @@ private extension ExtensionDownloader {
       url: url.absoluteString,
       sha256: release?.sha256 ?? data.sha256Hash,
       file: "\(id).\(fileType.rawValue)",
-      enabled: true,
-      installDate: Date.now.ISO8601Format(),
+      enabled: migratesScript ? previous?.enabled : true,
+      installDate: migratesScript ? previous?.installDate : Date.now.ISO8601Format(),
       theme: fileType == .stylesheet ? theme ?? previous?.theme ?? {
         ExtensionRegistry.cachedIndex?.extensions.first { $0.id == id }.flatMap(ExtensionConfig.Theme.init)
-      }() : nil
+      }() : nil,
+      legacyScript: migratesScript ? previous?.file : previous?.legacyScript
     )
 
-    guard fileType != .stylesheet || release == nil || record.theme != nil else {
+    guard fileType != .stylesheet || (release == nil && !migratesScript) || record.theme != nil else {
       throw Failure.invalidThemeMetadata
     }
 
-    guard let destination = record.fileURL(in: ExtensionEnvironment.documentsDirectory) else {
+    let documents = ExtensionEnvironment.documentsDirectory
+    guard let destination = record.fileURL(in: documents),
+          record.legacyScript == nil || record.legacyScriptURL(in: documents) != nil else {
       throw Failure.invalidIdentifier
     }
 

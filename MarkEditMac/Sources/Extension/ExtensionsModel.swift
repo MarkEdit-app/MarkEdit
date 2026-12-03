@@ -15,7 +15,7 @@ import Observation
 protocol ExtensionsPresenting: AnyObject {
   /// Confirms a destructive uninstall.
   func confirmUninstall(name: String) async -> Bool
-  /// Reports an install/update failure.
+  /// Reports an extension management failure.
   func reportFailure(_ error: Error) async
 }
 
@@ -142,17 +142,17 @@ final class ExtensionsModel {
 
     /// A browsable page for the latest release (release or tag page), when known.
     var latestReleaseURL: URL? {
-      entry?.latest.pageURL
+      entry?.preferredRelease.pageURL
     }
 
     /// Release notes for the latest release.
     var updateNotes: String? {
-      entry?.latest.notes
+      entry?.preferredRelease.notes
     }
 
     /// When the latest release was checked into the registry.
     var releaseDate: Date? {
-      entry?.latest.date
+      entry?.preferredRelease.date
     }
 
     /// The latest release url, only when it points to a GitHub release page.
@@ -318,9 +318,20 @@ extension ExtensionsModel {
       return
     }
 
-    ExtensionDownloader.uninstall(installed)
-    AppTheme.deselectCssTheme(id: installed.id)
-    markChanged(requiresRelaunch: !item.isCssTheme)
+    do {
+      try ExtensionDownloader.uninstall(installed)
+      AppTheme.deselectCssTheme(id: installed.id)
+      markChanged(requiresRelaunch: !item.isCssTheme || installed.legacyScript != nil)
+    } catch {
+      // Saving the manifest can fail after all installed files have been removed
+      if error as? ExtensionDownloader.Failure == .writeFailed {
+        AppTheme.deselectCssTheme(id: installed.id)
+        markChanged(requiresRelaunch: !item.isCssTheme || installed.legacyScript != nil)
+      }
+
+      Logger.log(.error, "Failed to uninstall extension \(installed.id): \(error)")
+      await presenter?.reportFailure(error)
+    }
   }
 
   func installExtension(_ item: Item) async {
@@ -332,11 +343,13 @@ extension ExtensionsModel {
       let record = try await ExtensionDownloader.install(entry: entry)
       let previous = ExtensionConfig.installed.first { $0.id == record.id }
       let position = insertionPosition(for: entry.category)
-      ExtensionConfig.upsertInstalled(
+      guard ExtensionConfig.upsertInstalled(
         record,
         afterID: position.afterID,
         beforeIDs: position.beforeIDs
-      )
+      ) else {
+        throw ExtensionDownloader.Failure.writeFailed
+      }
 
       AppTheme.selectInstalledCssTheme(record)
       return ExtensionInstaller.requiresRelaunch(for: record, replacing: previous)
@@ -350,7 +363,9 @@ extension ExtensionsModel {
 
     await runBusyAction(itemID: item.id) {
       let merged = try await ExtensionDownloader.downloadUpdate(for: installed, entry: entry)
-      ExtensionConfig.upsertInstalled(merged)
+      guard ExtensionConfig.upsertInstalled(merged) else {
+        throw ExtensionDownloader.Failure.writeFailed
+      }
 
       return ExtensionInstaller.requiresRelaunch(for: merged, replacing: installed)
     }
@@ -388,7 +403,9 @@ extension ExtensionsModel {
       for (index, (installed, entry)) in updatable.enumerated() {
         do {
           let merged = try await ExtensionDownloader.downloadUpdate(for: installed, entry: entry)
-          ExtensionConfig.upsertInstalled(merged)
+          guard ExtensionConfig.upsertInstalled(merged) else {
+            throw ExtensionDownloader.Failure.writeFailed
+          }
 
           requiresRelaunch = requiresRelaunch || ExtensionInstaller.requiresRelaunch(
             for: merged,
@@ -420,7 +437,10 @@ extension ExtensionsModel {
       let record = try await ExtensionDownloader.install(url: url)
       let previous = ExtensionConfig.installed.first { $0.id == record.id }
 
-      ExtensionConfig.upsertInstalled(record)
+      guard ExtensionConfig.upsertInstalled(record) else {
+        throw ExtensionDownloader.Failure.writeFailed
+      }
+
       AppTheme.selectInstalledCssTheme(record)
 
       return ExtensionInstaller.requiresRelaunch(for: record, replacing: previous)
@@ -472,7 +492,14 @@ private extension ExtensionsModel {
   }
 
   /// Rebuilds both lists; `installed` is injectable so the mapping can be tested in isolation.
-  func rebuildItems(index: ExtensionIndex?, installed: [ExtensionConfig.Installed] = ExtensionConfig.installed) {
+  func rebuildItems(
+    index: ExtensionIndex?,
+    installed: [ExtensionConfig.Installed] = ExtensionConfig.installed
+  ) {
+    pendingRelaunch = pendingRelaunch || installed.contains {
+      $0.legacyScript != nil
+    }
+
     if index != nil {
       hasLoadedIndex = true
     }
@@ -494,7 +521,7 @@ private extension ExtensionsModel {
         version: installed.version,
         isEnabled: installed.enabled != false,
         isInstalled: true,
-        updateVersion: updateByID[installed.id]?.entry.latest.version,
+        updateVersion: updateByID[installed.id]?.entry.preferredRelease.version,
         unmetAppVersion: updateByID[installed.id]?.unmetAppVersion,
         installed: installed,
         entry: entry
@@ -510,10 +537,10 @@ private extension ExtensionsModel {
         author: entry.author,
         details: entry.description,
         homepage: URL(string: entry.homepage),
-        version: entry.latest.version,
+        version: entry.preferredRelease.version,
         isEnabled: installed?.enabled != false,
         isInstalled: installed != nil,
-        updateVersion: updateByID[entry.id]?.entry.latest.version,
+        updateVersion: updateByID[entry.id]?.entry.preferredRelease.version,
         unmetAppVersion: updateByID[entry.id]?.unmetAppVersion,
         installed: installed,
         entry: entry

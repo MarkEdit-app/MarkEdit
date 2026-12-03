@@ -8,7 +8,7 @@ import Foundation
 import MarkEditCore
 import MarkEditKit
 
-/// Newest compatible release for an entry.
+/// A published release for a registry entry.
 public struct ExtensionRelease: Codable, Equatable, Sendable {
   public let version: String
   public let url: String
@@ -108,6 +108,7 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
   public let colorPatterns: [String]?
   public let featured: Bool?
   public let latest: ExtensionRelease
+  public let latestCss: ExtensionRelease?
 
   public init(
     id: String,
@@ -120,7 +121,8 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
     colorScheme: ColorScheme?,
     colorPatterns: [String]?,
     featured: Bool?,
-    latest: ExtensionRelease
+    latest: ExtensionRelease,
+    latestCss: ExtensionRelease? = nil
   ) {
     self.id = id
     self.name = name
@@ -133,13 +135,23 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
     self.colorPatterns = colorPatterns
     self.featured = featured
     self.latest = latest
+    self.latestCss = latestCss
   }
 }
 
 extension ExtensionEntry {
+  /// The release selected for this app; compatibility is checked separately.
+  public var preferredRelease: ExtensionRelease {
+    latestCss ?? latest
+  }
+
   public var fileType: ExtensionConfig.FileType? {
-    guard let url = URL(string: latest.url) else {
+    guard let url = URL(string: preferredRelease.url) else {
       return nil
+    }
+
+    if latestCss != nil {
+      return category == .theme && url.pathExtension.lowercased() == "css" ? .stylesheet : nil
     }
 
     // Default to JavaScript for legacy URLs without a recognized extension
@@ -163,8 +175,8 @@ extension ExtensionEntry {
         return lhsFeatured
       }
 
-      let lhsDate = lhs.latest.date ?? lhs.addedDate
-      let rhsDate = rhs.latest.date ?? rhs.addedDate
+      let lhsDate = lhs.preferredRelease.date ?? lhs.addedDate
+      let rhsDate = rhs.preferredRelease.date ?? rhs.addedDate
       if lhsDate != rhsDate {
         return lhsDate ?? .distantPast > rhsDate ?? .distantPast
       }
@@ -201,7 +213,7 @@ public struct ExtensionUpdate: Sendable {
 
   /// The app version needed, set only when the running app is too old.
   public var unmetAppVersion: String? {
-    entry.latest.isCompatible ? nil : entry.latest.minAppVersion
+    entry.preferredRelease.isCompatible ? nil : entry.preferredRelease.minAppVersion
   }
 }
 
@@ -317,24 +329,37 @@ public enum ExtensionRegistry {
     }
   }
 
-  /// Version-tracked installs with a newer release, incompatible ones flagged by `unmetAppVersion`.
+  /// Newer releases and JS-to-CSS theme migrations, with incompatible releases flagged.
   public static func availableUpdates(
     index: ExtensionIndex,
     installed: [ExtensionConfig.Installed] = ExtensionConfig.installed
   ) -> [ExtensionUpdate] {
     installed.compactMap { installed in
       guard let entry = (index.extensions.first { $0.id == installed.id }),
-            let fileType = entry.fileType, installed.fileType == fileType else {
+            let fileType = entry.fileType else {
         return nil
       }
 
-      // Version-less official scripts (pre-registry) adopt the latest; third-party ones are left alone
+      guard installed.version != nil || installed.shouldMigrate else {
+        return nil
+      }
+
+      // The histories are independent: a format migration need not increase the version
+      if installed.fileType == .script, fileType == .stylesheet {
+        return ExtensionUpdate(installed: installed, entry: entry)
+      }
+
+      guard installed.fileType == fileType else {
+        return nil
+      }
+
+      // Version-less official scripts (pre-registry) adopt the latest
       guard let version = installed.version else {
-        return installed.shouldMigrate ? ExtensionUpdate(installed: installed, entry: entry) : nil
+        return ExtensionUpdate(installed: installed, entry: entry)
       }
 
       // Skip older or equal versions
-      guard entry.latest.version.compare(version, options: .numeric) == .orderedDescending else {
+      guard entry.preferredRelease.version.compare(version, options: .numeric) == .orderedDescending else {
         return nil
       }
 

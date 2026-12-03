@@ -26,26 +26,33 @@ final class Application: NSApplication {
     NSSpellChecker.swizzleInlineCompletionEnabledOnce
     NSSpellChecker.swizzleShowCompletionForCandidateOnce
     NSSpellChecker.swizzleCorrectionIndicatorOnce
-
     UserDefaults.overwriteTextCheckerOnce()
+
+    let delegate = AppDelegate()
+    delegate.startAccessingBookmarks()
     AppCustomization.createFiles()
+
+    let pendingThemeIDs = Set(
+      ExtensionConfig.installed.filter { $0.legacyScript != nil }.map(\.id)
+    )
 
     // Scanning the scripts folder is slow, overlap it with AppKit initialization
     let reconciled = DispatchGroup()
     reconciled.enter()
 
     DispatchQueue.global(qos: .userInitiated).async {
-      ExtensionConfig.reconcileInstalled()
+      ExtensionConfig.reconcileInstalled(retiringLegacyScripts: true)
       reconciled.leave()
     }
 
     let application = Self.shared
-    let delegate = AppDelegate()
-
     application.delegate = delegate
-    delegate.startAccessingBookmarks()
 
     reconciled.wait()
+    if !pendingThemeIDs.isEmpty {
+      AppTheme.selectMigratedCssThemes(pendingIDs: pendingThemeIDs)
+    }
+
     _ = NSApplicationMain(CommandLine.argc, CommandLine.unsafeArgv)
   }
 

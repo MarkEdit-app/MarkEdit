@@ -31,7 +31,7 @@ extension AppTheme {
   }
 
   static func cssThemes(for installed: ExtensionConfig.Installed) -> [Self] {
-    guard installed.fileType == .stylesheet, let theme = installed.theme,
+    guard installed.legacyScript == nil, installed.fileType == .stylesheet, let theme = installed.theme,
           let fileURL = installed.fileURL(in: ApplicationEnvironment.documentsDirectory),
           FileManager.default.fileExists(atPath: fileURL.path) else {
       return []
@@ -101,6 +101,16 @@ extension AppTheme {
       } else {
         AppPreferences.Editor.lightTheme = theme.selectionName
       }
+    }
+  }
+
+  @MainActor
+  static func selectMigratedCssThemes(
+    pendingIDs: Set<String>,
+    installed: [ExtensionConfig.Installed] = ExtensionConfig.installed
+  ) {
+    for theme in installed where pendingIDs.contains(theme.id) && theme.enabled != false {
+      selectInstalledCssTheme(theme)
     }
   }
 

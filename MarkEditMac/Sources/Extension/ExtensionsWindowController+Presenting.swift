@@ -21,7 +21,7 @@ extension ExtensionsWindowController: ExtensionsPresenting {
 
   func reportFailure(_ error: Error) async {
     let alert = NSAlert()
-    alert.messageText = Localized.Extension.failedTitle
+    alert.messageText = Localized.Extension.errorTitle
     alert.informativeText = Localized.Extension.failureMessage(for: error)
     await presentSheetModal(alert)
   }

@@ -35,7 +35,10 @@ enum ExtensionInstaller {
     let replacesCustomization = previous?.fileType == .stylesheet
       && previous?.isCssTheme == false && previous?.enabled != false
 
-    return !installed.isCssTheme || replacesCustomization
+    return !installed.isCssTheme
+      || installed.legacyScript != nil
+      || previous?.fileType == .script
+      || replacesCustomization
   }
 }
 
@@ -84,7 +87,10 @@ private extension ExtensionInstaller {
       let installed = try await download()
       let previous = ExtensionConfig.installed.first { $0.id == installed.id }
 
-      ExtensionConfig.upsertInstalled(installed)
+      guard ExtensionConfig.upsertInstalled(installed) else {
+        throw ExtensionDownloader.Failure.writeFailed
+      }
+
       AppTheme.selectInstalledCssTheme(installed)
 
       ExtensionUpdater.requestMenuUpdate()
@@ -155,12 +161,14 @@ extension Localized {
     static let installedMessageFormat = String(localized: "Relaunch MarkEdit to start using “%@”.", comment: "Message (format) shown after an extension is installed")
     static let notFoundFormat = String(localized: "Couldn’t find the extension “%@” in the registry.", comment: "Error when a deep-link id does not resolve in the registry")
     static let failedTitle = String(localized: "Failed to install the extension.", comment: "Title for a failed extension installation")
+    static let errorTitle = String(localized: "Extension Error", comment: "Title for a failed extension manager action, including uninstalling")
     static let failedMessage = String(localized: "The extension couldn’t be downloaded or verified.", comment: "Message for a failed extension installation")
     static let incompatibleFormat = String(localized: "This extension requires MarkEdit %@ or later.", comment: "Error (format) when an extension needs a newer app version")
     static let updatesAvailableTitle = String(localized: "Extension Updates Available", comment: "Title for the extension updates prompt")
     static let updateButton = String(localized: "Update", comment: "Button title to install extension updates")
     static let updatedTitle = String(localized: "Extensions Updated", comment: "Title shown after extensions are updated")
     static let updatedMessage = String(localized: "Relaunch MarkEdit to use the updated extensions.", comment: "Message shown after extensions are updated")
+    static let writeFailedMessage = String(localized: "The extension files or configuration couldn’t be saved.", comment: "Error when saving an extension or its configuration fails")
 
     // MARK: - Extensions UI
 
@@ -218,6 +226,14 @@ extension Localized.Extension {
   static func failureMessage(for error: Error) -> String {
     if case ExtensionDownloader.Failure.incompatible(let minAppVersion) = error {
       return String(format: incompatibleFormat, minAppVersion)
+    }
+
+    if error as? ExtensionDownloader.Failure == .writeFailed {
+      return writeFailedMessage
+    }
+
+    if let error = error as? CocoaError {
+      return error.localizedDescription
     }
 
     return failedMessage
