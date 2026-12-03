@@ -81,8 +81,7 @@ public final class QuickSearchController: NSObject {
     suggestedActions: [Selector] = [],
     refocusSourceWindow: (@MainActor () async throws -> Void)? = nil,
     screen: NSScreen,
-    appearance: NSAppearance? = nil,
-    tintColor: NSColor? = nil
+    appearance: NSAppearance? = nil
   ) {
     if let window, window.isVisible || window.isActivatingResult {
       if !window.isActivatingResult {
@@ -120,7 +119,6 @@ public final class QuickSearchController: NSObject {
     let invocation = invocation
     let window = QuickSearchWindow(
       effectViewType: effectViewType,
-      tintColor: tintColor,
       relativeTo: screen.visibleFrame,
       visibleFrame: screen.visibleFrame,
       placeholder: placeholder(filter),

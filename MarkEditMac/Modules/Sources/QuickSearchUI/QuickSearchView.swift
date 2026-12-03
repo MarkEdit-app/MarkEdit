@@ -8,15 +8,6 @@ import AppKit
 import AppKitExtensions
 
 final class QuickSearchView: NSView {
-  var tintColor: NSColor? {
-    get {
-      tintView.layerBackgroundColor
-    }
-    set {
-      tintView.layerBackgroundColor = newValue
-    }
-  }
-
   private enum Constants {
     static let cornerRadius: Double = 20
     static let horizontalPadding: Double = 12
@@ -40,7 +31,6 @@ final class QuickSearchView: NSView {
     return textField
   }()
 
-  private let tintView = NSView()
   private let iconView: NSImageView
   private let effectViewType: NSView.Type
   private let handler: (String) -> Bool
@@ -56,7 +46,6 @@ final class QuickSearchView: NSView {
 
   init(
     effectViewType: NSView.Type,
-    tintColor: NSColor?,
     frame: CGRect,
     placeholder: String,
     accessibilityHelp: String,
@@ -77,10 +66,6 @@ final class QuickSearchView: NSView {
     effectView.translatesAutoresizingMaskIntoConstraints = false
     addSubview(effectView)
 
-    tintView.layerBackgroundColor = tintColor
-    tintView.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(tintView)
-
     iconView.translatesAutoresizingMaskIntoConstraints = false
     addSubview(iconView)
 
@@ -98,11 +83,6 @@ final class QuickSearchView: NSView {
       effectView.trailingAnchor.constraint(equalTo: trailingAnchor),
       effectView.topAnchor.constraint(equalTo: topAnchor),
       effectView.bottomAnchor.constraint(equalTo: bottomAnchor),
-
-      tintView.leadingAnchor.constraint(equalTo: leadingAnchor),
-      tintView.trailingAnchor.constraint(equalTo: trailingAnchor),
-      tintView.topAnchor.constraint(equalTo: topAnchor),
-      tintView.bottomAnchor.constraint(equalTo: bottomAnchor),
 
       iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Constants.horizontalPadding),
       iconView.heightAnchor.constraint(equalToConstant: iconView.frame.height),
