@@ -118,9 +118,9 @@ struct AppCustomization {
       return []
     }
 
-    let scripts = [
+    let scripts = enabledFiles(of: .script, in: installed) + [
       (id: "local:editor.js", url: editorScript.fileURL),
-    ] + enabledFiles(of: .script, in: installed)
+    ]
 
     return scripts.compactMap { script in
       guard let source = editorScript.createContents(url: script.url) else {

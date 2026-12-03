@@ -450,7 +450,7 @@ extension EditorDocumentTests {
     }
 
     try Data("""
-    window.scriptOrder = ['first'];
+    window.scriptOrder = ['extension'];
     window.Function = () => { throw new Error('Dynamic compilation is forbidden'); };
     window.require = () => { throw new Error('Replaced require'); };
     window.nativeModules.secretStorage = new Proxy({}, { get() { throw new Error('Replaced storage'); } });
@@ -465,15 +465,15 @@ extension EditorDocumentTests {
     } catch {
       window.reinitializationBlocked = true;
     }
-    """.utf8).write(to: AppCustomization.editorScript.fileURL)
+    """.utf8).write(to: url)
     try Data("""
     const { MarkEdit } = require('markedit-api');
-    window.scriptOrder.push('second');
+    window.scriptOrder.push('personal');
     window.storageResult = MarkEdit.secretStorage.has('').then(
       () => 'unexpected success',
       error => error.message
     );
-    """.utf8).write(to: url)
+    """.utf8).write(to: AppCustomization.editorScript.fileURL)
     ExtensionConfig.upsertInstalled(ExtensionConfig.Installed(
       id: id, version: "1", url: nil, sha256: nil, file: url.lastPathComponent, enabled: true, installDate: nil
     ))
@@ -492,12 +492,12 @@ extension EditorDocumentTests {
     let scripts = editor.webView.configuration.userContentController.userScripts
     XCTAssertEqual(scripts.count, 3)
     XCTAssertFalse(scripts[0].source.contains("window.scriptOrder"))
-    XCTAssertTrue(scripts[1].source.contains("window.scriptOrder = ['first']"))
-    XCTAssertTrue(scripts[2].source.contains("window.scriptOrder.push('second')"))
+    XCTAssertTrue(scripts[1].source.contains("window.scriptOrder = ['extension']"))
+    XCTAssertTrue(scripts[2].source.contains("window.scriptOrder.push('personal')"))
     XCTAssertTrue(editor.webView.isInspectable)
 
     let order = try await editor.webView.evaluateJavaScript("window.scriptOrder")
-    XCTAssertEqual(order as? [String], ["first", "second"])
+    XCTAssertEqual(order as? [String], ["extension", "personal"])
 
     let blocked = try await editor.webView.evaluateJavaScript("window.reinitializationBlocked")
     XCTAssertEqual(blocked as? Bool, true)
