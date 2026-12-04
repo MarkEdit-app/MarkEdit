@@ -372,7 +372,7 @@ extension EditorDocumentTests {
 
     let webView = WKWebView(frame: .zero, configuration: configuration)
     let html = EditorIndexHtml.fromAppBundle(
-      config: AppPreferences.editorConfig(theme: AppTheme.current.editorTheme),
+      config: AppPreferences.editorConfig(theme: AppTheme.current.editorTheme, showPreviewButton: true),
       userSettings: "{}"
     )
 

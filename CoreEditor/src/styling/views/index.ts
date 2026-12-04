@@ -1,7 +1,5 @@
 import type { EditorView } from '@codemirror/view';
 import { WidgetView } from './types';
-import { PreviewType } from '../../modules/preview';
-import { observePreviewColors } from '../../modules/preview/colors';
 import { globalState } from '../../common/store';
 import { adjustAlpha, createPreviewButtonImage } from '../helper';
 
@@ -11,18 +9,11 @@ const colorObservers = new WeakMap<HTMLElement, { stopObserving(): void }>();
  * Widget used to show a [preview] button after some contents, such as mermaid diagrams.
  */
 export class PreviewWidget extends WidgetView {
-  constructor(private readonly code: string, private readonly type: PreviewType, pos: number) {
-    super(pos);
-  }
-
   toDOM(view: EditorView) {
     const span = document.createElement('span');
     span.className = 'cm-md-previewWrapper';
 
     const button = span.appendChild(document.createElement('span'));
-    button.dataset.code = this.code;
-    button.dataset.type = this.type;
-
     button.title = window.config.localizable?.previewButtonTitle ?? '';
     button.className = 'cm-md-previewButton';
 
@@ -66,18 +57,26 @@ export class PreviewWidget extends WidgetView {
       updateColors();
     });
 
-    span.addEventListener('mouseleave', () => {
+    const cancelHover = () => {
       hovered = false;
       span.style.background = '';
-    });
+    };
+
+    span.addEventListener('mouseleave', cancelHover);
+    span.addEventListener('click', cancelHover);
 
     // toDOM runs before the widget is attached, so resolve inherited CSS after insertion
     const initialUpdate = setTimeout(updateColors, 0);
-    const observer = observePreviewColors(updateColors);
+    const appearance = matchMedia('(prefers-color-scheme: dark)');
+
+    window.addEventListener('editor-colors-changed', updateColors);
+    appearance.addEventListener('change', updateColors);
+
     colorObservers.set(span, {
       stopObserving() {
         clearTimeout(initialUpdate);
-        observer.stopObserving();
+        window.removeEventListener('editor-colors-changed', updateColors);
+        appearance.removeEventListener('change', updateColors);
       },
     });
 
@@ -90,7 +89,7 @@ export class PreviewWidget extends WidgetView {
   }
 
   eq(other: PreviewWidget) {
-    return other.code === this.code && other.type === this.type && other.pos === this.pos;
+    return other.pos === this.pos;
   }
 
   ignoreEvent() {

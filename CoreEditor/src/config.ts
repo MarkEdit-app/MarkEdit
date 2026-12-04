@@ -26,7 +26,6 @@ export interface Localizable {
   unfoldLine: string;
   // Others
   previewButtonTitle: string;
-  closeButtonTitle: string;
   cmdClickToFollow: string;
   cmdClickToToggleTodo: string;
 }
@@ -64,6 +63,7 @@ export interface Config extends EditorConfig {
   tabKeyBehavior?: CodeGen_Int;
   localizable?: Localizable;
   userStyles?: string;
+  showPreviewButton: boolean;
   // Runtime config from settings.json, not dynamically changeable
   autoCharacterPairs: boolean;
   indentBehavior: IndentBehavior;

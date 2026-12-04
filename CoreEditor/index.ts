@@ -40,6 +40,7 @@ const config = import.meta.env.PROD ? window.config : {
   fontSize: 17,
   showLineNumbers: true,
   showActiveLineIndicator: true,
+  showPreviewButton: true,
   invisiblesBehavior: InvisiblesBehavior.always,
   readOnlyMode: false,
   typewriterMode: false,
@@ -53,7 +54,6 @@ const config = import.meta.env.PROD ? window.config : {
   standardDirectories: {},
   localizable: {
     previewButtonTitle: 'Preview',
-    closeButtonTitle: 'Close',
     cmdClickToFollow: '⌘-click to follow',
     cmdClickToToggleTodo: '⌘-click to toggle todo',
   },

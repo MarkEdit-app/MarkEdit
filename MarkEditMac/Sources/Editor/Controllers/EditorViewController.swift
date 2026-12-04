@@ -90,6 +90,10 @@ final class EditorViewController: NSViewController {
       )
     }
 
+    let showPreviewButton = !scriptContexts.contains {
+      $0.context.id == "markedit-preview" || $0.context.id == "markedit-preview-obsidian"
+    }
+
     let modules = NativeModules(modules: [
       EditorModuleCore(delegate: self),
       EditorModuleCompletion(delegate: self),
@@ -147,7 +151,8 @@ final class EditorViewController: NSViewController {
         EditorIndexHtml.fromAppBundle(
           config: AppPreferences.editorConfig(
             theme: theme.editorTheme,
-            userStyles: AppCustomization.userStyles(for: theme)
+            userStyles: AppCustomization.userStyles(for: theme),
+            showPreviewButton: showPreviewButton
           ),
           userSettings: AppRuntimeConfig.jsonLiteral
         ),

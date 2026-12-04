@@ -298,6 +298,20 @@ extension EditorViewController: EditorModuleCoreDelegate {
     Logger.log(.info, "Failed to open link: \(link)")
   }
 
+  func editorCorePreviewClicked(_ sender: EditorModuleCore) {
+    Task {
+      let response = await showAlert(
+        title: Localized.Editor.previewDeprecationTitle,
+        message: Localized.Editor.previewDeprecationMessage,
+        buttons: [Localized.Editor.getPreviewButtonTitle, Localized.General.cancel]
+      )
+
+      if response == .alertFirstButtonReturn {
+        ExtensionInstaller.install(queryDict: ["id": "markedit-preview"])
+      }
+    }
+  }
+
   func editorCoreLightWarning(_ sender: EditorModuleCore) {
     NSSound.beep()
   }

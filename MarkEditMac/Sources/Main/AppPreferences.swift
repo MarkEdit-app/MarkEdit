@@ -296,7 +296,7 @@ extension FontStyle {
 }
 
 extension AppPreferences {
-  static func editorConfig(theme: String, userStyles: String? = nil) -> EditorConfig {
+  static func editorConfig(theme: String, userStyles: String? = nil, showPreviewButton: Bool) -> EditorConfig {
     EditorConfig(
       host: .mainApp,
       text: "",
@@ -315,6 +315,7 @@ extension AppPreferences {
       tabKeyBehavior: Editor.tabKeyBehavior.rawValue,
       localizable: EditorLocalizable.main,
       userStyles: userStyles,
+      showPreviewButton: showPreviewButton,
       autoCharacterPairs: AppRuntimeConfig.autoCharacterPairs,
       indentBehavior: AppRuntimeConfig.indentBehavior,
       undoGroupingInterval: AppRuntimeConfig.undoGroupingInterval,
