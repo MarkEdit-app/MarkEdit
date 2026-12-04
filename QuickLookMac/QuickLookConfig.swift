@@ -84,6 +84,7 @@ extension EditorConfig {
       tabKeyBehavior: nil,
       localizable: nil,
       userStyles: nil,
+      showPreviewButton: false,
       autoCharacterPairs: false,
       indentBehavior: .never,
       undoGroupingInterval: nil,

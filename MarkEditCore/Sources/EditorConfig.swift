@@ -17,6 +17,7 @@ public struct EditorConfig: Encodable, Sendable {
   let tabKeyBehavior: Int?
   let localizable: EditorLocalizable?
   let userStyles: String?
+  let showPreviewButton: Bool
   let autoCharacterPairs: Bool
   let indentBehavior: EditorIndentBehavior
   let undoGroupingInterval: Double?
@@ -48,6 +49,7 @@ public struct EditorConfig: Encodable, Sendable {
     tabKeyBehavior: Int?,
     localizable: EditorLocalizable?,
     userStyles: String?,
+    showPreviewButton: Bool,
     autoCharacterPairs: Bool,
     indentBehavior: EditorIndentBehavior,
     undoGroupingInterval: Double?,
@@ -78,6 +80,7 @@ public struct EditorConfig: Encodable, Sendable {
     self.tabKeyBehavior = tabKeyBehavior
     self.localizable = localizable
     self.userStyles = userStyles
+    self.showPreviewButton = showPreviewButton
     self.autoCharacterPairs = autoCharacterPairs
     self.indentBehavior = indentBehavior
     self.undoGroupingInterval = undoGroupingInterval
@@ -111,6 +114,7 @@ public struct EditorConfig: Encodable, Sendable {
     try container.encode(tabKeyBehavior, forKey: "tabKeyBehavior")
     try container.encode(localizable, forKey: "localizable")
     try container.encode(userStyles, forKey: "userStyles")
+    try container.encode(showPreviewButton, forKey: "showPreviewButton")
     try container.encode(autoCharacterPairs, forKey: "autoCharacterPairs")
     try container.encode(indentBehavior, forKey: "indentBehavior")
     try container.encode(undoGroupingInterval, forKey: "undoGroupingInterval")

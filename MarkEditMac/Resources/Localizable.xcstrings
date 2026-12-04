@@ -292,6 +292,23 @@
         }
       }
     },
+    "Add the Markdown View Modes extension for mixed, side-by-side, and overlay modes." : {
+      "comment" : "Message recommending the preview extension",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加 Markdown View Modes 扩展功能，即可使用混合、并排和覆盖模式。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入 Markdown View Modes 擴充功能，即可使用混合、並排和覆蓋模式。"
+          }
+        }
+      }
+    },
     "All" : {
       "comment" : "Button title, perform actions to all items",
       "localizations" : {
@@ -683,23 +700,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清除最近"
-          }
-        }
-      }
-    },
-    "Close" : {
-      "comment" : "Button title to close a preview",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "關閉"
           }
         }
       }
@@ -1347,6 +1347,23 @@
         }
       }
     },
+    "Enable Previews" : {
+      "comment" : "Title inviting users to enable previews with an extension",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用预览"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "啟用預覽"
+          }
+        }
+      }
+    },
     "Enabled" : {
       "comment" : "Toggle title for enabling an installed extension",
       "localizations" : {
@@ -1896,6 +1913,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "獲取檔案內容"
+          }
+        }
+      }
+    },
+    "Get Markdown View Modes" : {
+      "comment" : "Button to get the preview extension",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取 Markdown View Modes"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取得 Markdown View Modes"
           }
         }
       }

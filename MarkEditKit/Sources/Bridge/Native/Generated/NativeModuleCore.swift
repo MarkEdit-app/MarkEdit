@@ -24,6 +24,7 @@ public protocol NativeModuleCore: NativeModule {
   func notifyContentOffsetDidChange()
   func notifyCompositionEnded(selectedLineColumn: LineColumnInfo)
   func notifyLinkClicked(link: String)
+  func notifyPreviewClicked()
   func notifyLightWarning()
 }
 
@@ -68,6 +69,8 @@ final class NativeBridgeCore: NativeBridge {
       return notifyCompositionEnded(parameters: parameters)
     case "notifyLinkClicked":
       return notifyLinkClicked(parameters: parameters)
+    case "notifyPreviewClicked":
+      return notifyPreviewClicked(parameters: parameters)
     case "notifyLightWarning":
       return notifyLightWarning(parameters: parameters)
     default:
@@ -218,6 +221,11 @@ final class NativeBridgeCore: NativeBridge {
     }
 
     module.notifyLinkClicked(link: parameter_link)
+    return .success(nil)
+  }
+
+  private func notifyPreviewClicked(parameters: Data) -> Result<Any?, Error>? {
+    module.notifyPreviewClicked()
     return .success(nil)
   }
 

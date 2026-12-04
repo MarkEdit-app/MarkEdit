@@ -2,7 +2,7 @@ import { Decoration } from '@codemirror/view';
 import { createBlockWrappers, createDecos, createWidgetDeco, createLineDeco } from '../matchers/lezer';
 import { createBlockPlugin, createDecoPlugin } from '../helper';
 import { PreviewWidget } from '../views';
-import { cancelDefaultEvent, PreviewType, showPreview } from '../../modules/preview';
+import { cancelDefaultEvent, showPreview } from '../../modules/preview';
 
 /**
  * Decorations for InlineCode.
@@ -51,6 +51,10 @@ export const codeBlockStyle = (() => {
  * Enable [preview] button for https://mermaid.js.org/.
  */
 export const previewMermaid = createDecoPlugin(() => {
+  if (!window.config.showPreviewButton) {
+    return Decoration.none;
+  }
+
   return createWidgetDeco('CodeInfo', node => {
     const state = window.editor.state;
     if (state.sliceDoc(node.from, node.to) !== 'mermaid') {
@@ -73,7 +77,7 @@ export const previewMermaid = createDecoPlugin(() => {
     }
 
     // Here we finally confirmed that the code block is for mermaid
-    return new PreviewWidget(code, PreviewType.mermaid, node.to);
+    return new PreviewWidget(node.to);
   });
 }, {
   click: showPreview,
