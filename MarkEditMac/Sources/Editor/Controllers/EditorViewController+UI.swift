@@ -175,7 +175,7 @@ extension EditorViewController {
       return nil
     }
 
-    return backgroundColor.withAlphaComponent(0.5).resolvedColor()
+    return backgroundColor.withAlphaComponent(0.3).resolvedColor()
   }
 
   func layoutPanels(animated: Bool = false) {
