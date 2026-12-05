@@ -17,6 +17,7 @@ import { runNoctisReference } from './noctisTheme';
 import { runCommonThemeControls } from './themeControls';
 import { runPreviewColors } from './previewColors';
 import { runBackgroundColor } from './backgroundColor';
+import { runBlockBackgrounds } from './blockBackgrounds';
 
 const source = [
   '**bold** *italic* ~~strike~~ `inline` [link](https://example.com)',
@@ -645,11 +646,12 @@ try {
   runNordReference(withAncestorQueries);
   runNoctisReference(withAncestorQueries);
   runCommonThemeControls(withAncestorQueries);
+  runBlockBackgrounds(withAncestorQueries);
 
   window.dispatchEvent(new CustomEvent('semantic-theme-result', {
     detail: {
       passed: true,
-      message: `Semantic fixtures, theme controls, preview colors, ancestor fallback and heading whitespace passed; token-local overrides ${CSS.supports('color', 'revert-rule') ? 'passed' : 'unavailable on this WebKit'}`,
+      message: `Semantic fixtures, theme controls, block backgrounds, preview colors, ancestor fallback and heading whitespace passed; token-local overrides ${CSS.supports('color', 'revert-rule') ? 'passed' : 'unavailable on this WebKit'}`,
     },
   }));
 } catch (error) {
