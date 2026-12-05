@@ -22,12 +22,12 @@ struct AppTheme {
     NSApplication.shared.isDarkMode ? darkTheme : lightTheme
   }
 
-  static func withName(_ name: String, fallback: Self = GitHubLight) -> Self {
-    if let theme = (allCases.first { $0.selectionName == name }) {
+  static func withName(_ name: String, fallback: Self = GitHubLight, themes: [Self]? = nil) -> Self {
+    if let theme = ((themes ?? allCases).first { $0.selectionName == name }) {
       return theme
     }
 
-    if let theme = (installedCssThemes().first { $0.selectionName == name }) {
+    if themes == nil, let theme = installedCssTheme(named: name) {
       return theme
     }
 

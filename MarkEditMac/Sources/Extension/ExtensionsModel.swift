@@ -210,10 +210,6 @@ final class ExtensionsModel {
   private var discoverItems: [Item] = []
   private var installedItems: [Item] = []
 
-  var installedCssThemes: [AppTheme] {
-    AppTheme.installedCssThemes(installed: installedItems.compactMap(\.installed))
-  }
-
   /// Items for the current mode, filtered to updatable extensions in the Updates mode and by the search query.
   var items: [Item] {
     var base = mode.isLocalList ? installedItems : discoverItems
