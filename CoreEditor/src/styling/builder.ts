@@ -311,6 +311,7 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
       },
       '.cm-content .cm-line .cm-md-taskMarker, .cm-content .cm-line .cm-md-taskMarker *': {
         color: '--markedit-markdown-task-marker-color',
+        'text-shadow': '--markedit-markdown-task-marker-text-shadow',
       },
     }),
   }, { dark: scheme === 'dark' });
