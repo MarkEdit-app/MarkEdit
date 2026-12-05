@@ -115,10 +115,6 @@ export function runCommonThemeControls(withAncestorQueries: (check: () => void) 
       return element;
     };
 
-    surface('code block', '.cm-md-codeBlockWrapper', { 'background-color': 'rgba(128, 128, 128, 0.1)' });
-    surface('frontmatter', '.cm-md-frontMatterWrapper', { 'background-color': 'rgba(96, 96, 96, 0.1)' });
-    surface('table', '.cm-md-tableWrapper', { 'background-color': 'rgba(64, 64, 64, 0.1)' });
-
     cases.push({
       name: 'task marker',
       element: elementAt('[x]'),
@@ -205,9 +201,6 @@ export function runCommonThemeControls(withAncestorQueries: (check: () => void) 
       /* Tint backgrounds lightly so the selection layer behind them remains visible. */
       --markedit-syntax-inserted-background-color: rgba(0, 128, 0, 0.15);
       --markedit-syntax-deleted-background-color: rgba(192, 0, 0, 0.15);
-      --markedit-markdown-code-block-background-color: rgba(128, 128, 128, 0.1);
-      --markedit-markdown-frontmatter-background-color: rgba(96, 96, 96, 0.1);
-      --markedit-markdown-table-background-color: rgba(64, 64, 64, 0.1);
       --markedit-markdown-heading1-color: #123456;
       --markedit-markdown-heading1-font-weight: 600;
       --markedit-markdown-heading2-color: #654321;

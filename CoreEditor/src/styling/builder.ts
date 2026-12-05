@@ -299,14 +299,13 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
       '.cm-content .cm-line .cm-selectionMatch, .cm-content .cm-line .cm-selectionMatch *': {
         color: '--markedit-selection-match-color',
       },
-      // Use translucent block tints: opaque backgrounds cover the selection layer
-      '.cm-md-codeBlockWrapper': {
+      '.cm-md-codeBlockBackground': {
         'background-color': '--markedit-markdown-code-block-background-color',
       },
-      '.cm-md-frontMatterWrapper': {
+      '.cm-md-frontMatterBackground': {
         'background-color': '--markedit-markdown-frontmatter-background-color',
       },
-      '.cm-md-tableWrapper': {
+      '.cm-md-tableBackground': {
         'background-color': '--markedit-markdown-table-background-color',
       },
       '.cm-content .cm-line .cm-md-taskMarker, .cm-content .cm-line .cm-md-taskMarker *': {

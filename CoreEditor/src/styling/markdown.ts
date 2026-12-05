@@ -11,6 +11,7 @@ import { previewMath } from './nodes/math';
 import { previewTable, tableStyle } from './nodes/table';
 import { frontMatterStyle } from './nodes/frontMatter';
 import { taskMarkerStyle } from './nodes/task';
+import { blockBackgroundLayer } from './nodes/background';
 
 export const classHighlighters = [
   semanticHighlighting,
@@ -86,6 +87,7 @@ export const renderExtensions = [
   listIndentStyle,
   tableStyle,
   frontMatterStyle,
+  blockBackgroundLayer,
 ];
 
 /**
