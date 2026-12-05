@@ -28,7 +28,7 @@ struct EditorSettingsView: View {
   @State private var lineHeight = AppPreferences.Editor.lineHeight
   @State private var tabKeyBehavior = AppPreferences.Editor.tabKeyBehavior
   @State private var indentUnit = AppPreferences.Editor.indentUnit
-  @State private var extensionsModel = ExtensionsModel()
+  @State private var themes = AppTheme.allCases
 
   var body: some View {
     VStack(spacing: 0) {
@@ -224,7 +224,7 @@ private extension EditorSettingsView {
   }
 
   func createThemePicker(isDark: Bool) -> some View {
-    ForEach((AppTheme.allCases + extensionsModel.installedCssThemes).filter { $0.isDark == isDark }, id: \.selectionName) { theme in
+    ForEach(themes.filter { $0.isDark == isDark }, id: \.selectionName) { theme in
       Label {
         Text(theme.displayName)
       } icon: {
@@ -238,9 +238,19 @@ private extension EditorSettingsView {
   }
 
   func refreshThemes() {
-    extensionsModel.primeFromCache()
-    lightTheme = AppTheme.withName(AppPreferences.Editor.lightTheme).selectionName
-    darkTheme = AppTheme.withName(AppPreferences.Editor.darkTheme, fallback: .GitHubDark).selectionName
+    let themes = AppTheme.allCases + AppTheme.installedCssThemes()
+    self.themes = themes
+
+    lightTheme = AppTheme.withName(
+      AppPreferences.Editor.lightTheme,
+      themes: themes
+    ).selectionName
+
+    darkTheme = AppTheme.withName(
+      AppPreferences.Editor.darkTheme,
+      fallback: .GitHubDark,
+      themes: themes
+    ).selectionName
   }
 
   func showMoreThemes(selection: Binding<String>, revertTo value: String) {

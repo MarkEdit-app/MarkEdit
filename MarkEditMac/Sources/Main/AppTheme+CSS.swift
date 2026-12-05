@@ -21,13 +21,29 @@ extension AppTheme {
       return editorTheme
     }
 
-    return "$cssTheme:\(cssTheme.id):\(isDark ? "dark" : "light")"
+    return Self.cssThemeSelectionName(id: cssTheme.id, isDark: isDark)
   }
 
   static func installedCssThemes(
     installed: [ExtensionConfig.Installed] = ExtensionConfig.installed
   ) -> [Self] {
     installed.flatMap { cssThemes(for: $0) }
+  }
+
+  static func installedCssTheme(named name: String) -> Self? {
+    for installed in ExtensionConfig.installed {
+      let lightName = cssThemeSelectionName(id: installed.id, isDark: false)
+      let darkName = cssThemeSelectionName(id: installed.id, isDark: true)
+      guard name == lightName || name == darkName else {
+        continue
+      }
+
+      if let theme = (cssThemes(for: installed).first { $0.selectionName == name }) {
+        return theme
+      }
+    }
+
+    return nil
   }
 
   static func cssThemes(for installed: ExtensionConfig.Installed) -> [Self] {
@@ -116,7 +132,7 @@ extension AppTheme {
 
   @MainActor
   static func deselectCssTheme(id: String) {
-    let names = ["$cssTheme:\(id):light", "$cssTheme:\(id):dark"]
+    let names = [false, true].map { cssThemeSelectionName(id: id, isDark: $0) }
     if names.contains(AppPreferences.Editor.lightTheme) {
       AppPreferences.Editor.lightTheme = GitHubLight.selectionName
     }
@@ -124,5 +140,13 @@ extension AppTheme {
     if names.contains(AppPreferences.Editor.darkTheme) {
       AppPreferences.Editor.darkTheme = GitHubDark.selectionName
     }
+  }
+}
+
+// MARK: - Private
+
+private extension AppTheme {
+  static func cssThemeSelectionName(id: String, isDark: Bool) -> String {
+    "$cssTheme:\(id):\(isDark ? "dark" : "light")"
   }
 }
