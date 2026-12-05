@@ -17,7 +17,7 @@ export function runCommonThemeControls(withAncestorQueries: (check: () => void) 
   const doc = [
     '---\ntitle: note\n---',
     '# First **bold**', '## Second', '> # Quoted\n>\n> *emphasis* quote',
-    '`inline`', '```text\ncode\n```', '| A | B |\n| - | - |\n| a | b |', '- [x] done',
+    '`inline`', '```text\ncode\n```', '| A | B |\n| - | - |\n| a | b |', '- [x] done', '- [ ] pending',
   ].join('\n\n');
 
   const view = new EditorView({
@@ -30,6 +30,10 @@ export function runCommonThemeControls(withAncestorQueries: (check: () => void) 
       classHighlighters,
       renderExtensions,
       taskMarkerStyle,
+      EditorView.theme({
+        '.cm-md-taskMarker': { textShadow: '1px 1px 2px #abcdef' },
+        '.cm-md-taskMarker .cm-markedit-syntax-keyword': { textShadow: '2px 2px 3px #654321' },
+      }),
       loadTheme('night-owl').extension,
     ],
   });
@@ -121,6 +125,26 @@ export function runCommonThemeControls(withAncestorQueries: (check: () => void) 
       expected: { color: 'rgb(18, 52, 86)' },
     });
 
+    const taskMarkers = ['checked', 'unchecked'].flatMap(state => {
+      const marker = view.dom.querySelector(`.cm-md-taskMarker-${state}`);
+      if (marker === null) {
+        throw new Error(`Missing ${state} task marker`);
+      }
+
+      const nested = marker.appendChild(document.createElement('span'));
+      nested.className = 'cm-markedit-syntax-keyword';
+      nested.textContent = 'nested';
+      return [marker, nested];
+    });
+
+    for (const [index, element] of taskMarkers.entries()) {
+      cases.push({
+        name: `task shadow ${index}`,
+        element,
+        expected: { 'text-shadow': 'rgb(18, 52, 86) 1px 2px 3px' },
+      });
+    }
+
     const ui = view.dom.appendChild(document.createElement('div'));
     ui.innerHTML = `
       <div class="cm-gutters"><div class="cm-lineNumbers"><span class="cm-activeLineGutter">1</span></div></div>
@@ -193,6 +217,7 @@ export function runCommonThemeControls(withAncestorQueries: (check: () => void) 
       --markedit-markdown-quote-font-style: normal;
       --markedit-monospace-font-family: "Courier New", monospace;
       --markedit-markdown-task-marker-color: #123456;
+      --markedit-markdown-task-marker-text-shadow: 1px 2px 3px #123456;
       --markedit-gutter-active-color: #123456;
       --markedit-gutter-active-background-color: #cccccc;
       --markedit-completion-selected-color: #654321;
@@ -205,6 +230,14 @@ export function runCommonThemeControls(withAncestorQueries: (check: () => void) 
       compare(true);
       document.head.appendChild(style);
 
+      compare(false);
+      view.dom.style.setProperty('--markedit-markdown-task-marker-text-shadow', 'none');
+
+      if (taskMarkers.some(element => getComputedStyle(element).textShadow !== 'none')) {
+        throw new Error('Task marker shadow could not be disabled');
+      }
+
+      view.dom.style.removeProperty('--markedit-markdown-task-marker-text-shadow');
       compare(false);
       view.dom.style.setProperty('--markedit-search-match-selected-box-shadow', 'none');
 
