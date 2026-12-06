@@ -52,7 +52,7 @@
   },
   "resolutions": {
     "js-yaml": "^4.3.1",
-    "minimatch": "^10.2.5",
+    "minimatch": "^11.0.10",
     "picomatch": "^4.0.4"
   },
   "browserslist": [
