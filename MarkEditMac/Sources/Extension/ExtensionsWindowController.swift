@@ -9,6 +9,7 @@ import AppKit
 import AppKitExtensions
 import ExtensionCore
 import MarkEditKit
+import SwiftUI
 
 /// Hosts the Extension Manager: an AppKit window and toolbar wrapping the extension list.
 @MainActor
@@ -16,11 +17,17 @@ final class ExtensionsWindowController: NSWindowController {
   static let shared = ExtensionsWindowController(model: ExtensionsModel())
   private let model: ExtensionsModel
   private var lastWindowRect: CGRect?
-  private weak var modeControl: NSToolbarItemGroup?
+  private weak var extensionsVC: ExtensionsViewController?
+  private let searchField = NSSearchField()
+  private var firstResponderObservation: NSKeyValueObservation?
+  private var presentationID = UUID()
   private weak var updateAllItem: NSMenuItem?
   private weak var updateBehaviorMenu: NSMenu?
 
-  func present(mode: ExtensionsModel.Mode? = nil, scrollTo target: ExtensionsScrollTarget? = nil) {
+  func present(mode: ExtensionsModel.Mode? = nil, revealing itemID: String? = nil) {
+    let requestID = UUID()
+    presentationID = requestID
+
     if window == nil {
       loadWindow()
     }
@@ -30,31 +37,31 @@ final class ExtensionsWindowController: NSWindowController {
       ExtensionUpdater.requestMenuUpdate()
     }
 
-    if mode != nil || target != nil {
-      prepareToRevealTarget(mode: mode ?? .discover)
+    if let mode {
+      model.sidebarSelection = mode
     }
-
-    let canRevealImmediately = target.map {
-      model.items.contains(where: $0.matches)
-    } ?? false
 
     showWindow(nil)
     window?.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
 
-    if let target, canRevealImmediately {
-      extensionsVC?.reveal(target)
-      return
-    }
+    let revealedImmediately = itemID.map { reveal(itemID: $0, in: mode) } ?? false
+    let initialMode = model.mode
+    let initialQuery = model.searchQuery
 
     Task { [weak contentController = extensionsVC] in
       // Fetch fresh every time the window opens; the conditional GET is cheap
       // and falls back to the cache when offline or unchanged.
       await model.load(forceRefresh: true)
 
-      if let target, let contentController, contentController === extensionsVC {
-        prepareToRevealTarget(mode: mode ?? .discover)
-        contentController.reveal(target)
+      guard let itemID, requestID == presentationID,
+            let contentController, contentController === extensionsVC,
+            model.mode == initialMode, model.searchQuery == initialQuery else {
+        return
+      }
+
+      if !revealedImmediately || !model.items.contains(where: { $0.id == itemID }) {
+        reveal(itemID: itemID, in: mode)
       }
     }
   }
@@ -65,13 +72,6 @@ final class ExtensionsWindowController: NSWindowController {
 
     model.primeFromCache()
     model.presenter = self
-
-    NotificationCenter.default.addObserver(
-      self,
-      selector: #selector(handleExtensionsChange(_:)),
-      name: .extensionsMenuNeedsUpdate,
-      object: nil
-    )
   }
 
   @available(*, unavailable)
@@ -83,13 +83,58 @@ final class ExtensionsWindowController: NSWindowController {
     let window = Self.createWindow()
     window.delegate = self
     self.window = window
+    observeTitle(of: window)
+
+    let splitVC = NSSplitViewController()
+    splitVC.splitView.isVertical = true
+    splitVC.splitView.dividerStyle = .thin
+    searchField.delegate = self
+
+    let sidebarView = ExtensionsSidebar(model: model, searchField: searchField) { [weak window] in
+      guard let window, let list = window.initialFirstResponder else {
+        return
+      }
+
+      window.makeFirstResponder(list)
+    }
+
+    let sidebar = NSSplitViewItem(sidebarWithViewController: NSHostingController(rootView: sidebarView))
+    sidebar.canCollapse = false
+    sidebar.minimumThickness = sidebarView.preferredWidth
+    sidebar.maximumThickness = sidebar.minimumThickness
+    splitVC.addSplitViewItem(sidebar)
+
+    let detailVC = ExtensionsViewController(model: model)
+    let detailItem = NSSplitViewItem(viewController: detailVC)
+    detailItem.minimumThickness = 580
+    splitVC.addSplitViewItem(detailItem)
+    window.contentViewController = splitVC
+    window.contentMinSize = CGSize(
+      width: sidebar.minimumThickness + splitVC.splitView.dividerThickness + detailItem.minimumThickness,
+      height: 200
+    )
 
     configureToolbar()
-    window.contentViewController = ExtensionsViewController(model: model)
+    splitVC.view.layoutSubtreeIfNeeded()
 
+    if let list: NSTableView = sidebar.viewController.view.firstDescendant() {
+      window.initialFirstResponder = list
+      firstResponderObservation = window.observe(
+        \.firstResponder, options: [.initial, .new]
+      ) { [weak model, weak list] window, _ in
+        MainActor.assumeIsolated {
+          model?.sidebarHasFocus = list != nil && window.firstResponder === list
+        }
+      }
+
+      window.makeFirstResponder(list)
+    }
+
+    extensionsVC = detailVC
     if let lastWindowRect, (NSScreen.screens.contains { $0.visibleFrame.intersects(lastWindowRect) }) {
       window.setFrame(lastWindowRect, display: false)
     } else {
+      window.setContentSize(Constants.initialContentSize)
       window.center()
     }
   }
@@ -104,9 +149,10 @@ extension ExtensionsWindowController: NSWindowDelegate {
     }
 
     lastWindowRect = window.frame
+    firstResponderObservation = nil
     window.contentViewController = nil
     window.toolbar = nil
-    modeControl = nil
+    extensionsVC = nil
     updateAllItem = nil
     updateBehaviorMenu = nil
     self.window = nil
@@ -116,9 +162,8 @@ extension ExtensionsWindowController: NSWindowDelegate {
 // MARK: - Responder Chain
 
 extension ExtensionsWindowController {
-  // The main menu binds "Find" (Cmd-F) to `startFind(_:)`; focus the toolbar search field
   @IBAction func startFind(_ sender: Any?) {
-    searchToolbarItem?.beginSearchInteraction()
+    searchField.selectText(sender)
   }
 }
 
@@ -137,7 +182,7 @@ extension ExtensionsWindowController: NSMenuDelegate {
 
 extension ExtensionsWindowController: NSToolbarDelegate {
   func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-    [.mode, .actions, .search]
+    [.flexibleSpace, .actions]
   }
 
   func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -150,19 +195,6 @@ extension ExtensionsWindowController: NSToolbarDelegate {
     willBeInsertedIntoToolbar flag: Bool
   ) -> NSToolbarItem? {
     switch itemIdentifier {
-    case .mode:
-      return createModeItem()
-    case .search:
-      let item = NSSearchToolbarItem(itemIdentifier: .search)
-      item.minimumSearchFieldWidth = 220 // Easier to collapse by default
-      item.visibilityPriority = .low
-      item.searchField.delegate = self
-      item.searchField.target = self
-      item.searchField.action = #selector(handleSearchChange(_:))
-      item.searchField.sendsWholeSearchString = false
-      item.searchField.sendsSearchStringImmediately = false
-      item.searchField.stringValue = model.searchQuery
-      return item
     case .actions:
       let item = NSMenuToolbarItem(itemIdentifier: .actions)
       item.image = NSImage(systemSymbolName: Icons.ellipsisCircle)
@@ -179,15 +211,17 @@ extension ExtensionsWindowController: NSToolbarDelegate {
 // MARK: - NSSearchFieldDelegate
 
 extension ExtensionsWindowController: NSSearchFieldDelegate {
+  func controlTextDidChange(_ notification: Notification) {
+    model.searchQuery = searchField.stringValue
+  }
+
   func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
     guard selector == #selector(cancelOperation(_:)) else {
       return false
     }
 
-    // Esc clears the query and collapses the search field
     control.stringValue = ""
     model.searchQuery = ""
-    searchToolbarItem?.endSearchInteraction()
     return true
   }
 }
@@ -196,42 +230,51 @@ extension ExtensionsWindowController: NSSearchFieldDelegate {
 
 private extension ExtensionsWindowController {
   enum Constants {
+    static let initialContentSize = CGSize(width: 980, height: 720)
     static let officialWebsiteURL = "https://markedit-app.github.io/extensions/"
     static let contributingURL = "https://github.com/MarkEdit-app/extensions#contributing"
   }
 
-  var extensionsVC: ExtensionsViewController? {
-    window?.contentViewController as? ExtensionsViewController
+  func observeTitle(of window: NSWindow) {
+    withObservationTracking {
+      let title = model.sidebarSelection?.title ?? Localized.Extension.windowTitle
+      if window.title != title {
+        window.title = title
+      }
+    } onChange: { [weak self, weak window] in
+      Task { @MainActor in
+        guard let window else {
+          return
+        }
+
+        self?.observeTitle(of: window)
+      }
+    }
   }
 
-  var searchToolbarItem: NSSearchToolbarItem? {
-    window?.toolbar?.items.first { $0.itemIdentifier == .search } as? NSSearchToolbarItem
-  }
-
-  /// Clears filtering and selects the requested mode before a programmatic reveal.
-  func prepareToRevealTarget(mode: ExtensionsModel.Mode) {
-    if model.mode != mode {
-      model.mode = mode
+  @discardableResult
+  func reveal(itemID: String, in mode: ExtensionsModel.Mode?) -> Bool {
+    guard let destination = mode ?? model.browseMode(for: itemID) else {
+      return false
     }
 
-    if !model.searchQuery.isEmpty {
-      model.searchQuery = ""
+    model.sidebarSelection = destination
+    guard model.items.contains(where: { $0.id == itemID }) else {
+      return false
     }
 
-    searchToolbarItem?.searchField.stringValue = ""
-    updateModeControl()
+    extensionsVC?.reveal(itemID: itemID)
+    return true
   }
 
   static func createWindow() -> NSWindow {
     let window = NSWindow(
-      contentRect: ExtensionsViewController.defaultContentRect,
+      contentRect: CGRect(origin: .zero, size: Constants.initialContentSize),
       styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
       backing: .buffered,
       defer: false
     )
 
-    window.title = Localized.Extension.windowTitle
-    window.contentMinSize = CGSize(width: 480, height: 200)
     window.isReleasedWhenClosed = false
     return window
   }
@@ -245,35 +288,6 @@ private extension ExtensionsWindowController {
 
     window?.toolbar = toolbar
     window?.toolbarStyle = .unified
-  }
-
-  func createModeItem() -> NSToolbarItem {
-    let group = NSToolbarItemGroup(
-      itemIdentifier: .mode,
-      titles: ExtensionsModel.Mode.allCases.map(\.title),
-      selectionMode: .selectOne,
-      labels: nil,
-      target: self,
-      action: #selector(handleModeChange(_:))
-    )
-
-    let icons = ExtensionsModel.Mode.allCases.map(\.icon)
-    for (index, icon) in icons.enumerated() where index < group.subitems.count {
-      group.subitems[index].image = NSImage(systemSymbolName: icon)
-    }
-
-    group.controlRepresentation = .automatic
-    group.visibilityPriority = .high
-    group.label = Localized.Extension.windowTitle
-
-    // [macOS 27] Use "tabs" role, the default style has vertical dividers
-    if #available(macOS 27.0, *) {
-      group.role = .tabs
-    }
-
-    modeControl = group
-    updateModeControl()
-    return group
   }
 
   func createActionsMenu() -> NSMenu {
@@ -293,32 +307,8 @@ private extension ExtensionsWindowController {
         return
       }
 
-      // Switch to the Updates tab first, then let its row animation settle before the
-      // overlay empties the list, so the two animations don't overlap and busy the eye.
-      let modeChanged = self.model.mode != .updates
-      self.model.mode = .updates
-      self.updateModeControl()
-
-      let delay: TimeInterval = (modeChanged && !AppDesign.reduceMotion) ? 0.8 : 0
-      DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self, model] in
-        if let contentController = self?.extensionsVC, !contentController.isBusyRefreshing() {
-          contentController.updateAllAnimated()
-        } else {
-          Task { @MainActor in
-            guard model.loadingMessage == nil, !model.isBusy else {
-              return
-            }
-
-            defer {
-              model.loadingMessage = nil
-              model.updateProgress = nil
-            }
-
-            model.loadingMessage = Localized.Extension.updating
-            await model.updateAllExtensions()
-          }
-        }
-      }
+      model.sidebarSelection = .updates
+      self.extensionsVC?.updateAllAnimated()
     }
 
     let updateBehaviorItem = NSMenuItem()
@@ -370,48 +360,11 @@ private extension ExtensionsWindowController {
     return menu
   }
 
-  func updateModeControl() {
-    guard let group = modeControl else {
-      return Logger.log(.debug, "Missing mode control")
-    }
-
-    let selectedIndex = model.mode.rawValue
-    modeControl?.selectedIndex = selectedIndex
-
-    let counts = ExtensionsModel.Mode.allCases.map { model.count(for: $0) }
-    for (index, subitem) in group.subitems.enumerated() where index < counts.count {
-      subitem.toolTip = Localized.Extension.itemCount(counts[index])
-    }
-
-    // Surface the update count in the Updates segment title, e.g. "Updates (3)"
-    let updatesIndex = ExtensionsModel.Mode.updates.rawValue
-    if updatesIndex < group.subitems.count {
-      let count = model.availableUpdateCount
-      group.subitems[updatesIndex].title = count > 0 ? "\(Localized.Extension.updates) (\(count))" : Localized.Extension.updates
-    }
-  }
-
   /// Checks the option matching the persisted update behavior.
   func refreshUpdateSettingChecks() {
     let behavior = ExtensionConfig.updateBehavior.rawValue
     updateBehaviorMenu?.items.forEach {
       $0.setOn(($0.representedObject as? String) == behavior)
-    }
-  }
-
-  @objc func handleModeChange(_ sender: Any?) {
-    if let index = modeControl?.selectedIndex, let mode = ExtensionsModel.Mode(rawValue: index) {
-      model.mode = mode
-    }
-  }
-
-  @objc func handleSearchChange(_ sender: NSSearchField) {
-    model.searchQuery = sender.stringValue
-  }
-
-  @objc func handleExtensionsChange(_ notification: Notification) {
-    if window != nil {
-      updateModeControl()
     }
   }
 
@@ -448,7 +401,5 @@ private extension ExtensionsWindowController {
 // MARK: - Toolbar Identifiers
 
 private extension NSToolbarItem.Identifier {
-  static let mode = Self("app.markedit.extension.mode")
   static let actions = Self("app.markedit.extension.actions")
-  static let search = Self("app.markedit.extension.search")
 }

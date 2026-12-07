@@ -284,6 +284,7 @@ enum Icons {
   static let cupAndHeatWaves = "cup.and.heat.waves"
   static let curlybracesSquare = "curlybraces.square"
   static let ellipsisCircle = "ellipsis.circle"
+  static let eye = "eye"
   static let gearshape = "gearshape"
   static let italic = "italic"
 
@@ -300,6 +301,7 @@ enum Icons {
   }
 
   static let laurelLeading = "laurel.leading"
+  static let laurelLeadingLaurelTrailing = "laurel.leading.laurel.trailing"
   static let laurelTrailing = "laurel.trailing"
   static let lightbulbMaxFill = "lightbulb.max.fill"
   static let link = "link"
@@ -317,11 +319,13 @@ enum Icons {
   static let puzzlepieceExtension = "puzzlepiece.extension"
   static let restart = "restart"
   static let shippingbox = "shippingbox"
+  static let signpostRight = "signpost.right"
   static let sparkles = "sparkles"
   static let squareAndArrowUp = "square.and.arrow.up"
   static let squareSplit1x2 = "square.split.1x2"
   static let strikethrough = "strikethrough"
   static let tablecells = "tablecells"
+  static let textBookClosed = "text.book.closed"
   static let textQuote = "text.quote"
   static let textformat = "textformat"
   static let wandAndSparkles = "wand.and.sparkles"

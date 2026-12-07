@@ -12,19 +12,6 @@ import SharedUI
 import SwiftUI
 import Observation
 
-/// A row to scroll to once it's listed, either the first of a category or an exact item.
-enum ExtensionsScrollTarget: Equatable {
-  case category(ExtensionEntry.Category)
-  case item(id: String, highlight: Bool = true)
-
-  func matches(_ item: ExtensionsModel.Item) -> Bool {
-    switch self {
-    case .category(let category): return item.category == category
-    case .item(let id, _): return item.id == id
-    }
-  }
-}
-
 @Observable
 @MainActor
 final class ExtensionsListInteraction {
@@ -56,12 +43,13 @@ final class ExtensionsViewController: NSViewController {
   var rowLayoutWidth: Double = 0
   var trailingControlWidths: [TrailingControlKey: Double] = [:]
 
-  private var displayedMode: ExtensionsModel.Mode
+  private var displayedMode: ExtensionsModel.Mode?
+  private var displayedQuery: String
+  private var pendingReveal: (id: String, destination: ExtensionsModel.Mode?)?
   private var isRunningProgressOverlay = false
   private var isPullRefreshing = false
   private var displayedRelaunch = false
   private var isAnimatingRelaunch = false
-  private var pendingScrollTarget: ExtensionsScrollTarget?
   private var highlightTask: Task<Void, Never>?
 
   private lazy var stateController = NSHostingController(
@@ -74,7 +62,8 @@ final class ExtensionsViewController: NSViewController {
 
   init(model: ExtensionsModel) {
     self.model = model
-    self.displayedMode = model.mode
+    self.displayedMode = model.sidebarSelection
+    self.displayedQuery = model.searchQuery
     super.init(nibName: nil, bundle: nil)
   }
 
@@ -245,7 +234,7 @@ extension ExtensionsViewController: NSMenuDelegate {
       }
     }
 
-    guard model.mode == .discover else {
+    guard !model.showsInstalledControls(for: clickedItem) else {
       return
     }
 
@@ -326,38 +315,27 @@ extension ExtensionsViewController {
     }
   }
 
-  /// Adopts the current model snapshot without row animations, then scrolls to `target`.
-  func reveal(_ target: ExtensionsScrollTarget) {
+  /// Adopts the current model snapshot before revealing a deep-linked item.
+  func reveal(itemID: String) {
+    guard model.loadingMessage == nil else {
+      pendingReveal = (itemID, model.sidebarSelection)
+      return
+    }
+
+    pendingReveal = nil
     let items = model.items
-    let shouldReload = displayedMode != model.mode || displayedItems != items
+    let shouldReload = displayedMode != model.sidebarSelection ||
+      displayedQuery != model.searchQuery ||
+      displayedItems != items
 
     if shouldReload {
-      displayedMode = model.mode
+      displayedMode = model.sidebarSelection
+      displayedQuery = model.searchQuery
       displayedItems = items
       tableView.reloadData()
     }
 
-    pendingScrollTarget = target
-    scrollToPendingTarget()
-  }
-
-  /// Reveals the pending target, a no-op once it has been handled.
-  func scrollToPendingTarget() {
-    guard let target = pendingScrollTarget else {
-      return
-    }
-
-    let index = displayedItems.firstIndex(where: target.matches)
-    guard let index else {
-      return
-    }
-
-    pendingScrollTarget = nil
-    scrollToRow(at: index)
-
-    if case .item(let id, highlight: true) = target {
-      flashHighlight(itemID: id)
-    }
+    scrollToItem(id: itemID)
   }
 }
 
@@ -455,7 +433,7 @@ private extension ExtensionsViewController {
   /// Re-arms observation of the model and applies the latest snapshot to the table.
   func observeModelChanges() {
     withObservationTracking {
-      _ = model.mode
+      _ = model.sidebarSelection
       _ = model.items
       _ = model.phase
       _ = model.hasLoadedIndex
@@ -475,23 +453,32 @@ private extension ExtensionsViewController {
       return
     }
 
-    let modeChanged = model.mode != displayedMode
-    if modeChanged {
-      displayedMode = model.mode
+    let newItems = model.loadingMessage == nil ? model.items : []
+    if model.sidebarSelection != displayedMode || model.searchQuery != displayedQuery {
+      displayedMode = model.sidebarSelection
+      displayedQuery = model.searchQuery
+      listInteraction.updatePopoverItemID = nil
       listInteraction.inlineUpdateItemIDs.removeAll()
+      displayedItems = newItems
+      tableView.reloadData()
+
+      if !newItems.isEmpty {
+        scrollToRow(at: 0)
+      }
+    } else if newItems != displayedItems {
+      animateDifference(to: newItems)
     }
 
-    animateDifference(to: model.loadingMessage == nil ? model.items : [])
-
-    // A mode switch is a fresh list, scroll back to the top
-    if modeChanged && !displayedItems.isEmpty {
-      scrollToRow(at: 0)
-    }
-
-    scrollToPendingTarget()
     updateRelaunchBar()
     updateStateController()
     view.needsLayout = true
+
+    if let pendingReveal, model.loadingMessage == nil {
+      self.pendingReveal = nil
+      if pendingReveal.destination == model.sidebarSelection {
+        scrollToItem(id: pendingReveal.id)
+      }
+    }
   }
 
   /// Animates row insertions and removals; surviving rows update themselves in place.
@@ -506,6 +493,15 @@ private extension ExtensionsViewController {
     })
 
     reloadRows(resizedRows)
+  }
+
+  func scrollToItem(id: String) {
+    guard let index = (displayedItems.firstIndex { $0.id == id }) else {
+      return
+    }
+
+    scrollToRow(at: index)
+    flashHighlight(itemID: id)
   }
 
   func scrollToRow(at index: Int) {
@@ -632,7 +628,8 @@ private extension ExtensionsViewController {
         return
       }
 
-      displayedMode = model.mode
+      displayedMode = model.sidebarSelection
+      displayedQuery = model.searchQuery
       displayedItems = model.items
       tableView.animateRows(from: [], to: displayedItems)
 

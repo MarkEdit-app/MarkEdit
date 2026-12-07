@@ -254,7 +254,7 @@ private extension EditorSettingsView {
   }
 
   func showMoreThemes(selection: Binding<String>, revertTo value: String) {
-    ExtensionsWindowController.shared.present(mode: .discover, scrollTo: .category(.theme))
+    ExtensionsWindowController.shared.present(mode: .themes)
     NSApp.windows.forEach {
       if $0.contentViewController is SettingsRootViewController {
         $0.close()

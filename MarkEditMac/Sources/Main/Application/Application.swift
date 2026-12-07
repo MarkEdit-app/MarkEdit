@@ -19,6 +19,15 @@ final class Application: NSApplication {
       return
     }
 
+    // Apple introduced "floating sidebar" in macOS 26 and deprecated that in macOS 27,
+    // disable manually to keep the experience consistent.
+    if #unavailable(macOS 27.0) {
+      UserDefaults.standard.set(
+        false,
+        forKey: "NSSplitViewItemSidebarDefaultsToFloatingAppearance"
+      )
+    }
+
     NSObject.swizzleAccessibilityBundlesOnce
     NSApplication.swizzleCustomizeMainMenuOnce
     NSDocumentController.swizzleInstallOpenRecentMenusOnce

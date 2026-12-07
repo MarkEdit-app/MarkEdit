@@ -40,7 +40,7 @@ struct ExtensionsRowView: View {
           .fontWeight(.semibold)
           .lineLimit(1)
 
-          if item.isFeatured, model.mode == .discover {
+          if item.isFeatured, !model.showsInstalledControls(for: item) {
             HStack(spacing: 4) {
               Image(systemName: Icons.laurelLeading)
                 .bold()
@@ -60,7 +60,7 @@ struct ExtensionsRowView: View {
           }
 
           // Skip in Discover, where many rows repeat the same version and it's noisy
-          if let updateVersion = item.updateVersion, model.mode != .discover {
+          if let updateVersion = item.updateVersion, model.showsInstalledControls(for: item) {
             updateBadge(version: updateVersion, url: item.latestReleaseURL)
               .transition(.opacity.combined(with: .scale))
           }
@@ -125,7 +125,7 @@ struct ExtensionsRowView: View {
       }
     }
     // Fresh identity per mode and item so tab switches and cell reuse reset row state
-    .id("\(model.mode):\(item.id)")
+    .id("\(String(describing: model.sidebarSelection)):\(item.id)")
   }
 
   var sizingSubtitleText: String? {
@@ -227,7 +227,7 @@ private extension ExtensionsRowView {
 
   @ViewBuilder
   func buttonControls(for item: ExtensionsModel.Item) -> some View {
-    if model.mode.isLocalList {
+    if model.showsInstalledControls(for: item) {
       HStack(spacing: 8) {
         updateButton(for: item)
         installedAction(for: item)
@@ -456,7 +456,7 @@ private extension ExtensionsRowView {
   }
 
   func updateSummary(for item: ExtensionsModel.Item) -> (notes: String, date: Date)? {
-    model.mode == .updates ? item.updateSummary : nil
+    model.sidebarSelection == .updates ? item.updateSummary : nil
   }
 
   func formattedReleaseDate(_ date: Date, relativeTo referenceDate: Date = .now) -> String {

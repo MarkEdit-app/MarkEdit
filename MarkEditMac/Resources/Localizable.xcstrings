@@ -41,53 +41,6 @@
         }
       }
     },
-    "%lld extensions" : {
-      "comment" : "Segment tooltip showing the number of extensions",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld extension"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld extensions"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld 个扩展功能"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hant" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld 個擴充功能"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "↑  %@ is ready" : {
       "comment" : "Menu title format for a downloaded update waiting to be installed",
       "localizations" : {
@@ -632,6 +585,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "大小寫敏感"
+          }
+        }
+      }
+    },
+    "Categories" : {
+      "comment" : "Sidebar heading for extension browse groups",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类别"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "類別"
           }
         }
       }
@@ -1245,6 +1215,23 @@
         }
       }
     },
+    "Display & Preview" : {
+      "comment" : "Extension group for display and preview",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示与预览"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示與預覽"
+          }
+        }
+      }
+    },
     "Document" : {
       "comment" : "Statistics mode: full document",
       "localizations" : {
@@ -1326,6 +1313,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯行為："
+          }
+        }
+      }
+    },
+    "Editing" : {
+      "comment" : "Extension group for text editing",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯"
           }
         }
       }
@@ -1443,6 +1447,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在當前活躍文件執行 JavaScript 並獲取結果，沒有開啟的編輯器時將丟擲異常。"
+          }
+        }
+      }
+    },
+    "Export & Publishing" : {
+      "comment" : "Extension group for exporting and publishing",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出与发布"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸出與發佈"
           }
         }
       }
@@ -2820,6 +2841,23 @@
         }
       }
     },
+    "Navigation" : {
+      "comment" : "Extension group for navigation",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导航"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "導覽"
+          }
+        }
+      }
+    },
     "Never" : {
       "comment" : "Never show invisibles",
       "localizations" : {
@@ -2956,7 +2994,7 @@
       }
     },
     "No extensions found." : {
-      "comment" : "Empty state for the Discover list",
+      "comment" : "Empty state for a catalog or search result list",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2985,6 +3023,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未安裝擴充功能。"
+          }
+        }
+      }
+    },
+    "No recent releases." : {
+      "comment" : "Empty Discover list when there have been no recent registry releases",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近没有新版本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近沒有新版本。"
           }
         }
       }
@@ -4419,6 +4474,23 @@
         }
       }
     },
+    "Themes" : {
+      "comment" : "Theme section of the extension manager",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主題"
+          }
+        }
+      }
+    },
     "This action cannot be undone." : {
       "comment" : "Alert message for cannot undo",
       "localizations" : {
@@ -4893,6 +4965,23 @@
         }
       }
     },
+    "Utilities" : {
+      "comment" : "Extension group for other tools",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实用工具"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工具程式"
+          }
+        }
+      }
+    },
     "View Release Details…" : {
       "comment" : "Menu title that brings up the update dialog, where the release notes and actions live",
       "localizations" : {
@@ -5092,6 +5181,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按編輯器的寬度換行"
+          }
+        }
+      }
+    },
+    "Writing & Review" : {
+      "comment" : "Extension group for writing and reviewing",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写作与审阅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "寫作與審閱"
           }
         }
       }
