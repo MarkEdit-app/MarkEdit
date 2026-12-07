@@ -52,7 +52,7 @@ private extension ExtensionInstaller {
       return
     }
 
-    ExtensionsWindowController.shared.present(scrollTo: .item(id: id))
+    ExtensionsWindowController.shared.present(revealing: id)
   }
 
   static func installFromURL(_ url: URL) {
@@ -176,6 +176,14 @@ extension Localized {
     static let discover = String(localized: "Discover", comment: "Extension manager mode: browse the registry")
     static let installed = String(localized: "Installed", comment: "Extension manager mode: installed extensions")
     static let updates = String(localized: "Updates", comment: "Extension manager mode: installed extensions filtered to those with available updates")
+    static let categories = String(localized: "Categories", comment: "Sidebar heading for extension browse groups")
+    static let themes = String(localized: "Themes", comment: "Theme section of the extension manager")
+    static let editing = String(localized: "Editing", comment: "Extension group for text editing")
+    static let writingAndReview = String(localized: "Writing & Review", comment: "Extension group for writing and reviewing")
+    static let navigation = String(localized: "Navigation", comment: "Extension group for navigation")
+    static let displayAndPreview = String(localized: "Display & Preview", comment: "Extension group for display and preview")
+    static let exportAndPublishing = String(localized: "Export & Publishing", comment: "Extension group for exporting and publishing")
+    static let utilities = String(localized: "Utilities", comment: "Extension group for other tools")
     static let enabled = String(localized: "Enabled", comment: "Toggle title for enabling an installed extension")
     static let enabledTooltip = String(localized: "Turn off to keep the extension installed but inactive", comment: "Tooltip explaining the enable switch")
     static let uninstall = String(localized: "Uninstall", comment: "Button title to uninstall an extension")
@@ -210,19 +218,14 @@ extension Localized {
     static let relaunchNotice = String(localized: "Relaunch to apply your changes.", comment: "Notice shown when extension changes need a relaunch")
     static let retry = String(localized: "Retry", comment: "Button to retry reaching the extension registry")
     static let registryUnreachable = String(localized: "Couldn’t reach the extension registry.", comment: "Error shown when the registry can't be loaded")
-    static let emptyDiscover = String(localized: "No extensions found.", comment: "Empty state for the Discover list")
+    static let emptyCatalog = String(localized: "No extensions found.", comment: "Empty state for a catalog or search result list")
+    static let emptyDiscover = String(localized: "No recent releases.", comment: "Empty Discover list when there have been no recent registry releases")
     static let emptyInstalled = String(localized: "No extensions installed.", comment: "Empty state for installed extensions")
     static let emptyUpdates = String(localized: "No updates available.", comment: "Empty state when the installed list is filtered to updates only")
-    static let extensionCountFormat = String(localized: "%lld extensions", comment: "Segment tooltip showing the number of extensions")
   }
 }
 
 extension Localized.Extension {
-  /// Extension count like "12 extensions"; plural forms are varied in the string catalog.
-  static func itemCount(_ count: Int) -> String {
-    String(format: extensionCountFormat, count)
-  }
-
   /// User-facing message for an install/update failure.
   static func failureMessage(for error: Error) -> String {
     if case ExtensionDownloader.Failure.incompatible(let minAppVersion) = error {

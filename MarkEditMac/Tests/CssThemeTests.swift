@@ -139,6 +139,7 @@ final class CssThemeTests: XCTestCase {
     XCTAssertTrue(ExtensionConfig.upsertInstalled(script))
     let model = ExtensionsModel()
     model.primeFromCache()
+    model.mode = .themes
 
     XCTAssertEqual(model.items.first?.version, "1")
     model.mode = .installed

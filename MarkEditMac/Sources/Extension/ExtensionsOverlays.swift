@@ -57,10 +57,6 @@ struct ExtensionsInfoBar: View {
 
 private extension ExtensionsStateView {
   struct EmptyStateView: View {
-    @Environment(\.accessibilityReduceMotion)
-    private var reduceMotion
-    @State private var visible = false
-
     let isRegistryError: Bool
     let emptyMessage: String
     let retryAction: () -> Void
@@ -83,17 +79,11 @@ private extension ExtensionsStateView {
         }
       }
       .padding()
-      .opacity(visible ? 1 : 0)
-      .onAppear {
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
-          visible = true
-        }
-      }
     }
   }
 
   var isRegistryError: Bool {
-    model.mode == .discover && model.phase == .failed
+    model.sidebarSelection?.isLocalList != true && model.phase == .failed
   }
 
   var emptyMessage: String {
@@ -101,6 +91,6 @@ private extension ExtensionsStateView {
       return Localized.Extension.registryUnreachable
     }
 
-    return model.mode.emptyMessage
+    return model.sidebarSelection?.emptyMessage ?? Localized.Extension.emptyCatalog
   }
 }

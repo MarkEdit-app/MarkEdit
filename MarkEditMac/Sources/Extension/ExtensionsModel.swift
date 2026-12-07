@@ -26,10 +26,14 @@ protocol ExtensionsPresenting: AnyObject {
 @MainActor
 @Observable
 final class ExtensionsModel {
-  enum Mode: Int, CaseIterable {
-    case discover = 0
-    case installed = 1
-    case updates = 2
+  enum Mode: Hashable {
+    case discover
+    case featured
+    case extensions
+    case group(ExtensionEntry.Group)
+    case themes
+    case installed
+    case updates
 
     /// Both installed and updates are backed by the local extensions list, not the Discover registry.
     var isLocalList: Bool {
@@ -39,6 +43,15 @@ final class ExtensionsModel {
     var title: String {
       switch self {
       case .discover: return Localized.Extension.discover
+      case .featured: return Localized.Extension.featured
+      case .extensions: return Localized.Extension.windowTitle
+      case .group(.editing): return Localized.Extension.editing
+      case .group(.writing): return Localized.Extension.writingAndReview
+      case .group(.navigation): return Localized.Extension.navigation
+      case .group(.display): return Localized.Extension.displayAndPreview
+      case .group(.export): return Localized.Extension.exportAndPublishing
+      case .group(.utility): return Localized.Extension.utilities
+      case .themes: return Localized.Extension.themes
       case .installed: return Localized.Extension.installed
       case .updates: return Localized.Extension.updates
       }
@@ -47,6 +60,15 @@ final class ExtensionsModel {
     var icon: String {
       switch self {
       case .discover: return Icons.sparkles
+      case .featured: return Icons.laurelLeadingLaurelTrailing
+      case .extensions: return Icons.puzzlepieceExtension
+      case .group(.editing): return Icons.characterCursorIbeam
+      case .group(.writing): return Icons.textBookClosed
+      case .group(.navigation): return Icons.signpostRight
+      case .group(.display): return Icons.eye
+      case .group(.export): return Icons.squareAndArrowUp
+      case .group(.utility): return Icons.wrenchAndScrewdriver
+      case .themes: return Icons.paintpalette
       case .installed: return Icons.shippingbox
       case .updates: return Icons.arrowDownCircle
       }
@@ -55,6 +77,7 @@ final class ExtensionsModel {
     var emptyMessage: String {
       switch self {
       case .discover: return Localized.Extension.emptyDiscover
+      case .extensions, .featured, .group, .themes: return Localized.Extension.emptyCatalog
       case .installed: return Localized.Extension.emptyInstalled
       case .updates: return Localized.Extension.emptyUpdates
       }
@@ -184,6 +207,7 @@ final class ExtensionsModel {
   }
 
   var mode: Mode = .discover
+  var sidebarHasFocus = false
   var phase: Phase = .idle
   var hasLoadedIndex = false
   var pendingRelaunch = false
@@ -207,28 +231,49 @@ final class ExtensionsModel {
   /// The item to flash, typically after revealing it from a deep link.
   var highlightedItemID: String?
 
+  private var catalogItems: [Item] = []
   private var discoverItems: [Item] = []
+  private var featuredItems: [Item] = []
   private var installedItems: [Item] = []
 
-  /// Items for the current mode, filtered to updatable extensions in the Updates mode and by the search query.
+  var sidebarSelection: Mode? {
+    get {
+      searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? mode : nil
+    }
+    set {
+      guard let newValue else {
+        return
+      }
+
+      mode = newValue
+      searchQuery = ""
+    }
+  }
+
   var items: [Item] {
-    var base = mode.isLocalList ? installedItems : discoverItems
-    if mode == .updates {
-      base = base.filter { $0.updateVersion != nil }
-    }
-
     let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !query.isEmpty else {
-      return base
+    if !query.isEmpty {
+      return catalogItems.filter {
+        $0.matches(query: query)
+      } + installedItems.filter {
+        $0.entry == nil && $0.matches(query: query)
+      }
     }
 
-    return base.filter { $0.matches(query: query) }
+    return switch mode {
+    case .discover: discoverItems
+    case .featured: featuredItems
+    case .extensions: catalogItems.filter { $0.category == .extension }
+    case .group, .themes: catalogItems.filter { $0.browseMode == mode }
+    case .installed: installedItems
+    case .updates: installedItems.filter { $0.updateVersion != nil }
+    }
   }
 
   /// Reordering applies only to the full installed list (the injection order), not filtered
   /// subsets like Updates or search, where a drag would persist a partial order.
   var canReorderItems: Bool {
-    mode == .installed && searchQuery.isEmpty
+    sidebarSelection == .installed
   }
 
   /// Number of installed extensions with a newer release available.
@@ -243,16 +288,29 @@ final class ExtensionsModel {
 
   /// The latest item for `id`, so a cell can read live state instead of a stale snapshot.
   func liveItem(id: String) -> Item? {
-    items.first { $0.id == id }
+    if sidebarSelection?.isLocalList == true {
+      return installedItems.first { $0.id == id }
+    }
+
+    return catalogItems.first {
+      $0.id == id
+    } ?? installedItems.first {
+      $0.id == id
+    }
   }
 
-  /// Item count for `mode`, surfaced as the segment tooltip.
-  func count(for mode: Mode) -> Int {
-    switch mode {
-    case .discover: return discoverItems.count
-    case .installed: return installedItems.count
-    case .updates: return availableUpdateCount
-    }
+  func showsInstalledControls(for item: Item) -> Bool {
+    sidebarSelection?.isLocalList == true || item.entry == nil
+  }
+
+  func browseMode(for id: String) -> Mode? {
+    catalogItems.first { $0.id == id }?.browseMode
+  }
+}
+
+private extension ExtensionsModel.Item {
+  var browseMode: ExtensionsModel.Mode {
+    entry?.category == .theme ? .themes : .group(entry?.group ?? .utility)
   }
 }
 
@@ -460,33 +518,10 @@ extension ExtensionsModel {
   }
 }
 
-// MARK: - Private
+// MARK: - Item Lists
 
-private extension ExtensionsModel {
-  enum Constants {
-    /// Minimum time the busy spinner stays visible so a fast action doesn't flash.
-    static let minimumBusyDuration: TimeInterval = 1.2
-    /// Brief settle so the swapped-in control renders before the spinner clears.
-    static let busyRenderDelay: Duration = .milliseconds(50)
-    /// Extra dwell after each "Update All" step so the count ticks up at a readable pace.
-    static let progressStepDelay: Duration = .milliseconds(400)
-  }
-
-  /// Places a new item after its category, or before the next category when it is the first.
-  func insertionPosition(for category: ExtensionEntry.Category) -> (afterID: String?, beforeIDs: Set<String>) {
-    let afterID = installedItems.last {
-      $0.category == category
-    }?.id
-
-    let beforeIDs = Set(installedItems.compactMap { item in
-      let isBoundary = item.category == nil || (category == .extension && item.category == .theme)
-      return isBoundary ? item.id : nil
-    })
-
-    return (afterID, beforeIDs)
-  }
-
-  /// Rebuilds both lists; `installed` is injectable so the mapping can be tested in isolation.
+extension ExtensionsModel {
+  /// Rebuilds the item lists from the registry and installed extensions.
   func rebuildItems(
     index: ExtensionIndex?,
     installed: [ExtensionConfig.Installed] = ExtensionConfig.installed
@@ -524,7 +559,7 @@ private extension ExtensionsModel {
     }
 
     let installedByID = Dictionary(installed.map { ($0.id, $0) }) { lhs, _ in lhs }
-    discoverItems = ExtensionEntry.discoverOrder(entries).map { entry in
+    catalogItems = entries.sorted(by: ExtensionEntry.byName).map { entry in
       let installed = installedByID[entry.id]
       return Item(
         id: entry.id,
@@ -541,6 +576,48 @@ private extension ExtensionsModel {
         entry: entry
       )
     }
+
+    let itemsByID = Dictionary(catalogItems.map { ($0.id, $0) }) { first, _ in first }
+    discoverItems = ExtensionEntry.recentReleases(in: entries).compactMap { itemsByID[$0.id] }
+    featuredItems = entries
+      .filter { $0.featured == true }
+      .sorted { lhs, rhs in
+        if lhs.category != rhs.category {
+          return lhs.category == .extension
+        }
+
+        let lhsDate = lhs.preferredRelease.date ?? lhs.addedDate ?? .distantPast
+        let rhsDate = rhs.preferredRelease.date ?? rhs.addedDate ?? .distantPast
+        return lhsDate == rhsDate ? ExtensionEntry.byName(lhs, rhs) : lhsDate > rhsDate
+      }
+      .compactMap { itemsByID[$0.id] }
+  }
+}
+
+// MARK: - Private
+
+private extension ExtensionsModel {
+  enum Constants {
+    /// Minimum time the busy spinner stays visible so a fast action doesn't flash.
+    static let minimumBusyDuration: TimeInterval = 1.2
+    /// Brief settle so the swapped-in control renders before the spinner clears.
+    static let busyRenderDelay: Duration = .milliseconds(50)
+    /// Extra dwell after each "Update All" step so the count ticks up at a readable pace.
+    static let progressStepDelay: Duration = .milliseconds(400)
+  }
+
+  /// Places a new item after its category, or before the next category when it is the first.
+  func insertionPosition(for category: ExtensionEntry.Category) -> (afterID: String?, beforeIDs: Set<String>) {
+    let afterID = installedItems.last {
+      $0.category == category
+    }?.id
+
+    let beforeIDs = Set(installedItems.compactMap { item in
+      let isBoundary = item.category == nil || (category == .extension && item.category == .theme)
+      return isBoundary ? item.id : nil
+    })
+
+    return (afterID, beforeIDs)
   }
 
   /// The action returns whether a relaunch is needed.

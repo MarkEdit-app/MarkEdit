@@ -12,7 +12,7 @@ import SwiftUI
 extension ExtensionsViewController {
   struct RowMetrics {
     let item: ExtensionsModel.Item
-    let mode: ExtensionsModel.Mode
+    let mode: ExtensionsModel.Mode?
     let baseHeight: Double
     let trailingControlWidth: Double
   }
@@ -75,12 +75,12 @@ extension ExtensionsViewController {
 
   func fittingHeight(for item: ExtensionsModel.Item) -> Double {
     let rowView = rowContent(for: item)
-    if let metrics = rowMetrics[item.id], metrics.item == item, metrics.mode == model.mode {
+    if let metrics = rowMetrics[item.id], metrics.item == item, metrics.mode == model.sidebarSelection {
       return metrics.baseHeight + subtitleExtraHeight(for: rowView, controlWidth: metrics.trailingControlWidth)
     }
 
     let controlKey = TrailingControlKey(
-      isLocalList: model.mode.isLocalList,
+      isLocalList: model.showsInstalledControls(for: item),
       isInstalled: item.isInstalled,
       isCssTheme: item.isCssTheme,
       canShowThemeSettings: item.canShowThemeSettings,
@@ -97,7 +97,7 @@ extension ExtensionsViewController {
     let subtitleExtraHeight = subtitleExtraHeight(for: rowView, controlWidth: controlWidth)
     rowMetrics[item.id] = RowMetrics(
       item: item,
-      mode: model.mode,
+      mode: model.sidebarSelection,
       baseHeight: fullHeight - subtitleExtraHeight,
       trailingControlWidth: controlWidth
     )

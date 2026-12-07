@@ -91,6 +91,15 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
     case theme
   }
 
+  public enum Group: String, Codable, CaseIterable, Sendable {
+    case editing, writing, navigation, display, export, utility
+
+    public init(from decoder: any Decoder) throws {
+      let rawValue = try decoder.singleValueContainer().decode(String.self)
+      self = Self(rawValue: rawValue) ?? .utility
+    }
+  }
+
   public enum ColorScheme: String, Codable, Sendable {
     case light
     case dark
@@ -104,6 +113,7 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
   public let homepage: String
   public let addedDate: Date?
   public let category: Category
+  public let group: Group?
   public let colorScheme: ColorScheme?
   public let colorPatterns: [String]?
   public let featured: Bool?
@@ -118,6 +128,7 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
     homepage: String,
     addedDate: Date? = nil,
     category: Category,
+    group: Group? = nil,
     colorScheme: ColorScheme?,
     colorPatterns: [String]?,
     featured: Bool?,
@@ -131,6 +142,7 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
     self.homepage = homepage
     self.addedDate = addedDate
     self.category = category
+    self.group = group
     self.colorScheme = colorScheme
     self.colorPatterns = colorPatterns
     self.featured = featured
@@ -163,27 +175,26 @@ extension ExtensionEntry {
     return fileType
   }
 
-  public static func discoverOrder(_ entries: [Self]) -> [Self] {
-    entries.sorted { lhs, rhs in
-      if lhs.category != rhs.category {
-        return lhs.category == .extension
-      }
+  public static func byName(_ lhs: Self, _ rhs: Self) -> Bool {
+    let order = lhs.name.localizedStandardCompare(rhs.name)
+    return order == .orderedSame ? lhs.id < rhs.id : order == .orderedAscending
+  }
 
-      let lhsFeatured = lhs.featured == true
-      let rhsFeatured = rhs.featured == true
-      if lhsFeatured != rhsFeatured {
-        return lhsFeatured
-      }
+  public static func recentReleases(in entries: [Self], asOf now: Date = .now) -> [Self] {
+    let interval = now.addingTimeInterval(-30 * 24 * 60 * 60)...now
+    return entries
+      .compactMap { entry -> (entry: Self, date: Date)? in
+        guard let date = entry.preferredRelease.date ?? entry.addedDate, interval.contains(date) else {
+          return nil
+        }
 
-      let lhsDate = lhs.preferredRelease.date ?? lhs.addedDate
-      let rhsDate = rhs.preferredRelease.date ?? rhs.addedDate
-      if lhsDate != rhsDate {
-        return lhsDate ?? .distantPast > rhsDate ?? .distantPast
+        return (entry, date)
       }
-
-      let nameOrder = lhs.name.localizedStandardCompare(rhs.name)
-      return nameOrder == .orderedSame ? lhs.id < rhs.id : nameOrder == .orderedAscending
-    }
+      .sorted { lhs, rhs in
+        lhs.date == rhs.date ? byName(lhs.entry, rhs.entry) : lhs.date > rhs.date
+      }
+      .prefix(20)
+      .map(\.entry)
   }
 }
 

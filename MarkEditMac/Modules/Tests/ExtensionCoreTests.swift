@@ -127,30 +127,27 @@ final class ExtensionCoreTests: XCTestCase {
     XCTAssertEqual(release.pageURL?.absoluteString, "https://example.com")
   }
 
-  // MARK: - ExtensionEntry.discoverOrder
+  func testDiscoverUsesRecencyRegardlessOfCategoryOrFeaturedStatus() {
+    let now = iso8601Date("2026-08-31T00:00:00Z")
+    let entries = [
+      makeEntry(id: "old", addedDate: "2026-07-31T23:59:59Z", featured: true),
+      makeEntry(id: "undated"),
+      makeEntry(id: "future", releaseDate: "2026-09-01T00:00:00Z"),
+      makeEntry(id: "edge", addedDate: "2026-08-01T00:00:00Z", featured: true),
+      makeEntry(id: "theme", category: .theme, releaseDate: "2026-08-30T00:00:00Z"),
+    ]
 
-  func testDiscoverOrderPrioritizesCategoryBeforeFeatured() {
-    let featuredTheme = makeEntry(id: "theme", category: .theme, featured: true)
-    let extensionEntry = makeEntry(id: "extension", category: .extension)
-
-    XCTAssertEqual(ExtensionEntry.discoverOrder([featuredTheme, extensionEntry]).map(\.id), ["extension", "theme"])
+    XCTAssertEqual(ExtensionEntry.recentReleases(in: entries, asOf: now).map(\.id), ["theme", "edge"])
   }
 
-  func testDiscoverOrderPrioritizesFeaturedBeforeDate() {
-    let newer = makeEntry(id: "newer", addedDate: "2026-08-18T02:00:00Z")
-    let featured = makeEntry(id: "featured", addedDate: "2026-08-01T00:00:00Z", featured: true)
-
-    XCTAssertEqual(ExtensionEntry.discoverOrder([newer, featured]).map(\.id), ["featured", "newer"])
+  func testDiscoverLimitsAfterSorting() {
+    let date = "2026-08-30T00:00:00Z"
+    let entries = (1...25).reversed().map { makeEntry(id: "item-\($0)", addedDate: date) }
+    let recent = ExtensionEntry.recentReleases(in: entries, asOf: iso8601Date(date))
+    XCTAssertEqual(recent.map(\.id), (1...20).map { "item-\($0)" })
   }
 
-  func testDiscoverOrderTreatsFalseAndNilFeaturedEqually() {
-    let older = makeEntry(id: "older", addedDate: "2026-08-01T00:00:00Z", featured: false)
-    let newer = makeEntry(id: "newer", addedDate: "2026-08-18T02:00:00Z")
-
-    XCTAssertEqual(ExtensionEntry.discoverOrder([older, newer]).map(\.id), ["newer", "older"])
-  }
-
-  func testDiscoverOrderUsesReleaseDateThenAddedDate() {
+  func testDiscoverUsesReleaseDateThenAddedDate() {
     let updated = makeEntry(
       id: "updated",
       addedDate: "2026-07-01T00:00:00Z",
@@ -158,16 +155,21 @@ final class ExtensionCoreTests: XCTestCase {
     )
 
     let added = makeEntry(id: "added", addedDate: "2026-08-10T00:00:00Z")
-    XCTAssertEqual(ExtensionEntry.discoverOrder([added, updated]).map(\.id), ["updated", "added"])
+    let recent = ExtensionEntry.recentReleases(
+      in: [added, updated],
+      asOf: iso8601Date("2026-08-19T00:00:00Z")
+    )
+
+    XCTAssertEqual(recent.map(\.id), ["updated", "added"])
   }
 
-  func testDiscoverOrderFallsBackToFinderStyleName() {
+  func testCatalogUsesFinderStyleNameOrder() {
     let beta = makeEntry(id: "first-id", name: "Beta")
     let alpha = makeEntry(id: "last-id", name: "Alpha")
     let theme10 = makeEntry(id: "theme-10", name: "Theme 10")
     let theme2 = makeEntry(id: "theme-2", name: "Theme 2")
 
-    let entries = ExtensionEntry.discoverOrder([theme10, beta, theme2, alpha])
+    let entries = [theme10, beta, theme2, alpha].sorted(by: ExtensionEntry.byName)
     XCTAssertEqual(entries.map(\.id), ["last-id", "first-id", "theme-2", "theme-10"])
   }
 
