@@ -29,6 +29,11 @@ final class ExtensionsNavigationTests: XCTestCase {
       installed: installed
     )
 
+    XCTAssertEqual(model.liveItem(id: "outline")?.icon, Icons.eye)
+    XCTAssertEqual(model.liveItem(id: "legacy")?.icon, Icons.puzzlepieceExtension)
+    XCTAssertEqual(model.liveItem(id: "future")?.icon, Icons.puzzlepieceExtension)
+    XCTAssertEqual(model.liveItem(id: "paper")?.icon, Icons.paintpalette)
+
     for (mode, ids): (ExtensionsModel.Mode, [String]) in [
       (.discover, ["paper"]),
       (.featured, ["outline", "legacy", "paper"]),
@@ -151,9 +156,9 @@ private extension ExtensionsNavigationTests {
         {"id":"paper","name":"A Paper Theme","category":"theme","featured":true,"addedDate":"\(Date.now.ISO8601Format())",
          "description":"","keywords":"pastel, soft colors","author":"","homepage":"",\(release)},
         {"id":"outline","name":"Outline","category":"extension","group":"\(outlineGroup.rawValue)","featured":true,"addedDate":"2021-01-01T00:00:00Z",
-         "description":"","keywords":"headings, chapter navigation","author":"","homepage":"",\(release)},
+         "description":"","keywords":"headings, chapter navigation","icon":"eye","author":"","homepage":"",\(release)},
         {"id":"legacy","name":"Legacy","category":"extension","featured":true,"description":"","author":"","homepage":"",\(release)},
-        {"id":"future","name":"Future","category":"extension","group":"new-group","description":"","author":"","homepage":"",\(release)}
+        {"id":"future","name":"Future","category":"extension","group":"new-group","icon":"nonexistent.test.symbol","description":"","author":"","homepage":"",\(release)}
       ]}
       """.utf8)
   }

@@ -27,8 +27,9 @@ struct ExtensionsRowView: View {
     HStack(spacing: Self.contentSpacing) {
       VStack(alignment: .leading, spacing: 6) {
         HStack(spacing: 6) {
-          Image(systemName: systemSymbol(for: item))
+          Image(systemName: item.icon)
             .foregroundStyle(.secondary)
+            .frame(width: 20)
             .accessibilityHidden(true)
 
           HighlightedText(
@@ -185,14 +186,6 @@ private extension ExtensionsRowView {
       .foregroundStyle(.secondary)
       .lineLimit(3)
       .truncationMode(.tail)
-  }
-
-  func systemSymbol(for item: ExtensionsModel.Item) -> String {
-    if item.isLocal {
-      return Icons.wrenchAndScrewdriver
-    }
-
-    return item.category == .theme ? Icons.paintpalette : Icons.puzzlepieceExtension
   }
 
   func enabledBinding(for item: ExtensionsModel.Item) -> Binding<Bool> {

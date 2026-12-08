@@ -115,6 +115,22 @@ final class ExtensionsModel {
       isCssTheme ? .theme : entry?.category
     }
 
+    var icon: String {
+      if isLocal {
+        return Icons.wrenchAndScrewdriver
+      }
+
+      if category == .theme {
+        return Icons.paintpalette
+      }
+
+      guard let icon = entry?.icon, NSImage(systemSymbolName: icon, accessibilityDescription: nil) != nil else {
+        return Icons.puzzlepieceExtension
+      }
+
+      return icon
+    }
+
     /// Palette(s) driving the illustrated theme preview.
     var colorPatterns: [String]? {
       if let theme = installed?.theme {

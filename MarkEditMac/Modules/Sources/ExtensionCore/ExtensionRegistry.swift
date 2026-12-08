@@ -115,6 +115,7 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
   public let addedDate: Date?
   public let category: Category
   public let group: Group?
+  public let icon: String?
   public let colorScheme: ColorScheme?
   public let colorPatterns: [String]?
   public let featured: Bool?
@@ -131,6 +132,7 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
     addedDate: Date? = nil,
     category: Category,
     group: Group? = nil,
+    icon: String? = nil,
     colorScheme: ColorScheme?,
     colorPatterns: [String]?,
     featured: Bool?,
@@ -146,6 +148,7 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
     self.addedDate = addedDate
     self.category = category
     self.group = group
+    self.icon = icon
     self.colorScheme = colorScheme
     self.colorPatterns = colorPatterns
     self.featured = featured
