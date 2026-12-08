@@ -3,6 +3,7 @@ import {KeyBinding, keymap, EditorView} from "@codemirror/view"
 import {Language, LanguageSupport, LanguageDescription, syntaxTree} from "@codemirror/language"
 import {Completion, CompletionContext} from "@codemirror/autocomplete"
 import {MarkdownExtension, MarkdownParser, parseCode} from "@lezer/markdown"
+import type {SyntaxNodeRef} from "@lezer/common"
 import {html, htmlCompletionSource} from "@codemirror/lang-html"
 import {commonmarkLanguage, markdownLanguage, mkLang, getCodeParser, headerIndent} from "./markdown"
 import {insertNewlineContinueMarkup, insertNewlineContinueMarkupCommand, deleteMarkupBackward} from "./commands"
@@ -104,7 +105,19 @@ function htmlTagCompletions() {
   return _tagCompletions = result ? result.options : []
 }
 
-const nonPlainText = /code|horizontalrule|html|link|comment|processing|escape|entity|image|mark|url/i
+const nonLinkContent = /link|processing|image|url/i
+
+function crossesSide(node: SyntaxNodeRef, range: {from: number, to: number}) {
+  let {from, to} = node
+  if (to <= range.from || from >= range.to || from < range.from && to > range.to) return false
+  let sNode = node.node, first = sNode.firstChild, last = sNode.lastChild
+  // Drop marks directly inside the node, if any
+  if (first && last && first.from == from && last.to == to && /Mark/.test(first.name) && last.name == first.name) {
+    from = first.to
+    to = last.from
+  }
+  return (range.from < from || range.to > to) && (from < range.from || to > range.to)
+}
 
 /// An extension that intercepts pastes when the pasted content looks
 /// like a URL and the selection is non-empty and selects regular
@@ -119,11 +132,16 @@ export const pasteURLAsLink = EditorView.domEventHandlers({
     if (!markdownLanguage.isActiveAt(view.state, main.from, 1)) return false
     let tree = syntaxTree(view.state), crossesNode = false
     // Verify that no nodes are started/ended between the selection
-    // points, and we're not inside any non-plain-text construct.
+    // points, and we're not inside any construct that cannot be
+    // inside a link.
     tree.iterate({
       from: main.from, to: main.to,
-      enter: node => { if (node.from > main.from || nonPlainText.test(node.name)) crossesNode = true },
-      leave: node => { if (node.to < main.to) crossesNode = true }
+      enter: node => {
+        if (nonLinkContent.test(node.name) || crossesSide(node, main)) crossesNode = true
+      },
+      leave: node => {
+        if (nonLinkContent.test(node.name) || crossesSide(node, main)) crossesNode = true
+      }
     })
     if (crossesNode) return false
     view.dispatch({
