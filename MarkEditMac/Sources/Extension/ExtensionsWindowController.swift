@@ -220,6 +220,10 @@ extension ExtensionsWindowController: NSSearchFieldDelegate {
       return false
     }
 
+    if control.stringValue.isEmpty, let window = control.window {
+      return window.makeFirstResponder(window.initialFirstResponder)
+    }
+
     control.stringValue = ""
     model.searchQuery = ""
     return true
