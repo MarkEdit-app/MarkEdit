@@ -200,9 +200,12 @@ final class ExtensionsModel {
       return (notes, date)
     }
 
-    /// Whether the item matches a search query, by name, author, id, or details.
+    /// Matches a search query against the item's metadata and individual registry keywords.
     func matches(query: String) -> Bool {
-      [name, author, id, details].contains { $0.localizedCaseInsensitiveContains(query) }
+      let keywords = entry?.keywords?.components(separatedBy: ",") ?? []
+      return ([name, author, id, details] + keywords).contains {
+        $0.localizedCaseInsensitiveContains(query)
+      }
     }
   }
 
