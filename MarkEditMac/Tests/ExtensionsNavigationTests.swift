@@ -49,6 +49,12 @@ final class ExtensionsNavigationTests: XCTestCase {
     model.searchQuery = "local"
     XCTAssertEqual(model.items.map(\.id), ["local"])
 
+    model.searchQuery = "Chapter Nav"
+    XCTAssertEqual(model.items.map(\.id), ["outline"])
+
+    model.searchQuery = "soft colors"
+    XCTAssertEqual(model.items.map(\.id), ["paper"])
+
     model.searchQuery = " "
     XCTAssertEqual(model.sidebarSelection, .installed)
     XCTAssertEqual(model.items.map(\.id), ["outline", "local"])
@@ -143,9 +149,9 @@ private extension ExtensionsNavigationTests {
     return Data("""
       {"schemaVersion":1,"extensions":[
         {"id":"paper","name":"A Paper Theme","category":"theme","featured":true,"addedDate":"\(Date.now.ISO8601Format())",
-         "description":"","author":"","homepage":"",\(release)},
+         "description":"","keywords":"pastel, soft colors","author":"","homepage":"",\(release)},
         {"id":"outline","name":"Outline","category":"extension","group":"\(outlineGroup.rawValue)","featured":true,"addedDate":"2021-01-01T00:00:00Z",
-         "description":"","author":"","homepage":"",\(release)},
+         "description":"","keywords":"headings, chapter navigation","author":"","homepage":"",\(release)},
         {"id":"legacy","name":"Legacy","category":"extension","featured":true,"description":"","author":"","homepage":"",\(release)},
         {"id":"future","name":"Future","category":"extension","group":"new-group","description":"","author":"","homepage":"",\(release)}
       ]}

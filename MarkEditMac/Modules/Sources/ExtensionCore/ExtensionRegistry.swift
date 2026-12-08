@@ -109,6 +109,7 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
   public let id: String
   public let name: String
   public let description: String
+  public let keywords: String?
   public let author: String
   public let homepage: String
   public let addedDate: Date?
@@ -124,6 +125,7 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
     id: String,
     name: String,
     description: String,
+    keywords: String? = nil,
     author: String,
     homepage: String,
     addedDate: Date? = nil,
@@ -138,6 +140,7 @@ public struct ExtensionEntry: Codable, Equatable, Sendable {
     self.id = id
     self.name = name
     self.description = description
+    self.keywords = keywords
     self.author = author
     self.homepage = homepage
     self.addedDate = addedDate
