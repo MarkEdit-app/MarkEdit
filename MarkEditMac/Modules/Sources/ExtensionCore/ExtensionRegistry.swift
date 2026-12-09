@@ -187,10 +187,9 @@ extension ExtensionEntry {
   }
 
   public static func recentReleases(in entries: [Self], asOf now: Date = .now) -> [Self] {
-    let interval = now.addingTimeInterval(-30 * 24 * 60 * 60)...now
-    return entries
+    let ranked = entries
       .compactMap { entry -> (entry: Self, date: Date)? in
-        guard let date = entry.preferredRelease.date ?? entry.addedDate, interval.contains(date) else {
+        guard let date = entry.preferredRelease.date ?? entry.addedDate, date <= now else {
           return nil
         }
 
@@ -199,8 +198,23 @@ extension ExtensionEntry {
       .sorted { lhs, rhs in
         lhs.date == rhs.date ? byName(lhs.entry, rhs.entry) : lhs.date > rhs.date
       }
-      .prefix(20)
-      .map(\.entry)
+
+    let perCategory = 8
+    let limitTotal = 2 * perCategory
+    let extensions = ranked.indices.filter {
+      ranked[$0].entry.category == .extension
+    }
+
+    let themes = ranked.indices.filter {
+      ranked[$0].entry.category == .theme
+    }
+
+    let selected = extensions.prefix(max(perCategory, limitTotal - themes.count))
+      + themes.prefix(max(perCategory, limitTotal - extensions.count))
+
+    return selected.sorted().map {
+      ranked[$0].entry
+    }
   }
 }
 

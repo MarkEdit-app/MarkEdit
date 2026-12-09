@@ -127,7 +127,7 @@ final class ExtensionCoreTests: XCTestCase {
     XCTAssertEqual(release.pageURL?.absoluteString, "https://example.com")
   }
 
-  func testDiscoverUsesRecencyRegardlessOfCategoryOrFeaturedStatus() {
+  func testDiscoverIncludesOlderReleasesButNotFutureOrUndatedEntries() {
     let now = iso8601Date("2026-08-31T00:00:00Z")
     let entries = [
       makeEntry(id: "old", addedDate: "2026-07-31T23:59:59Z", featured: true),
@@ -137,14 +137,23 @@ final class ExtensionCoreTests: XCTestCase {
       makeEntry(id: "theme", category: .theme, releaseDate: "2026-08-30T00:00:00Z"),
     ]
 
-    XCTAssertEqual(ExtensionEntry.recentReleases(in: entries, asOf: now).map(\.id), ["theme", "edge"])
+    XCTAssertEqual(ExtensionEntry.recentReleases(in: entries, asOf: now).map(\.id), ["theme", "edge", "old"])
   }
 
-  func testDiscoverLimitsAfterSorting() {
+  func testDiscoverBalancesCategoriesAndFillsUnusedSlots() {
     let date = "2026-08-30T00:00:00Z"
-    let entries = (1...25).reversed().map { makeEntry(id: "item-\($0)", addedDate: date) }
-    let recent = ExtensionEntry.recentReleases(in: entries, asOf: iso8601Date(date))
-    XCTAssertEqual(recent.map(\.id), (1...20).map { "item-\($0)" })
+    let extensions = (1...25).reversed().map { makeEntry(id: "item-\($0)", addedDate: date) }
+    let themes = (1...18).map { makeEntry(id: "theme-\($0)", category: .theme, addedDate: "2025-01-01T00:00:00Z") }
+    let now = iso8601Date(date)
+
+    let balanced = ExtensionEntry.recentReleases(in: extensions + themes, asOf: now)
+    XCTAssertEqual(balanced.map(\.id), (1...8).map { "item-\($0)" } + (1...8).map { "theme-\($0)" })
+
+    let mostlyExtensions = ExtensionEntry.recentReleases(in: extensions + themes.prefix(2), asOf: now)
+    XCTAssertEqual(mostlyExtensions.map(\.id), (1...14).map { "item-\($0)" } + ["theme-1", "theme-2"])
+
+    let onlyThemes = ExtensionEntry.recentReleases(in: themes, asOf: now)
+    XCTAssertEqual(onlyThemes.map(\.id), (1...16).map { "theme-\($0)" })
   }
 
   func testDiscoverUsesReleaseDateThenAddedDate() {
