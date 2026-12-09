@@ -35,7 +35,7 @@ final class ExtensionsNavigationTests: XCTestCase {
     XCTAssertEqual(model.liveItem(id: "paper")?.icon, Icons.paintpalette)
 
     for (mode, ids): (ExtensionsModel.Mode, [String]) in [
-      (.discover, ["paper"]),
+      (.discover, ["paper", "outline"]),
       (.featured, ["outline", "legacy", "paper"]),
       (.extensions, ["future", "legacy", "outline"]),
       (.themes, ["paper"]),
