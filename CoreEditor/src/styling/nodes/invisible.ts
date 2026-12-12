@@ -8,6 +8,7 @@ import { isPositionFolded } from './gutter';
 import { selectedVisiblesDecoration } from './selection';
 import { refreshEditFocus } from '../../modules/selection';
 import { isComposing } from '../../common/store';
+import { tryGetEditor } from '../../common/utils';
 import { getVisibleLines } from '../../modules/lines';
 import { LineBreakWidget } from '../views';
 
@@ -52,16 +53,21 @@ export function renderWhitespaceBeforeCaret() {
     return;
   }
 
+  const editor = tryGetEditor();
+  if (editor === null) {
+    return;
+  }
+
   // Space is the conversion key for input methods like Japanese, don't break composition
   if (isComposing()) {
     return;
   }
 
   storage.spaceInsertedTime = Date.now();
-  const pos = caretTextPosition();
+  const pos = editor.state.selection.main.anchor;
 
   // We don't need to care about consecutive spaces
-  if (window.editor.state.sliceDoc(pos - 1, pos) === ' ') {
+  if (editor.state.sliceDoc(pos - 1, pos) === ' ') {
     return;
   }
 

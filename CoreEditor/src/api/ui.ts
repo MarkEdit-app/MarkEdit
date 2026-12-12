@@ -4,7 +4,7 @@ import { MenuItem, MenuItemState, ToolbarItem, ContextMenuOptions, Alert, TextBo
 import { WebMenuItem } from '../@types/WebMenuItem';
 import { WebPoint } from '../@types/WebPoint';
 import { WebToolbarItem, WebToolbarItemState } from '../@types/WebToolbarItem';
-import { afterDomUpdate, focusedEditor, getClientRect } from '../common/utils';
+import { afterDomUpdate, focusedEditor, getClientRect, tryGetEditor } from '../common/utils';
 import { scrollToSelection, isPositionVisible } from '../modules/selection';
 
 export type { MenuItemState };
@@ -96,37 +96,45 @@ export function showContextMenu(items: MenuItem[], location?: WebPoint, options?
     highlightedIndex = undefined;
   }
 
-  const editor = focusedEditor() ?? window.editor;
-  const caretPos = editor.state.selection.main.head;
-  const invokeNative = () => {
+  const invokeNative = (location: WebPoint) => {
     window.nativeModules.api.showContextMenu({
       items: items.map(item => createMenuItem(item, contextActions)),
       highlightedIndex: highlightedIndex === undefined ? undefined : (highlightedIndex as CodeGen_Int),
-      location: location ?? (() => {
-        const coords = editor.coordsAtPos(caretPos);
-        if (coords === null) {
-          // Basically invalid, it should not happen
-          return { x: 0, y: 0 };
-        }
-
-        // Default value set to the caret position
-        const rect = getClientRect(coords);
-        return { x: rect.x, y: rect.y + rect.height + 10 };
-      })(),
+      location,
     });
   };
 
+  if (location !== undefined) {
+    return invokeNative(location);
+  }
+
+  const editor = focusedEditor() ?? tryGetEditor();
+  if (editor === null) {
+    return console.error('showContextMenu: an initialized editor or an explicit location is required.');
+  }
+
+  const caretPos = editor.state.selection.main.head;
+  const invokeAtCaret = () => {
+    const coords = editor.coordsAtPos(caretPos);
+    if (coords === null) {
+      return invokeNative({ x: 0, y: 0 });
+    }
+
+    const rect = getClientRect(coords);
+    invokeNative({ x: rect.x, y: rect.y + rect.height + 10 });
+  };
+
   // Nested carets may be clipped by any intervening scroll container
-  if (location === undefined && (editor !== window.editor || !isPositionVisible(caretPos))) {
+  if (editor !== window.editor || !isPositionVisible(caretPos)) {
     if (editor === window.editor) {
       scrollToSelection('nearest');
     } else {
       editor.dispatch({ effects: EditorView.scrollIntoView(caretPos, { x: 'nearest', y: 'nearest' }) });
     }
 
-    afterDomUpdate(invokeNative);
+    afterDomUpdate(invokeAtCaret);
   } else {
-    invokeNative();
+    invokeAtCaret();
   }
 }
 
