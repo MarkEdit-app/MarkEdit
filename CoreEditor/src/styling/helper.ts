@@ -1,5 +1,6 @@
 import { BlockWrapper, Decoration, DOMEventHandlers, EditorView, ViewPlugin } from '@codemirror/view';
 import { Range, RangeSet } from '@codemirror/state';
+import { tryGetEditor } from '../common/utils';
 import type { StyleSpec } from 'style-mod';
 
 export function optionalVariableStyles(variables: Record<string, Record<string, string>>): Record<string, StyleSpec> {
@@ -125,7 +126,16 @@ export function adjustAlpha(color: string, alpha: number) {
 }
 
 export function notifyBackgroundColor(inputColor?: string) {
-  const color = inputColor ?? getComputedStyle(window.editor.dom).backgroundColor;
+  let color = inputColor;
+  if (color === undefined) {
+    const editor = tryGetEditor();
+    if (editor === null) {
+      return;
+    }
+
+    color = getComputedStyle(editor.dom).backgroundColor;
+  }
+
   const match = color.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d*\.?\d+))?\s*\)/);
   if (match === null) {
     const srgbColor = convertToSRGB(color);

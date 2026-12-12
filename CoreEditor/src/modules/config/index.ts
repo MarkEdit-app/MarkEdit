@@ -80,8 +80,8 @@ export function setInvisiblesBehavior(behavior: InvisiblesBehavior, updateSelect
 
   // Force a selection update to ensure invisible for selections
   if (updateSelection && behavior === InvisiblesBehavior.selection) {
-    const selection = window.editor.state.selection;
-    window.editor.dispatch({ selection });
+    const editor = tryGetEditor();
+    editor?.dispatch({ selection: editor.state.selection });
   }
 
   if (changed) {
@@ -90,7 +90,8 @@ export function setInvisiblesBehavior(behavior: InvisiblesBehavior, updateSelect
 }
 
 export function setReadOnlyMode(enabled: boolean) {
-  window.editor.dispatch({
+  const editor = tryGetEditor();
+  editor?.dispatch({
     effects: window.dynamics.readOnly?.reconfigure(enabled ? [EditorView.editable.of(false), EditorState.readOnly.of(true)] : []),
   });
 
@@ -98,9 +99,9 @@ export function setReadOnlyMode(enabled: boolean) {
   refreshEditFocus();
 
   if (enabled) {
-    window.editor.contentDOM.blur();
+    editor?.contentDOM.blur();
   } else {
-    window.editor.contentDOM.focus();
+    editor?.contentDOM.focus();
   }
 
   notifyEditorConfigChange('readOnlyMode', enabled);

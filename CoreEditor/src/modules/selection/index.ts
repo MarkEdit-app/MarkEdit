@@ -2,7 +2,7 @@ import { EditorView } from '@codemirror/view';
 import { ChangeSpec, EditorSelection, Line, SelectionRange, TransactionSpec } from '@codemirror/state';
 import { selectAll as selectAllCommand } from '@codemirror/commands';
 import { isComposing } from '../../common/store';
-import { focusedEditor, isReleaseMode } from '../../common/utils';
+import { focusedEditor, isReleaseMode, tryGetEditor } from '../../common/utils';
 import { almostEqual, afterDomUpdate, getClientRect } from '../../common/utils';
 
 import { InvisiblesBehavior } from '../../config';
@@ -177,8 +177,10 @@ export function scrollSearchMatchToVisible(strategy: ScrollStrategy = 'center') 
  * Make sure text selection is visible, with an additional margin to breath.
  */
 export function scrollToSelection(strategy: ScrollStrategy = 'center', margin = 5) {
-  const range = window.editor.state.selection.main;
-  scrollIntoView(range, strategy, margin);
+  const editor = tryGetEditor();
+  if (editor !== null) {
+    scrollIntoView(editor.state.selection.main, strategy, margin);
+  }
 }
 
 export function scrollIntoView(anchor: number | SelectionRange, strategy: ScrollStrategy = 'nearest', margin = 5) {
@@ -228,8 +230,8 @@ export function refreshEditFocus(allowWhileComposing = false) {
     return;
   }
 
-  const editor = window.editor;
-  editor.dispatch({
+  const editor = tryGetEditor();
+  editor?.dispatch({
     selection: editor.state.selection,
     userEvent: 'select', // Fake a user event
   });

@@ -2,7 +2,7 @@ import { EditorSelection } from '@codemirror/state';
 import { deleteGroupBackward, deleteGroupForward } from '@codemirror/commands';
 import { TextTokenizeAnchor } from './types';
 import { anchorAtPos } from './anchorAtPos';
-import { isReleaseMode } from '../../common/utils';
+import { isReleaseMode, tryGetEditor } from '../../common/utils';
 import selectWithRanges from '../selection/selectWithRanges';
 
 /**
@@ -13,12 +13,12 @@ export async function handleDoubleClick(event: MouseEvent) {
     return;
   }
 
-  const editor = window.editor;
   const pos = tokenizePosition(event);
   if (pos === null) {
     return;
   }
 
+  const editor = window.editor;
   const line = editor.state.doc.lineAt(pos);
   const anchor = anchorAtPos(pos);
 
@@ -50,10 +50,13 @@ export async function handleKeyDown(event: KeyboardEvent) {
     return;
   }
 
-  const editor = window.editor;
-  const state = editor.state;
+  const editor = tryGetEditor();
+  if (editor === null) {
+    return;
+  }
 
   // Tokenization based moving is more meaningful for single selection
+  const state = editor.state;
   if (!event.altKey || state.selection.ranges.length > 1) {
     return;
   }
@@ -137,11 +140,11 @@ export function tokenizePosition(event: MouseEvent) {
   }
 
   // Only for editor DOM
-  if (!window.editor.dom.contains(event.target as Node)) {
+  const editor = tryGetEditor();
+  if (editor?.dom.contains(event.target as Node) !== true) {
     return null;
   }
 
-  const editor = window.editor;
   const pos = editor.posAtCoords({ x: event.clientX, y: event.clientY });
   if (pos === null || useBuiltIn(pos)) {
     return null;

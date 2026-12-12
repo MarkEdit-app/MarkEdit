@@ -4,7 +4,6 @@ import { extensions } from './extensions';
 import { globalState, editingState } from './common/store';
 import { tryGetEditor, focusedEditor, almostEqual, afterDomUpdate, getViewportScale, isReleaseMode, isMotionReduced } from './common/utils';
 
-import hasSelection from './modules/selection/hasSelection';
 import normalizeSelection from './modules/selection/normalizeSelection';
 import replaceSelections from './modules/commands/replaceSelections';
 
@@ -220,10 +219,10 @@ export async function resetEditor(
 }
 
 export function getEditorState() {
-  const editor = focusedEditor();
+  const editor = focusedEditor() ?? tryGetEditor();
   return {
-    hasFocus: editor !== null,
-    hasSelection: editor === null ? hasSelection() : editor.state.selection.ranges.some(range => !range.empty),
+    hasFocus: editor?.hasFocus ?? false,
+    hasSelection: editor?.state.selection.ranges.some(range => !range.empty) ?? false,
   };
 }
 
