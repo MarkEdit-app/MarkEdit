@@ -156,7 +156,7 @@ export function tokenizePosition(event: MouseEvent) {
 function useBuiltIn(pos: number) {
   // We don't care about ascii characters, tokenization is more meaningful for languages like Chinese and Japanese.
   const character = window.editor.state.sliceDoc(pos, pos + 1);
-  return /[ -~]/.test(character);
+  return character.length === 0 || /[ -~]/.test(character);
 }
 
 function hasNativeTokenizer() {
