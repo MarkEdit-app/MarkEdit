@@ -146,7 +146,7 @@ private let textFileExtensions = Set(
     "mdtext",
     "mdtxt",
     "mdx",
-    // Quarto and R Markdown, whose types are declared by other apps and may not conform to text
+    // Quarto and R Markdown
     "qmd",
     "rmd",
     // TextBundle
