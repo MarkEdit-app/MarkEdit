@@ -4,6 +4,12 @@
     "Open MarkEdit to complete the setup." : {
       "comment" : "Message of the QuickLook setup guidance",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri MarkEdit per completare la configurazione."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21,6 +27,12 @@
     "Reset Window Size" : {
       "comment" : "Menu item to reset the Quick Look window size",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina dimensioni finestra"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38,6 +50,12 @@
     "Takes effect after relaunching Quick Look" : {
       "comment" : "Subtitle explaining when the Quick Look window size reset takes effect",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha effetto dopo il riavvio di Visualizzazione rapida"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",

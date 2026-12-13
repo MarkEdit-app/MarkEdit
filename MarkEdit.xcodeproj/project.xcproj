@@ -8,6 +8,7 @@
     "development": "en",
     "supported": [
       "Base",
+      "it",
       "zh-Hans",
       "zh-Hant",
     ],

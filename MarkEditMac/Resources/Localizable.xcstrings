@@ -4,6 +4,12 @@
     "**URL:** %@" : {
       "comment" : "Extension URL line (format) in the install confirmation",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**URL:** %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -27,6 +33,12 @@
             "value" : "%1$d of %2$d"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$d di %2$d"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44,6 +56,12 @@
     "↑  %@ is ready" : {
       "comment" : "Menu title format for a downloaded update waiting to be installed",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑  %@ è pronto"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -61,6 +79,12 @@
     "↑  Update to %@" : {
       "comment" : "Menu title format for a new version available",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑  Aggiorna a %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -78,6 +102,12 @@
     "⌘-click to follow" : {
       "comment" : "Tooltip for links",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘-clic per aprire"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -95,6 +125,12 @@
     "⌘-click to toggle todo" : {
       "comment" : "Tooltip for tasks",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘-clic per attivare/disattivare"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -112,6 +148,12 @@
     "⚠️ This source is not reviewed by MarkEdit. Only continue if you trust it." : {
       "comment" : "Caution shown before installing an extension from a raw URL",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⚠️ Questa fonte non è verificata da MarkEdit. Continua solo se ti fidi."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -129,6 +171,12 @@
     "1 tab" : {
       "comment" : "Use 1 tab as the indent unit",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 tabulazione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -146,6 +194,12 @@
     "2 spaces" : {
       "comment" : "Use 2 spaces as the indent unit",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 spazi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -163,6 +217,12 @@
     "2 tabs" : {
       "comment" : "Use 2 tabs as the indent unit",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 tabulazioni"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -180,6 +240,12 @@
     "4 spaces" : {
       "comment" : "Use 4 spaces as the indent unit",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4 spazi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -197,6 +263,12 @@
     "Actions" : {
       "comment" : "Toolbar menu of extension manager actions",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azioni"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -214,6 +286,12 @@
     "Active line indicator" : {
       "comment" : "Option to show active line indicator",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicatore riga attiva"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -231,6 +309,12 @@
     "Add Bookmarks" : {
       "comment" : "Menu and button title to bookmark files and folders",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi segnalibri"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -248,6 +332,12 @@
     "Add the Markdown View Modes extension for mixed, side-by-side, and overlay modes." : {
       "comment" : "Message recommending the preview extension",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi l’estensione Markdown View Modes per le modalità mista, affiancata e sovrapposta."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -265,6 +355,12 @@
     "All" : {
       "comment" : "Button title, perform actions to all items",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutto"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -282,6 +378,12 @@
     "Allow “%@” to Read a Saved Credential?" : {
       "comment" : "Secret access confirmation title, with the extension identity",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consentire a “%@” di leggere una credenziale salvata?"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -299,6 +401,12 @@
     "Allow MarkEdit to access the selected files and folders." : {
       "comment" : "Open panel message explaining bookmark access",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti a MarkEdit di accedere ai file e alle cartelle selezionati."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -316,6 +424,12 @@
     "Allow This Read" : {
       "comment" : "Button to approve one script read from Keychain",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti questa lettura"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -332,6 +446,12 @@
     },
     "Allows the evaluation to return a Promise object. When enabled, the JavaScript must return a value." : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consente alla valutazione di restituire un oggetto Promise. Se abilitato, il codice JavaScript deve restituire un valore."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -349,6 +469,12 @@
     "Always" : {
       "comment" : "Always show invisibles",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sempre"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -366,6 +492,12 @@
     "Appearance:" : {
       "comment" : "Appearance for the app",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspetto:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -383,6 +515,12 @@
     "Argument “%@” not found in event descriptor, the descriptor is likely malformed." : {
       "comment" : "Script error when a command argument is missing due to a corrupted Apple Event",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Argomento “%@” non trovato nel descrittore dell’evento; il descrittore potrebbe essere danneggiato."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -400,6 +538,12 @@
     "Ask Before Updating" : {
       "comment" : "Update behavior: prompt before updating",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi prima di aggiornare"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -417,6 +561,12 @@
     "Assistant" : {
       "comment" : "Window title for assistant settings",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistente"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -434,6 +584,12 @@
     "Autocomplete:" : {
       "comment" : "Label for autocomplete options",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completamento automatico:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -451,6 +607,12 @@
     "Automatic" : {
       "comment" : "Automatic window tabbing mode",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatico"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -468,6 +630,12 @@
     "Bold" : {
       "comment" : "Toolbar item to toggle bold",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grassetto"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -485,6 +653,12 @@
     "bookmarked files" : {
       "comment" : "Search target in the Quick Search placeholder",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "file nei segnalibri"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -502,6 +676,12 @@
     "Bookmarks" : {
       "comment" : "Quick Search filter for granted files and folders",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnalibri"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -518,6 +698,12 @@
     },
     "Call Async JavaScript" : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esegui JavaScript asincrono"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -535,6 +721,12 @@
     "Cancel" : {
       "comment" : "Button title, cancel an action",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -558,6 +750,12 @@
             "value" : "Cannot export files with extension \"%1$@\", supported extensions: %2$@."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile esportare file con estensione “%1$@”, estensioni supportate: %2$@."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -575,6 +773,12 @@
     "Case Sensitive" : {
       "comment" : "Toggle case sensitive search",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distingui maiuscole/minuscole"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -592,6 +796,12 @@
     "Categories" : {
       "comment" : "Sidebar heading for extension browse groups",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categorie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -609,6 +819,12 @@
     "Characters" : {
       "comment" : "Statistics label: count characters",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caratteri"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -626,6 +842,12 @@
     "Check Version History" : {
       "comment" : "Title for the \"Check Version History\" button",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla cronologia versioni"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -643,6 +865,12 @@
     "Classic Mac OS (CR)" : {
       "comment" : "Line endings used on Classic Mac OS",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classic Mac OS (CR)"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -660,6 +888,12 @@
     "Clear Recents" : {
       "comment" : "Menu item: clear recents",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella recenti"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -677,6 +911,12 @@
     "Column" : {
       "comment" : "Column name for table creation",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colonna"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -694,6 +934,12 @@
     "commands" : {
       "comment" : "Search target in the Quick Search placeholder",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "comandi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -711,6 +957,12 @@
     "Comments" : {
       "comment" : "Statistics label: count comments",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commenti"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -728,6 +980,12 @@
     "Compact" : {
       "comment" : "Compact mode for window toolbar",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compatta"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -745,6 +1003,12 @@
     "Completion:" : {
       "comment" : "Label for word completion options",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completamento:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -761,6 +1025,12 @@
     },
     "Content" : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenuto"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -778,6 +1048,12 @@
     "Contents" : {
       "comment" : "Quick Search filter for active-document text",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenuti"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -795,6 +1071,12 @@
     "Control Character" : {
       "comment" : "Phrase used in CodeMirror to indicate control character",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carattere di controllo"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -812,6 +1094,12 @@
     "Copy Install Link" : {
       "comment" : "Menu item to copy an extension's MarkEdit install deep link",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia link di installazione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -829,6 +1117,12 @@
     "Copy Pandoc Command" : {
       "comment" : "Toolbar item to copy pandoc command",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia comando Pandoc"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -846,6 +1140,12 @@
     "Copy Registry Link" : {
       "comment" : "Menu item to copy an extension's public registry page link",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia link del registro"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -863,6 +1163,12 @@
     "Couldn’t find a command to handle incoming Apple Event." : {
       "comment" : "Script error when MarkEdit has no command to handle the incoming Apple Event",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile trovare un comando per gestire l’Apple Event ricevuto."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -880,6 +1186,12 @@
     "Couldn’t find the extension “%@” in the registry." : {
       "comment" : "Error when a deep-link id does not resolve in the registry",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile trovare l’estensione “%@” nel registro."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -897,6 +1209,12 @@
     "Couldn’t reach the extension registry." : {
       "comment" : "Error shown when the registry can't be loaded",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere il registro delle estensioni."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -913,6 +1231,12 @@
     },
     "Create New Document" : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea nuovo documento"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -929,6 +1253,12 @@
     },
     "Creates a new document, with optional parameters to set the file name and the initial content." : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea un nuovo documento, con parametri opzionali per impostare il nome del file e il contenuto iniziale."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -946,6 +1276,12 @@
     "Credential: %@\nRequested by: %@\n\nThe extension may retain and reuse the credential after this read." : {
       "comment" : "Secret access confirmation message, with the secret key followed by the requesting script's breadcrumb path",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credenziale: %@\nRichiesta da: %@\n\nL’estensione potrebbe conservare e riutilizzare la credenziale dopo questa lettura."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -963,6 +1299,12 @@
     "Current Document" : {
       "comment" : "Quick Search filter section for the active document",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documento corrente"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -980,6 +1322,12 @@
     "Dark" : {
       "comment" : "Always use dark mode for the app",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scuro"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -997,6 +1345,12 @@
     "Dark Theme:" : {
       "comment" : "Dark theme for the editor",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema scuro:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1014,6 +1368,12 @@
     "Dark Themes" : {
       "comment" : "Dark theme section title",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temi scuri"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1031,6 +1391,12 @@
     "Default Line Endings:" : {
       "comment" : "Line endings for creating new files",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fine riga predefinito:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1048,6 +1414,12 @@
     "Default Text Encoding:" : {
       "comment" : "Text encoding for opening and saving files",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codifica testo predefinita:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1065,6 +1437,12 @@
     "Delete" : {
       "comment" : "Button title, confirm the deletion",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1082,6 +1460,12 @@
     "Diacritic Insensitive" : {
       "comment" : "Toggle diacritic insensitive search",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignora segni diacritici"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1099,6 +1483,12 @@
     "Diff Chars" : {
       "comment" : "Diff by characters",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Differenze per caratteri"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1116,6 +1506,12 @@
     "Diff Lines" : {
       "comment" : "Diff by lines",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Differenze per righe"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1133,6 +1529,12 @@
     "Diff Words" : {
       "comment" : "Diff by words",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Differenze per parole"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1150,6 +1552,12 @@
     "Dim inactive lines" : {
       "comment" : "Explanation for focus mode",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attenua righe inattive"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1167,6 +1575,12 @@
     "Disable Update Checks" : {
       "comment" : "Title for the \"Disable Update Checks\" button",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disabilita controllo aggiornamenti"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1184,6 +1598,12 @@
     "Disallowed" : {
       "comment" : "Disallowed window tabbing mode",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disabilitato"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1201,6 +1621,12 @@
     "Discover" : {
       "comment" : "Extension manager mode: browse the registry",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopri"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1218,6 +1644,12 @@
     "Display & Preview" : {
       "comment" : "Extension group for display and preview",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visualizzazione e anteprima"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1235,6 +1667,12 @@
     "Document" : {
       "comment" : "Statistics mode: full document",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documento"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1252,6 +1690,12 @@
     "Don’t Allow Read" : {
       "comment" : "Button to deny a script read from Keychain",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non consentire lettura"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1269,6 +1713,12 @@
     "Done" : {
       "comment" : "Button title, confirm an action",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fine"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1286,6 +1736,12 @@
     "Downloading%@" : {
       "comment" : "Menu title format for the update download, the placeholder is an animated ellipsis",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download in corso%@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1303,6 +1759,12 @@
     "Edit Behavior:" : {
       "comment" : "Editor behavior like focus mode and typewriter mode",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comportamento modifica:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1320,6 +1782,12 @@
     "Editing" : {
       "comment" : "Extension group for text editing",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1337,6 +1805,12 @@
     "Editor" : {
       "comment" : "Window title for editor settings",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editor"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1354,6 +1828,12 @@
     "Enable Previews" : {
       "comment" : "Title inviting users to enable previews with an extension",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita anteprime"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1371,6 +1851,12 @@
     "Enabled" : {
       "comment" : "Toggle title for enabling an installed extension",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilitata"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1388,6 +1874,12 @@
     "Enter the line number and hit return" : {
       "comment" : "Help text for goto line window",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci il numero di riga e premi Invio"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1404,6 +1896,12 @@
     },
     "Evaluate JavaScript" : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esegui JavaScript"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1421,6 +1919,12 @@
     "Evaluate JavaScript with ${content}" : {
       "extractionState" : "manual",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esegui JavaScript con ${content}"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1437,6 +1941,12 @@
     },
     "Evaluates JavaScript and gets the result on the active document; throws an error if no editor is opened." : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esegue codice JavaScript sul documento attivo e ne ottiene il risultato; genera un errore se non è aperto alcun editor."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1454,6 +1964,12 @@
     "Export & Publishing" : {
       "comment" : "Extension group for exporting and publishing",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esportazione e pubblicazione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1471,6 +1987,12 @@
     "Extension Error" : {
       "comment" : "Title for a failed extension manager action, including uninstalling",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Errore estensione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1488,6 +2010,12 @@
     "Extension Installed" : {
       "comment" : "Title for the extension installed confirmation",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estensione installata"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1505,6 +2033,12 @@
     "Extension Updates Available" : {
       "comment" : "Title for the extension updates prompt",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornamenti estensioni disponibili"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1522,6 +2056,12 @@
     "Extensions" : {
       "comment" : "Title of the extension manager window",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estensioni"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1539,6 +2079,12 @@
     "Extensions Updated" : {
       "comment" : "Title shown after extensions are updated",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estensioni aggiornate"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1556,6 +2102,12 @@
     "Failed to get the update." : {
       "comment" : "Title for failed to get the update",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile ottenere l’aggiornamento."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1573,6 +2125,12 @@
     "Failed to install the extension." : {
       "comment" : "Title for a failed extension installation",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile installare l’estensione."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1590,6 +2148,12 @@
     "Failed to install the update." : {
       "comment" : "Title for failed to install the update",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile installare l’aggiornamento."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1607,6 +2171,12 @@
     "Featured" : {
       "comment" : "Badge shown for featured extensions recommended by MarkEdit",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In evidenza"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1624,6 +2194,12 @@
     "File Extension:" : {
       "comment" : "Label for save panel accessory view (shorter than 'Filename Extension' to avoid save panel layout issues)",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estensione file:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1640,6 +2216,12 @@
     },
     "File Name" : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome file"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1657,6 +2239,12 @@
     "File Size" : {
       "comment" : "Statistics label: count file size",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensione file"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1674,6 +2262,12 @@
     "files, text, and commands" : {
       "comment" : "Search target in the Quick Search placeholder",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "file, testo e comandi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1691,6 +2285,12 @@
     "Filter Results" : {
       "comment" : "Quick Search filter menu accessibility label",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtra risultati"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1708,6 +2308,12 @@
     "Find" : {
       "comment" : "Find mode in search menu",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1725,6 +2331,12 @@
     "Find files faster with Quick Search (⇧⌘O)." : {
       "comment" : "Open panel hint, hidden after the first successful Quick Search action",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova i file più velocemente con Ricerca rapida (⇧⌘O)."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1742,6 +2354,12 @@
     "Find Selection" : {
       "comment" : "Menu item: use selection to find",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca selezione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1759,6 +2377,12 @@
     "Fold Line" : {
       "comment" : "Phrase used in CodeMirror fold a line",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprimi riga"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1776,6 +2400,12 @@
     "Folded Code" : {
       "comment" : "Phrase used in CodeMirror to indicated folded code",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice compresso"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1793,6 +2423,12 @@
     "Folded Lines" : {
       "comment" : "Phrase used in CodeMirror to indicate folded lines",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Righe compresse"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1810,6 +2446,12 @@
     "Font:" : {
       "comment" : "Label for font settings",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Font:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1827,6 +2469,12 @@
     "Format Files:" : {
       "comment" : "Label for file formatting options",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formatta file:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1844,6 +2492,12 @@
     "Format when saving files." : {
       "comment" : "Hint for format files on save",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formatta al salvataggio dei file."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1879,6 +2533,24 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Trovata %lld versione, vuoi eliminarla?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Trovate %lld versioni, vuoi eliminarle?"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -1908,6 +2580,12 @@
     "General" : {
       "comment" : "Window title for general settings",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generali"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1924,6 +2602,12 @@
     },
     "Get File Content" : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni contenuto del file"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1941,6 +2625,12 @@
     "Get Markdown View Modes" : {
       "comment" : "Button to get the preview extension",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni Markdown View Modes"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1958,6 +2648,12 @@
     "Get More Themes…" : {
       "comment" : "Open the theme catalog from the theme picker",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni altri temi…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1974,6 +2670,12 @@
     },
     "Gets file content of the active document; throws an error if no editor is opened." : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottiene il contenuto del documento attivo; genera un errore se non è aperto alcun editor."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1991,6 +2693,12 @@
     "Go to Line" : {
       "comment" : "Placeholder text for goto line window",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai alla riga"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2007,6 +2715,12 @@
     },
     "Granularity" : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Granularità"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2024,6 +2738,12 @@
     "Guessed words" : {
       "comment" : "Option for guessed words suggestion",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parole suggerite"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2041,6 +2761,12 @@
     "Headers" : {
       "comment" : "Toolbar item to toggle heading levels",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intestazioni"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2058,6 +2784,12 @@
     "headings" : {
       "comment" : "Search target in the Quick Search placeholder",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "intestazioni"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2075,6 +2807,12 @@
     "Headings" : {
       "comment" : "Quick Search filter for active-document headings",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intestazioni"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2092,6 +2830,12 @@
     "Help…" : {
       "comment" : "Quick Search filter menu item opening its documentation",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aiuto…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2109,6 +2853,12 @@
     "Hidden" : {
       "comment" : "Hidden mode for window toolbar",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascosta"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2126,6 +2876,12 @@
     "Homepage" : {
       "comment" : "Link to an extension's homepage",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sito web"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2143,6 +2899,12 @@
     "Horizontal Rule" : {
       "comment" : "Toolbar item to insert horizontal rule",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linea orizzontale"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2160,6 +2922,12 @@
     "Indents more" : {
       "comment" : "Press tab key to indent more",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aumenta il rientro"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2176,6 +2944,12 @@
     },
     "Initial Content" : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenuto iniziale"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2193,6 +2967,12 @@
     "Inline Predictions" : {
       "comment" : "Whether to allow inline predictions",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggerimenti in linea"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2210,6 +2990,12 @@
     "Insert Code" : {
       "comment" : "Toolbar item to insert code",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci codice"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2227,6 +3013,12 @@
     "Insert final newline" : {
       "comment" : "Option for inserting newline at end of file",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci nuova riga finale"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2244,6 +3036,12 @@
     "Insert Image" : {
       "comment" : "Toolbar item to insert image",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci immagine"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2261,6 +3059,12 @@
     "Insert Line Break" : {
       "comment" : "Insert a line break into the current editor",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci interruzione di riga"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2278,6 +3082,12 @@
     "Insert Link" : {
       "comment" : "Toolbar item to insert link",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci link"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2295,6 +3105,12 @@
     "Insert Tab" : {
       "comment" : "Insert a tab into the current editor",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci tabulazione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2312,6 +3128,12 @@
     "Inserts 2 spaces" : {
       "comment" : "Press tab key to insert 2 spaces",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisce 2 spazi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2329,6 +3151,12 @@
     "Inserts 4 spaces" : {
       "comment" : "Press tab key to insert 4 spaces",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisce 4 spazi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2346,6 +3174,12 @@
     "Inserts tab character" : {
       "comment" : "Default tab key behavior",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisce carattere di tabulazione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2363,6 +3197,12 @@
     "Install" : {
       "comment" : "Button title to confirm installing an extension",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2380,6 +3220,12 @@
     "Install “%@”?" : {
       "comment" : "Title (format) for the extension install confirmation",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installare “%@”?"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2397,6 +3243,12 @@
     "Install Extension from URL" : {
       "comment" : "Title for the install-from-URL prompt",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa estensione da URL"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2414,6 +3266,12 @@
     "Install from URL…" : {
       "comment" : "Menu item to install an extension from a URL",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa da URL…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2431,6 +3289,12 @@
     "Install on Quit" : {
       "comment" : "Title for declining an immediate restart, the staged update is applied on quit",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa alla chiusura"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2448,6 +3312,12 @@
     "Installed" : {
       "comment" : "Extension manager mode: installed extensions",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installate"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2465,6 +3335,12 @@
     "Italic" : {
       "comment" : "Toolbar item to toggle italic",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corsivo"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2482,6 +3358,12 @@
     "Item" : {
       "comment" : "Item name for table creation",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elemento"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2505,6 +3387,12 @@
             "value" : "JavaScript evaluation failed at line %1$d, column %2$d: %3$@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esecuzione JavaScript non riuscita alla riga %1$d, colonna %2$d: %3$@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2522,6 +3410,12 @@
     "JavaScript evaluation failed for an unknown reason." : {
       "comment" : "Script error when JavaScript evaluation raises an error with no details",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esecuzione JavaScript non riuscita per un motivo sconosciuto."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2539,6 +3433,12 @@
     "Keep caret in the middle" : {
       "comment" : "Explanation for typewriter mode",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni il cursore al centro"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2556,6 +3456,12 @@
     "Later" : {
       "comment" : "Button title to postpone relaunching after installing an extension",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più tardi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2573,6 +3479,12 @@
     "Learn More…" : {
       "comment" : "Button title, open related documentation",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopri di più…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2590,6 +3502,12 @@
     "Light" : {
       "comment" : "Always use light mode for the app",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiaro"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2607,6 +3525,12 @@
     "Light Theme:" : {
       "comment" : "Light theme for the editor",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema chiaro:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2624,6 +3548,12 @@
     "Light Themes" : {
       "comment" : "Light theme section title",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temi chiari"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2641,6 +3571,12 @@
     "Line Height:" : {
       "comment" : "Label for line height option",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altezza riga:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2658,6 +3594,12 @@
     "Line numbers" : {
       "comment" : "Option to show line numbers",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numeri di riga"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2675,6 +3617,12 @@
     "Line Wrapping:" : {
       "comment" : "Label for line wrapping option",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A capo automatico:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2692,6 +3640,12 @@
     "Literal Search" : {
       "comment" : "Toggle literal search",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca letterale"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2709,6 +3663,12 @@
     "Local" : {
       "comment" : "Label for a local extension that isn't tracked by the registry",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locale"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2726,6 +3686,12 @@
     "macOS / Unix (LF)" : {
       "comment" : "Line endings used on macOS and Unix",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS / Unix (LF)"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2743,6 +3709,12 @@
     "MarkEdit (Safe Mode)" : {
       "comment" : "App menu title when running without customizations",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MarkEdit (Modalità sicura)"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2760,6 +3732,12 @@
     "MarkEdit %@ is available!" : {
       "comment" : "Title for new version available",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MarkEdit %@ è disponibile!"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2777,6 +3755,12 @@
     "MarkEdit %@ is currently the latest version." : {
       "comment" : "Message for the up-to-date info",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MarkEdit %@ è attualmente la versione più recente."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2794,6 +3778,12 @@
     "MarkEdit %@ is ready to install!" : {
       "comment" : "Title for a downloaded update waiting to be installed",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MarkEdit %@ è pronto per l’installazione!"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2811,6 +3801,12 @@
     "Menu Actions" : {
       "comment" : "Quick Search filter for menu actions",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azioni menu"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2827,6 +3823,12 @@
     },
     "Missing active document to proceed." : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun documento attivo per procedere."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2844,6 +3846,12 @@
     "Navigation" : {
       "comment" : "Extension group for navigation",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigazione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2861,6 +3869,12 @@
     "Never" : {
       "comment" : "Never show invisibles",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mai"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2878,6 +3892,12 @@
     "Never Check" : {
       "comment" : "Update behavior: never reach the registry in the background",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non controllare mai"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2895,6 +3915,12 @@
     "New Document" : {
       "comment" : "Menu item: create a new document",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuovo documento"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2911,6 +3937,12 @@
     },
     "New Document named ${fileName} with ${initialContent}" : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuovo documento chiamato ${fileName} con ${initialContent}"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2928,6 +3960,12 @@
     "New Filename Extension:" : {
       "comment" : "Filename extension for new files",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estensione nuovi file:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2945,6 +3983,12 @@
     "New Window Behavior:" : {
       "comment" : "Behavior when creating new windows",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comportamento nuova finestra:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2962,6 +4006,12 @@
     "Next" : {
       "comment" : "Button title, move to the next item",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Successivo"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2979,6 +4029,12 @@
     "No editor for document “%@” found." : {
       "comment" : "Script error when MarkEdit cannot find the editor view to run document commands in",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun editor trovato per il documento “%@”."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2996,6 +4052,12 @@
     "No extensions found." : {
       "comment" : "Empty state for a catalog or search result list",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna estensione trovata."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3013,6 +4075,12 @@
     "No extensions installed." : {
       "comment" : "Empty state for installed extensions",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna estensione installata."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3030,6 +4098,12 @@
     "No recent releases." : {
       "comment" : "Empty Discover list when there have been no recent registry releases",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun rilascio recente."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3047,6 +4121,12 @@
     "No updates available." : {
       "comment" : "Empty state when the installed list is filtered to updates only",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun aggiornamento disponibile."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3064,6 +4144,12 @@
     "No versions match the specified condition." : {
       "comment" : "Alert title for no versions found",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna versione corrisponde alla condizione specificata."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3081,6 +4167,12 @@
     "Normal" : {
       "comment" : "Normal line spacing\nNormal mode for window toolbar",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normale"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3098,6 +4190,12 @@
     "Not Now" : {
       "comment" : "Title for the \"Not Now\" button",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ora"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3115,6 +4213,12 @@
     "Official" : {
       "comment" : "Badge shown for extensions authored by the MarkEdit-app organization",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ufficiale"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3132,6 +4236,12 @@
     "Official Website" : {
       "comment" : "Menu item to open the extensions official website",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sito web ufficiale"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3149,6 +4259,12 @@
     "Open Document" : {
       "comment" : "Menu item: open an existing document",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri documento"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3166,6 +4282,12 @@
     "Open Font Panel…" : {
       "comment" : "Menu item for selecting custom fonts",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri pannello Font…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3183,6 +4305,12 @@
     "Open Scripts Folder" : {
       "comment" : "Menu item to reveal the extensions scripts folder",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri cartella script"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3203,6 +4331,12 @@
     "Paragraphs" : {
       "comment" : "Statistics label: count paragraphs",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paragrafi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3220,6 +4354,12 @@
     "Please check your network connection or get the latest release from the version history." : {
       "comment" : "Message for failed to get the update",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla la connessione di rete o scarica l’ultima versione dalla cronologia versioni."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3237,6 +4377,12 @@
     "Please try again later or get the latest release from the version history." : {
       "comment" : "Message for failed to install the update",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprova più tardi o scarica l’ultima versione dalla cronologia versioni."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3254,6 +4400,12 @@
     "Prefer Indent Using:" : {
       "comment" : "Label for indent unit settings",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rientro preferito:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3271,6 +4423,12 @@
     "Preferred" : {
       "comment" : "Preferred window tabbing mode",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferito"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3288,6 +4446,12 @@
     "Press ⌥ ⎋ to show the panel." : {
       "comment" : "Hint for using word completion",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premi ⌥ ⎋ per mostrare il pannello."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3305,6 +4469,12 @@
     "Preview" : {
       "comment" : "Button title for code preview",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3322,6 +4492,12 @@
     "Previous" : {
       "comment" : "Button title, move to the previous item",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Precedente"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3339,6 +4515,12 @@
     "Quick Search" : {
       "comment" : "Quick Search option in new window settings",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca rapida"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3356,6 +4538,12 @@
     "Quick Search for %@" : {
       "comment" : "Quick Search placeholder, with a localized search target",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca rapida in %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3373,6 +4561,12 @@
     "Quit always keeps windows" : {
       "comment" : "Whether to keep windows when quit the app",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni sempre le finestre alla chiusura"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3390,6 +4584,12 @@
     "Quote" : {
       "comment" : "Toolbar item to toggle blockquote",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Citazione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3407,6 +4607,12 @@
     "Read Time" : {
       "comment" : "Statistics label: count read time",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo di lettura"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3424,6 +4630,12 @@
     "recent files" : {
       "comment" : "Search target in the Quick Search placeholder",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "file recenti"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3441,6 +4653,12 @@
     "Recent Searches" : {
       "comment" : "Menu item: recent searches",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerche recenti"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3458,6 +4676,12 @@
     "Recents" : {
       "comment" : "Quick Search filter for recent documents",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recenti"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3475,6 +4699,12 @@
     "Reduce Transparency:" : {
       "comment" : "Label for the option to reduce window transparency",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riduci trasparenza:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3492,6 +4722,12 @@
     "Refresh" : {
       "comment" : "Menu item to refetch the extension registry",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3509,6 +4745,12 @@
     "Refreshing…" : {
       "comment" : "State shown while the extension list is being refreshed",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornamento…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3526,6 +4768,12 @@
     "Regular Expression" : {
       "comment" : "Toggle regular expression for search",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espressione regolare"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3543,6 +4791,12 @@
     "Relaunch" : {
       "comment" : "Button title to relaunch the app after installing an extension",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riavvia"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3560,6 +4814,12 @@
     "Relaunch MarkEdit to start using “%@”." : {
       "comment" : "Message (format) shown after an extension is installed",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riavvia MarkEdit per iniziare a usare “%@”."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3577,6 +4837,12 @@
     "Relaunch MarkEdit to use the updated extensions." : {
       "comment" : "Message shown after extensions are updated",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riavvia MarkEdit per usare le estensioni aggiornate."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3594,6 +4860,12 @@
     "Relaunch to apply your changes." : {
       "comment" : "Notice shown when extension changes need a relaunch",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riavvia per applicare le modifiche."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3611,6 +4883,12 @@
     "Relaxed" : {
       "comment" : "Relaxed line spacing",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ampia"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3628,6 +4906,12 @@
     "Remind Me Later" : {
       "comment" : "Title for the \"Remind Me Later\" button",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricordamelo più tardi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3645,6 +4929,12 @@
     "Remove the toolbar blur" : {
       "comment" : "Explanation for the option to reduce window transparency",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi la sfocatura della barra strumenti"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3662,6 +4952,12 @@
     "Render Invisibles:" : {
       "comment" : "Label for invisibles behavior setting",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra caratteri invisibili:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3679,6 +4975,12 @@
     "Replace" : {
       "comment" : "Replace mode in search menu",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sostituisci"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3696,6 +4998,12 @@
     "Replace All" : {
       "comment" : "Replace all occurrences",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sostituisci tutto"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3713,6 +5021,12 @@
     "Replace All in Selection" : {
       "comment" : "Replace all occurrences in selection",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sostituisci tutto nella selezione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3730,6 +5044,12 @@
     "Restart Now" : {
       "comment" : "Title for the \"Restart Now\" button",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riavvia ora"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3747,6 +5067,12 @@
     "Retry" : {
       "comment" : "Button to retry reaching the extension registry",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprova"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3764,6 +5090,12 @@
     "Reveal" : {
       "comment" : "Button title to reveal an installed extension file in Finder",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3781,6 +5113,12 @@
     "Reveal in Finder" : {
       "comment" : "Menu item to reveal a bookmarked file or folder",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra nel Finder"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3798,6 +5136,12 @@
     "Revert to This Version" : {
       "comment" : "Title for button to select a file version",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina questa versione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3815,6 +5159,12 @@
     "Revoke All" : {
       "comment" : "Menu item to remove all bookmarks and release their access",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoca tutti"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3832,6 +5182,12 @@
     "Revoke Bookmark" : {
       "comment" : "Menu item to remove a bookmark and release its access",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoca segnalibro"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3848,6 +5204,12 @@
     },
     "Save Changes" : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva modifiche"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3865,6 +5227,12 @@
     "Search Actions" : {
       "comment" : "Search actions, like select all, select all in selection",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azioni di ricerca"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3882,6 +5250,12 @@
     "Search files, the current document, and menu actions" : {
       "comment" : "Accessibility help for Quick Search",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca file, il documento corrente e azioni dei menu"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3899,6 +5273,12 @@
     "Select All" : {
       "comment" : "Select all occurrences",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleziona tutto"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3916,6 +5296,12 @@
     "Select All in Selection" : {
       "comment" : "Select all occurrences in selection",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleziona tutto nella selezione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3933,6 +5319,12 @@
     "Select All Occurrences" : {
       "comment" : "Menu item: select all occurrences",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleziona tutte le occorrenze"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3950,6 +5342,12 @@
     "Select…" : {
       "comment" : "Menu label for selecting fonts",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleziona…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3967,6 +5365,12 @@
     "Selected" : {
       "comment" : "General title that indicates something is selected",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selezionato"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3984,6 +5388,12 @@
     "Selection" : {
       "comment" : "Show invisibles for selected ranges\nStatistics mode: selection",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selezione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4001,6 +5411,12 @@
     "Selection status" : {
       "comment" : "Option to show selection status",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stato selezione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4018,6 +5434,12 @@
     "Sentences" : {
       "comment" : "Statistics label: count sentences",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frasi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4035,6 +5457,12 @@
     "Settings…" : {
       "comment" : "Button to open Editor settings from an installed CSS theme",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4052,6 +5480,12 @@
     "Share this document" : {
       "comment" : "Toolbar item to share the document",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividi questo documento"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4069,6 +5503,12 @@
     "Show Available Updates" : {
       "comment" : "Update behavior: only surface updates in the Extensions window",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra aggiornamenti disponibili"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4086,6 +5526,12 @@
     "Show Hidden Files" : {
       "comment" : "Label for save panel accessory view",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra file nascosti"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4103,6 +5549,12 @@
     "Show:" : {
       "comment" : "Label for display options",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4120,6 +5572,12 @@
     "Skip This Version" : {
       "comment" : "Title for the \"Skip This Version\" button",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salta questa versione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4137,6 +5595,12 @@
     "Standard words" : {
       "comment" : "Option for standard words suggestion",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parole standard"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4154,6 +5618,12 @@
     "Statistics" : {
       "comment" : "Toolbar item to show statistics",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistiche"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4171,6 +5641,12 @@
     "Strikethrough" : {
       "comment" : "Toolbar item to toggle strikethrough",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barrato"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4188,6 +5664,12 @@
     "Submit an Extension…" : {
       "comment" : "Menu item to open the extension contributing guide",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia un’estensione…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4205,6 +5687,12 @@
     "Suggest while typing" : {
       "comment" : "Whether to suggest while typing",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggerisci durante la digitazione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4222,6 +5710,12 @@
     "System" : {
       "comment" : "Follow the system appearance",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistema"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4239,6 +5733,12 @@
     "System Default" : {
       "comment" : "System default font name",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predefinito di sistema"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4256,6 +5756,12 @@
     "System Mono" : {
       "comment" : "System mono font name",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistema monospazio"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4273,6 +5779,12 @@
     "System Rounded" : {
       "comment" : "System rounded font name",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistema arrotondato"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4290,6 +5802,12 @@
     "System Serif" : {
       "comment" : "System serif font name",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistema con grazie"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4307,6 +5825,12 @@
     "Tab Key:" : {
       "comment" : "Label for tab key behavior settings",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasto Tab:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4324,6 +5848,12 @@
     "Tabbing Mode:" : {
       "comment" : "Label for window tabbing mode settings",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modalità pannelli:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4341,6 +5871,12 @@
     "Table" : {
       "comment" : "Toolbar item to insert table",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabella"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4358,6 +5894,12 @@
     "Table of Contents" : {
       "comment" : "Toolbar item to show table of contents",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indice"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4375,6 +5917,12 @@
     "text" : {
       "comment" : "Search target in the Quick Search placeholder",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "testo"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4392,6 +5940,12 @@
     "Text Encoding:" : {
       "comment" : "Label for save panel accessory view",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codifica testo:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4409,6 +5963,12 @@
     "Text Format" : {
       "comment" : "Toolbar item to use text format menu",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato testo"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4426,6 +5986,12 @@
     "The extension couldn’t be downloaded or verified." : {
       "comment" : "Message for a failed extension installation",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile scaricare o verificare l’estensione."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4443,6 +6009,12 @@
     "The extension files or configuration couldn’t be saved." : {
       "comment" : "Error when saving an extension or its configuration fails",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile salvare i file o la configurazione dell’estensione."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4460,6 +6032,12 @@
     "The update will be applied the next time MarkEdit launches." : {
       "comment" : "Message for a downloaded update waiting to be installed",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’aggiornamento verrà applicato al prossimo avvio di MarkEdit."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4477,6 +6055,12 @@
     "Themes" : {
       "comment" : "Theme section of the extension manager",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4494,6 +6078,12 @@
     "This action cannot be undone." : {
       "comment" : "Alert message for cannot undo",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa azione non può essere annullata."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4511,6 +6101,12 @@
     "This extension requires MarkEdit %@ or later." : {
       "comment" : "Error (format) when an extension needs a newer app version",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa estensione richiede MarkEdit %@ o successivo."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4528,6 +6124,12 @@
     "This release requires macOS %@ or later and cannot be installed without upgrading your operating system." : {
       "comment" : "Message for minimum required OS version",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo rilascio richiede macOS %@ o successivo e non può essere installato senza aggiornare il sistema operativo."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4545,6 +6147,12 @@
     "This removes the installed file." : {
       "comment" : "Message shown when confirming an extension uninstall",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo rimuove il file installato."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4562,6 +6170,12 @@
     "Tight" : {
       "comment" : "Tight line spacing",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stretta"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4579,6 +6193,12 @@
     "title" : {
       "comment" : "Default title used for link insertion",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "titolo"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4596,6 +6216,12 @@
     "Toggle List" : {
       "comment" : "Toolbar item to toggle bullet list",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva/disattiva elenco"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4613,6 +6239,12 @@
     "Toolbar Mode:" : {
       "comment" : "Label for window toolbar mode",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modalità barra strumenti:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4630,6 +6262,12 @@
     "Trailing" : {
       "comment" : "Show trailing invisibles",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finali"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4647,6 +6285,12 @@
     "Trim trailing whitespace" : {
       "comment" : "Option for trimming trailing whitespaces",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi spazi finali"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4664,6 +6308,12 @@
     "Turn off to keep the extension installed but inactive" : {
       "comment" : "Tooltip explaining the enable switch",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattiva per mantenere l’estensione installata ma inattiva"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4681,6 +6331,12 @@
     "Unavailable Bookmark %d" : {
       "comment" : "Title for an unresolvable bookmark, numbered by its position",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnalibro non disponibile %d"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4698,6 +6354,12 @@
     "Unfold" : {
       "comment" : "Phrase used in CodeMirror to unfold a piece of text",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espandi"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4715,6 +6377,12 @@
     "Unfold Line" : {
       "comment" : "Phrase used in CodeMirror to unfold a line",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espandi riga"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4732,6 +6400,12 @@
     "Unfolded Lines" : {
       "comment" : "Phrase used in CodeMirror to indicate unfolded lines",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Righe espanse"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4749,6 +6423,12 @@
     "Uninstall" : {
       "comment" : "Button title to uninstall an extension",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disinstalla"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4766,6 +6446,12 @@
     "Uninstall “%@”?" : {
       "comment" : "Title (format) to confirm uninstalling an extension",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disinstallare “%@”?"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4783,6 +6469,12 @@
     "Update" : {
       "comment" : "Button title to install extension updates",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4800,6 +6492,12 @@
     "Update All" : {
       "comment" : "Menu item to update all extensions with available updates",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna tutto"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4817,6 +6515,12 @@
     "Update Automatically" : {
       "comment" : "Update behavior: update automatically",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna automaticamente"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4834,6 +6538,12 @@
     "Update Behavior" : {
       "comment" : "Submenu title for how the app handles extension updates, from never checking to fully automatic",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comportamento aggiornamenti"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4850,6 +6560,12 @@
     },
     "Update File Content" : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna contenuto del file"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4867,6 +6583,12 @@
     "Update file with ${content}" : {
       "extractionState" : "manual",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna file con ${content}"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4884,6 +6606,12 @@
     "Update Now" : {
       "comment" : "Title for the \"Update Now\" button",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna ora"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4901,6 +6629,12 @@
     "Update to %@" : {
       "comment" : "Button title (format) to update an extension to a version",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna a %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4918,6 +6652,12 @@
     "Updates" : {
       "comment" : "Extension manager mode: installed extensions filtered to those with available updates",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornamenti"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4934,6 +6674,12 @@
     },
     "Updates file content of the active document; throws an error if no editor is opened." : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna il contenuto del documento attivo; genera un errore se non è aperto alcun editor."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4951,6 +6697,12 @@
     "Updating…" : {
       "comment" : "State shown while extensions are being updated",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornamento…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4968,6 +6720,12 @@
     "Utilities" : {
       "comment" : "Extension group for other tools",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilità"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4985,6 +6743,12 @@
     "View Release Details…" : {
       "comment" : "Menu title that brings up the update dialog, where the release notes and actions live",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visualizza dettagli rilascio…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5002,6 +6766,12 @@
     "View Release Page" : {
       "comment" : "Button in the release notes popover to open the release page\nTitle for the \"View Release Page\" button",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visualizza pagina rilascio"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5019,6 +6789,12 @@
     "What’s New" : {
       "comment" : "Button revealing an extension's latest release notes in a popover",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novità"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5036,6 +6812,12 @@
     "What’s new in %@" : {
       "comment" : "Title for the release notes of an installed or staged update",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novità in %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5052,6 +6834,12 @@
     },
     "Whole Document" : {
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intero documento"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5069,6 +6857,12 @@
     "Whole Word" : {
       "comment" : "Toggle whole word search",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parola intera"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5086,6 +6880,12 @@
     "Window" : {
       "comment" : "Window title for window settings",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finestra"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5103,6 +6903,12 @@
     "Window Restoration:" : {
       "comment" : "Label for window restoration options",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristino finestre:"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5120,6 +6926,12 @@
     "Windows (CRLF)" : {
       "comment" : "Line endings used on Windows",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows (CRLF)"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5137,6 +6949,12 @@
     "Words" : {
       "comment" : "Statistics label: count words",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parole"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5154,6 +6972,12 @@
     "Words in document" : {
       "comment" : "Option for words in documents suggestion",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parole nel documento"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5171,6 +6995,12 @@
     "Wrap lines to editor width" : {
       "comment" : "Explanation for line wrapping option",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adatta le righe alla larghezza dell’editor"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5188,6 +7018,12 @@
     "Writing & Review" : {
       "comment" : "Extension group for writing and reviewing",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrittura e revisione"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5211,6 +7047,12 @@
             "value" : "Wrong file extension for type \"%1$@\", use \".%2$@\" instead."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estensione file errata per il tipo “%1$@”, usa invece “.%2$@”."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5228,6 +7070,12 @@
     "You’re up-to-date!" : {
       "comment" : "Title for the up-to-date info",
       "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È già aggiornato!"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",

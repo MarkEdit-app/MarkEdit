@@ -12,6 +12,14 @@
             ]
           }
         },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Crea nuovo documento in ${applicationName}"
+            ]
+          }
+        },
         "zh-Hans" : {
           "stringSet" : {
             "state" : "translated",
@@ -38,6 +46,14 @@
             "state" : "new",
             "values" : [
               "Evaluate JavaScript in ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Esegui JavaScript in ${applicationName}"
             ]
           }
         },
@@ -70,6 +86,14 @@
             ]
           }
         },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ottieni contenuto del file in ${applicationName}"
+            ]
+          }
+        },
         "zh-Hans" : {
           "stringSet" : {
             "state" : "translated",
@@ -96,6 +120,14 @@
             "state" : "new",
             "values" : [
               "Update File Content in ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Aggiorna contenuto del file in ${applicationName}"
             ]
           }
         },
