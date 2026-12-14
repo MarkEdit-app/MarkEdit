@@ -17,6 +17,7 @@ import { getLineBreak, normalizeLineBreaks } from './modules/lineEndings';
 import { removeFrontMatter } from './modules/frontMatter';
 import { selectedMainText, scrollIntoView, caretScrollDefaults } from './modules/selection';
 import { selectedLineColumn } from './modules/selection/selectedLineColumn';
+import { findScrollAnchor } from './modules/selection/scrollAnchor';
 import { markContentClean } from './modules/history';
 import { updateTextChecker } from './modules/textChecker';
 
@@ -60,18 +61,20 @@ export async function resetEditor(
   selectionRange?: { anchor: number; head: number },
   documentChanged: boolean = true,
 ): Promise<boolean> {
-  // Preserve scroll position for same-document resets without an explicit range
+  // Preserve surviving visible text,
+  // falling back to offsets when no unique anchor exists.
   const previousOffset = (() => {
     if (documentChanged || selectionRange !== undefined) {
       return undefined;
     }
 
-    const scrollDOM = tryGetEditor()?.scrollDOM;
-    if (scrollDOM === undefined) {
+    const editor = tryGetEditor();
+    if (editor === null) {
       return undefined;
     }
 
-    return { top: scrollDOM.scrollTop, left: scrollDOM.scrollLeft };
+    const { scrollTop: top, scrollLeft: left } = editor.scrollDOM;
+    return { top, left, anchor: findScrollAnchor(editor, initialContent) };
   })();
 
   // Preserve selection for same-document resets without an explicit range
@@ -83,9 +86,12 @@ export async function resetEditor(
   const initialDoc = normalizeLineBreaks(initialContent, lineBreak);
   const initialSelection = normalizeSelection(initialDoc.length, selectionRange);
   const selectionRestored = selectionRange !== undefined && (selectionRange.anchor !== 0 || selectionRange.head !== 0);
-  const initialScroll = (selectionRestored && previousOffset === undefined)
-    ? EditorView.scrollIntoView(initialSelection.head, caretScrollDefaults)
-    : undefined;
+  const anchor = previousOffset?.anchor;
+  const initialScroll = anchor !== undefined
+    ? EditorView.scrollIntoView(anchor.pos, { y: 'start', yMargin: anchor.offset })
+    : (selectionRestored && previousOffset === undefined)
+      ? EditorView.scrollIntoView(initialSelection.head, caretScrollDefaults)
+      : undefined;
 
   // Honest flag, set before the view so extensions don't need an extra reconfigure pass
   editingState.hasSelection = !initialSelection.empty;
@@ -136,10 +142,7 @@ export async function resetEditor(
   observeContentHeightChanges(scrollDOM);
   fixWebKitWheelIssues(scrollDOM);
 
-  if (previousOffset !== undefined) {
-    // Apply after the next frame so the viewport has been measured
-    requestAnimationFrame(() => scrollDOM.scrollTo(previousOffset));
-  } else if (!selectionRestored) {
+  if (previousOffset === undefined && !selectionRestored) {
     // Makes sure the content doesn't have unwanted inset
     scrollIntoView(0, window.config.typewriterMode ? 'center' : undefined);
     // scrollIntoView doesn't work when the app is idle
@@ -170,9 +173,37 @@ export async function resetEditor(
   // Reconfigure, window.config might have changed
   setUp(window.config, loadTheme(window.config.theme).colors);
 
-  // Reapply the caret margin because styling can change the initial scroll geometry
+  // Reapply the scroll target because styling can change the initial geometry
   if (initialScroll !== undefined) {
     editor.dispatch({ effects: initialScroll });
+  }
+
+  if (previousOffset !== undefined) {
+    const scrollState = editor.state;
+    const restoreScroll = () => {
+      if (tryGetEditor() !== editor || editor.state.doc !== scrollState.doc
+        || !editor.state.selection.eq(scrollState.selection, true)) {
+        return;
+      }
+
+      const coords = anchor === undefined ? null : editor.coordsAtPos(anchor.pos);
+      const top = coords === null || anchor === undefined
+        ? previousOffset.top
+        : scrollDOM.scrollTop + (coords.top - scrollDOM.getBoundingClientRect().top) / editor.scaleY - anchor.offset;
+      scrollDOM.scrollTo({ top, left: previousOffset.left });
+    };
+
+    // Make the restored position available to another reload before the next frame
+    restoreScroll();
+    if (anchor === undefined) {
+      // Anchors are already measured; only raw offsets need a post-layout retry
+      const { scrollTop, scrollLeft } = scrollDOM;
+      requestAnimationFrame(() => {
+        if (scrollDOM.scrollTop === scrollTop && scrollDOM.scrollLeft === scrollLeft) {
+          restoreScroll();
+        }
+      });
+    }
   }
 
   applyReducedMotion(isMotionReduced());

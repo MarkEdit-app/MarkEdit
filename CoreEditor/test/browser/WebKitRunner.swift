@@ -49,6 +49,16 @@ MainActor.assumeIsolated {
   app.setActivationPolicy(.prohibited)
 
   let runner = BrowserTestRunner()
+  let window = NSWindow(
+    contentRect: runner.view.frame,
+    styleMask: [.titled],
+    backing: .buffered,
+    defer: false
+  )
+
+  window.title = "MarkEdit Browser Tests"
+  window.contentView = runner.view
+  window.orderFront(nil)
   runner.view.load(URLRequest(url: url))
 
   DispatchQueue.main.asyncAfter(deadline: .now() + 45) {
@@ -56,7 +66,7 @@ MainActor.assumeIsolated {
     exit(1)
   }
 
-  withExtendedLifetime(runner) {
+  withExtendedLifetime((runner, window)) {
     app.run()
   }
 }
