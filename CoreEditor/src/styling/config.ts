@@ -10,7 +10,6 @@ import { lineIndicatorLayer } from './nodes/line';
 import { selectedLinesDecoration } from './nodes/selection';
 import { calculateFontSize } from './nodes/heading';
 import { shadowableTextColor, updateStyleSheet } from './helper';
-import { isMouseDown } from '../modules/events';
 import { tryGetEditor, afterDomUpdate, isMotionReduced } from '../common/utils';
 
 /**
@@ -263,20 +262,25 @@ function enableGutterHoverEffects() {
 
   if (storage.mouseEnterHandler !== undefined) {
     gutterDOM.removeEventListener('mouseenter', storage.mouseEnterHandler);
+    gutterDOM.removeEventListener('mousemove', storage.mouseEnterHandler);
   }
 
   // Instead of using the :hover pseudo class,
   // which is not reliable on WebKit when releasing the mouse outside the window,
-  // we handle hover state manually and expose methods to native.
+  // we handle hover state manually and expose methods to native. Mouse movement
+  // also recovers a missed mouseenter when entering at the window edge.
   storage.mouseLeaveHandler = () => setGutterHovered(false);
-  storage.mouseEnterHandler = () => {
-    if (!isMouseDown()) {
+  storage.mouseEnterHandler = event => {
+    // Use current buttons: mouseup may have happened outside the window
+    if (event.buttons === 0 && !globalState.hasModalSheet && !globalState.gutterHovered) {
       setGutterHovered(true);
     }
   };
 
+  setGutterHovered(false);
   gutterDOM.addEventListener('mouseleave', storage.mouseLeaveHandler);
   gutterDOM.addEventListener('mouseenter', storage.mouseEnterHandler);
+  gutterDOM.addEventListener('mousemove', storage.mouseEnterHandler);
 
   // Apply the current reduced-motion settings so gutter transition styles
   // match the active preference.
@@ -331,7 +335,7 @@ function tryGetGutters() {
 
 const storage: {
   mouseLeaveHandler: (() => void) | undefined;
-  mouseEnterHandler: (() => void) | undefined;
+  mouseEnterHandler: ((event: MouseEvent) => void) | undefined;
 } = {
   mouseLeaveHandler: undefined,
   mouseEnterHandler: undefined,

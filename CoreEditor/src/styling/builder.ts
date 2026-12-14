@@ -76,7 +76,7 @@ const sharedStyles: { [selector: string]: StyleSpec } = {
   //   boxShadow: 'inset 0px 0px 0px 1px #f00',
   // },
   '.cm-activeLineGutter': {
-    backgroundColor: 'var(--markedit-gutter-active-background-color, inherit)',
+    backgroundColor: 'inherit',
   },
   '.cm-snippetFieldPosition': {
     borderLeft: 'none',
@@ -174,6 +174,7 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
     },
     '.cm-lineNumbers > .cm-activeLineGutter': {
       color: `var(--markedit-gutter-active-color, ${text})`,
+      backgroundColor: 'var(--markedit-gutter-active-background-color, inherit)',
     },
     // Handle of code folding
     '.cm-foldGutter.cm-gutterHover, .cm-foldPlaceholder': {
