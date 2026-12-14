@@ -1,11 +1,12 @@
 import { describe, expect, jest, test, beforeEach, afterEach } from '@jest/globals';
 import { EditorSelection } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
+import { BlockType, EditorView } from '@codemirror/view';
 import { Config } from '../src/config';
 import { performTextDrop, resetEditor, restoreFocus } from '../src/core';
 import { editingState } from '../src/common/store';
 import { tryGetEditor } from '../src/common/utils';
 import { caretScrollDefaults } from '../src/modules/selection';
+import { findScrollAnchor } from '../src/modules/selection/scrollAnchor';
 import { undo, redo } from '../src/@vendor/commands/history';
 import { notifyBackgroundColor } from '../src/styling/helper';
 import normalizeSelection from '../src/modules/selection/normalizeSelection';
@@ -326,6 +327,90 @@ describe('resetEditor caret scrolling', () => {
       scrollIntoView.mockRestore();
       scrollTo.mockRestore();
     }
+  });
+});
+
+describe('visible-text scroll anchors', () => {
+  let view: EditorView;
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    view.destroy();
+  });
+
+  function setViewport(lines: string[], firstLine = 2, column = 0) {
+    view = new EditorView({ doc: lines.join('\n'), parent: document.body });
+    view.scrollDOM.scrollTop = 100;
+
+    Object.defineProperty(view.scrollDOM, 'clientHeight', { value: 60 });
+    jest.spyOn(view.scrollDOM, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 500, 60));
+    jest.spyOn(view, 'documentTop', 'get').mockReturnValue(0);
+    jest.spyOn(view, 'scaleY', 'get').mockReturnValue(1);
+    jest.spyOn(view, 'viewportLineBlocks', 'get').mockReturnValue(
+      lines.slice(firstLine - 1, firstLine + 2).map((text, index) => {
+        const line = view.state.doc.line(firstLine + index);
+        return {
+          from: line.from, to: line.to, length: text.length,
+          top: index * 20 - 3, bottom: index * 20 + 17, height: 20,
+          type: BlockType.Text, widget: null, widgetLineBreaks: 0,
+        };
+      }),
+    );
+
+    jest.spyOn(view, 'posAtCoords').mockImplementation(({ y }) =>
+      view.state.doc.line(firstLine + Math.floor((y + 3) / 20)).from + column,
+    );
+
+    jest.spyOn(view, 'coordsAtPos').mockImplementation(pos => {
+      const top = (view.state.doc.lineAt(pos).number - firstLine) * 20 - 3;
+      return { top, bottom: top + 20, left: 0, right: 0 };
+    });
+  }
+
+  const lines = [
+    'Introduction before the reading position',
+    'The paragraph we are currently reading',
+    'Another paragraph that remains visible',
+    'The final paragraph in this document',
+  ];
+
+  test.each(['\n', '\r\n', '\r'])('maps an insertion and keeps the character and pixel offsets with %j endings', separator => {
+    setViewport(lines, 2, 7);
+    const updated = ['New material inserted above', ...lines].join(separator);
+    expect(findScrollAnchor(view, updated)).toEqual({
+      pos: updated.replace(/\r\n?/g, '\n').indexOf(lines[1]) + 7,
+      offset: -3,
+    });
+  });
+
+  test('uses the next surviving visible line when the first is rewritten', () => {
+    setViewport(lines);
+    const updated = ['New introduction', 'Completely rewritten paragraph', ...lines.slice(2)].join('\n');
+    expect(findScrollAnchor(view, updated)).toEqual({ pos: updated.indexOf(lines[2]), offset: 17 });
+  });
+
+  test('uses neighboring context to distinguish a repeated line', () => {
+    const repeated = [lines[0], lines[1], lines[2], lines[0], lines[1], lines[3]];
+    setViewport(repeated, 5);
+
+    const updated = ['Inserted introduction', ...repeated].join('\n');
+    expect(findScrollAnchor(view, updated)).toEqual({ pos: updated.lastIndexOf(lines[1]), offset: -3 });
+  });
+
+  test('rejects ambiguous matches in either version and entirely replaced text', () => {
+    setViewport([...lines, ...lines], 2);
+    expect(findScrollAnchor(view, lines.join('\n'))).toBeUndefined();
+    expect(findScrollAnchor(view, 'Entirely unrelated replacement')).toBeUndefined();
+    expect(findScrollAnchor(view, '')).toBeUndefined();
+
+    view.destroy();
+    setViewport(lines);
+    expect(findScrollAnchor(view, [...lines, ...lines].join('\n'))).toBeUndefined();
+  });
+
+  test('does not anchor blank lines or Markdown punctuation', () => {
+    setViewport(['Introduction', '', '---', '```']);
+    expect(findScrollAnchor(view, 'Different introduction\n\n---\n```')).toBeUndefined();
   });
 });
 
