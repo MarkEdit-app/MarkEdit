@@ -25,10 +25,6 @@ html, body {
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
-
-  /* To work around a WebKit bug where :hover is not cleared when mouse is outside the window */
-  margin-left: 1px;
-  margin-right: 1px;
 }
 
 .cm-lineNumbers {
