@@ -341,10 +341,10 @@ extension ExtensionToolbarTests {
     _ = try await editor.webView.evaluateJavaScript("""
       window.appearance = {};
       const common = { title: 'Play', icon: 'play.fill', initialPlacement: 'toolbar', state: () => window.appearance };
-      [
+      MarkEdit.addToolbarItem([
         { ...common, id: 'test.appearance.button', type: 'button', action() {} },
         { ...common, id: 'test.appearance.menu', type: 'menu', children: [{ title: 'Run', action() {} }] }
-      ].forEach(item => MarkEdit.addToolbarItem(item));
+      ]);
       window.updateAppearance = state => {
         window.appearance = state;
         MarkEdit.invalidateToolbarItem('test.appearance.button');
