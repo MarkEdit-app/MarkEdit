@@ -31,7 +31,7 @@ import { typewriterPadding } from './styling/typewriter';
 import { IndentBehavior } from './config';
 import { bundledLanguages } from './languages';
 import { editingState } from './common/store';
-import { playSystemBeep } from './common/utils';
+import { isReleaseMode, playSystemBeep } from './common/utils';
 
 import { localizePhrases } from './modules/localization';
 import { indentationKeymap } from './modules/indentation';
@@ -121,6 +121,11 @@ export function extensions(options: { lineBreak?: string }) {
       ...closeBracketsKeymap,
       ...emojiDeletionKeymap,
       ...defaultKeymap.filter(keymap => {
+        // Use AppKit key-binding: menu bar blinks, overridable
+        if (isReleaseMode && keymap.key === 'Mod-a') {
+          return false;
+        }
+
         // We use cmd-i to toggle italic
         if (keymap.key === 'Mod-i') {
           return false;
@@ -133,7 +138,14 @@ export function extensions(options: { lineBreak?: string }) {
 
         return true;
       }),
-      ...historyKeymap,
+      ...historyKeymap.filter(keymap => {
+        // Use AppKit key-binding: menu bar blinks, overridable
+        if (isReleaseMode && (keymap.key === 'Mod-z' || keymap.mac === 'Mod-Shift-z')) {
+          return false;
+        }
+
+        return true;
+      }),
       ...foldKeymap,
 
       // MarkEdit customized
