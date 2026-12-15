@@ -63,6 +63,7 @@ protocol EditorWebViewActionDelegate: AnyObject {
 final class EditorWebView: WKWebView {
   static let baseURL = URL(string: "http://localhost/")
   static let userDefinedContextMenuID = NSUserInterfaceItemIdentifier("userDefinedContextMenu")
+  static let textFormatMenuID = NSUserInterfaceItemIdentifier("textFormatMenu")
   weak var actionDelegate: EditorWebViewActionDelegate?
 
   override func selectAll(_ sender: Any?) {
@@ -127,6 +128,7 @@ final class EditorWebView: WKWebView {
     // Only add text format items when it's not read-only
     if !(actionDelegate?.editorWebViewIsReadOnlyMode(self) ?? false) {
       let item = NSMenuItem()
+      item.identifier = Self.textFormatMenuID
       item.image = NSImage(systemSymbolName: "bold.italic.underline")
       item.title = Localized.Toolbar.textFormat
       item.submenu = NSApp.appDelegate?.textFormatMenu?.copiedMenu
@@ -225,12 +227,12 @@ private extension EditorWebView {
         }
 
         // Disable search items that require text selection (always disabled on editor blur)
-        if [Localized.Search.findSelection, Localized.Search.selectAllOccurrences].contains(item.title) {
+        if item.action == #selector(findSelection(_:)) || item.action == #selector(selectAllOccurrences(_:)) {
           item.isEnabled = hasSelection && hasFocus
         }
 
         // Always disable on editor blur
-        if item.title == Localized.Toolbar.textFormat || item.tag == WKContextMenuItemTag.searchMenu.rawValue {
+        if item.identifier == Self.textFormatMenuID || item.tag == WKContextMenuItemTag.searchMenu.rawValue {
           item.isEnabled = hasFocus
         }
       }
