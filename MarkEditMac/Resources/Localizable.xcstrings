@@ -1079,6 +1079,23 @@
         }
       }
     },
+    "Delete previous versions?" : {
+      "comment" : "Alert title to confirm deleting previous file versions",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要删除以前的版本吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要刪除先前的版本嗎？"
+          }
+        }
+      }
+    },
     "Diacritic Insensitive" : {
       "comment" : "Toggle diacritic insensitive search",
       "localizations" : {
@@ -1854,53 +1871,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "儲存時進行格式化。"
-          }
-        }
-      }
-    },
-    "Found %lld versions, would you like to delete them?" : {
-      "comment" : "Alert title (format) for number of versions found",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Found %lld version, would you like to delete it?"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "new",
-                  "value" : "Found %lld versions, would you like to delete them?"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "找到 %lld 个版本，要删除吗？"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hant" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "找到 %lld 個版本，要刪除嗎？"
-                }
-              }
-            }
           }
         }
       }
@@ -3108,6 +3078,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等下再說"
+          }
+        }
+      }
+    },
+    "Number of versions to delete: %d" : {
+      "comment" : "Number of previous file versions to delete",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要删除的版本数：%d"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要刪除的版本數：%d"
           }
         }
       }

@@ -226,7 +226,8 @@ enum Localized {
       String(localized: "Diff Chars", comment: "Diff by characters"),
     ]
     static let noVersionsTitle = String(localized: "No versions match the specified condition.", comment: "Alert title for no versions found")
-    static let foundVersionsFormat = String(localized: "Found %lld versions, would you like to delete them?", comment: "Alert title (format) for number of versions found")
+    static let deleteVersionsTitle = String(localized: "Delete previous versions?", comment: "Alert title to confirm deleting previous file versions")
+    static let versionCountFormat = String(localized: "Number of versions to delete: %d", comment: "Number of previous file versions to delete")
     static let cannotBeUndone = String(localized: "This action cannot be undone.", comment: "Alert message for cannot undo")
   }
 

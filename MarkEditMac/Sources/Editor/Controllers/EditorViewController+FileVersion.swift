@@ -23,8 +23,9 @@ extension EditorViewController {
       return Logger.assertFail("Missing file URL when deleting versions")
     }
 
-    alert.messageText = String(format: Localized.FileVersion.foundVersionsFormat, versions.count)
-    alert.informativeText = Localized.FileVersion.cannotBeUndone
+    let count = String(format: Localized.FileVersion.versionCountFormat, versions.count)
+    alert.messageText = Localized.FileVersion.deleteVersionsTitle
+    alert.informativeText = "\(count)\n\(Localized.FileVersion.cannotBeUndone)"
 
     alert.addButton(withTitle: Localized.General.delete)
     alert.addButton(withTitle: Localized.General.cancel)
