@@ -37,9 +37,9 @@ enum ScriptingError: Error, LocalizedError {
     case .missingCommand:
       return Localized.Scripting.missingCommandErrorMessage
     case .missingArgument(_: let name):
-      return String(format: Localized.Scripting.missingArgumentErrorMessage, name)
+      return Localized.Scripting.missingArgumentErrorMessage.formatted(name)
     case .editorNotFound(_: let documentName):
-      return String(format: Localized.Scripting.editorNotFoundErrorMessage, documentName)
+      return Localized.Scripting.editorNotFoundErrorMessage.formatted(documentName)
     case .jsEvaluationError(_: let error):
       guard let lineNumber = error.userInfo["WKJavaScriptExceptionLineNumber"] as? Int,
             let columnNumber = error.userInfo["WKJavaScriptExceptionColumnNumber"] as? Int,
@@ -47,29 +47,16 @@ enum ScriptingError: Error, LocalizedError {
         return Localized.Scripting.unknownJSErrorMessage
       }
 
-      return String(
-        format: Localized.Scripting.jsEvaluationErrorMessage,
-        lineNumber,
-        columnNumber,
-        errorMessage
-      )
+      return Localized.Scripting.jsEvaluationErrorMessage.formatted(lineNumber, columnNumber, errorMessage)
     case let .invalidDestination(fileURL, document):
       let validTypes = document.writableTypes(for: .saveOperation)
       let validExtensions = validTypes.compactMap {
         document.fileNameExtension(forType: $0, saveOperation: .saveOperation)
       }
 
-      return String(
-        format: Localized.Scripting.invalidDestinationErrorMessage,
-        fileURL.pathExtension,
-        validExtensions.joined(separator: ", ")
-      )
+      return Localized.Scripting.invalidDestinationErrorMessage.formatted(fileURL.pathExtension, validExtensions.joined(separator: ", "))
     case let .extensionMismatch(expectedExtension, outputType):
-      return String(
-        format: Localized.Scripting.extensionMismatchErrorMessage,
-        outputType,
-        expectedExtension
-      )
+      return Localized.Scripting.extensionMismatchErrorMessage.formatted(outputType, expectedExtension)
     }
   }
 

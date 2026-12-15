@@ -628,7 +628,7 @@ extension EditorDocumentTests {
       XCTAssertEqual(dontAllow.keyEquivalent, "\u{1b}")
 
       let learnMore: NSButton = try XCTUnwrap(sheet.contentView?.firstDescendant {
-        $0.title == Localized.General.learnMore
+        $0.title == Localized.SecretStorage.learnMore
       })
 
       XCTAssertNotNil(learnMore.target)

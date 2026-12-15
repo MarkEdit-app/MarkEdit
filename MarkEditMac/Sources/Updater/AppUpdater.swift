@@ -67,7 +67,7 @@ enum AppUpdater {
         DispatchQueue.main.async {
           let alert = NSAlert()
           alert.messageText = Localized.Updater.upToDateTitle
-          alert.informativeText = String(format: Localized.Updater.upToDateMessage, currentVersion)
+          alert.informativeText = Localized.Updater.upToDateMessage.formatted(currentVersion)
           alert.runModal()
         }
       }()
@@ -157,10 +157,8 @@ private extension AppUpdater {
 
   static func makeUpdateAlert(newVersion: AppVersion, showingDetails: Bool = false) -> NSAlert {
     let alert = NSAlert()
-    alert.messageText = String(
-      format: showingDetails ? Localized.Updater.releaseNotesTitle : Localized.Updater.updateAvailableTitle,
-      newVersion.name
-    )
+    let title = showingDetails ? Localized.Updater.releaseNotesTitle : Localized.Updater.updateAvailableTitle
+    alert.messageText = title.formatted(newVersion.name)
 
     return alert
   }
@@ -180,7 +178,7 @@ private extension AppUpdater {
 
   static func presentOSUpdateAlert(newVersion: AppVersion, minOSVer: String, explicitly: Bool) {
     let alert = makeUpdateAlert(newVersion: newVersion)
-    alert.markdownBody = String(format: Localized.Updater.needsOSUpdateMessage, minOSVer)
+    alert.markdownBody = Localized.Updater.needsOSUpdateMessage.formatted(minOSVer)
     alert.addButton(withTitle: Localized.Updater.viewReleasePage)
 
     if explicitly {
@@ -260,7 +258,7 @@ private extension AppUpdater {
     }
 
     let mainUpdateItem = delegate.mainUpdateItem
-    mainUpdateItem?.title = String(format: Localized.Updater.updateToMenuTitle, newVersion.name)
+    mainUpdateItem?.title = Localized.Updater.updateToMenuTitle.formatted(newVersion.name)
     mainUpdateItem?.isHidden = false
 
     // Reset controls repurposed for a staged update
@@ -285,7 +283,7 @@ private extension AppUpdater {
 
   static func presentReleaseNotes(version: String, body: String) {
     let alert = NSAlert()
-    alert.messageText = String(format: Localized.Updater.releaseNotesTitle, version)
+    alert.messageText = Localized.Updater.releaseNotesTitle.formatted(version)
     alert.markdownBody = body
     alert.runModal()
     clearStagedUpdateNotes(version: version)
@@ -321,7 +319,7 @@ private extension AppUpdater {
     let animation = Task {
       var step = 0
       while !Task.isCancelled {
-        updateItem?.title = String(format: Localized.Updater.downloadingMenuTitle, animatedDots(step))
+        updateItem?.title = Localized.Updater.downloadingMenuTitle.formatted(animatedDots(step))
         step += 1
         try? await Task.sleep(for: .milliseconds(300))
       }
@@ -345,7 +343,7 @@ private extension AppUpdater {
       } catch {
         animation.cancel()
         updateItem?.isHidden = !wasVisible
-        updateItem?.title = String(format: Localized.Updater.updateToMenuTitle, newVersion.name)
+        updateItem?.title = Localized.Updater.updateToMenuTitle.formatted(newVersion.name)
         presentInstallError(error, releaseURL: newVersion.htmlUrl)
       }
     }
@@ -358,7 +356,7 @@ private extension AppUpdater {
     }
 
     let mainUpdateItem = delegate.mainUpdateItem
-    mainUpdateItem?.title = String(format: Localized.Updater.updateReadyMenuTitle, newVersion.name)
+    mainUpdateItem?.title = Localized.Updater.updateReadyMenuTitle.formatted(newVersion.name)
     mainUpdateItem?.isHidden = false
 
     delegate.restartUpdateItem?.title = Localized.Updater.restartNow
@@ -389,7 +387,7 @@ private extension AppUpdater {
     revealStagedUpdate(newVersion: newVersion)
 
     let alert = NSAlert()
-    alert.messageText = String(format: Localized.Updater.updateReadyTitle, newVersion.name)
+    alert.messageText = Localized.Updater.updateReadyTitle.formatted(newVersion.name)
     alert.informativeText = Localized.Updater.updateReadyMessage
     alert.addButton(withTitle: Localized.Updater.restartNow)
     alert.addButton(withTitle: Localized.Updater.installOnQuit)

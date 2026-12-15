@@ -167,7 +167,7 @@ private extension AppDelegate {
 
       let title = bookmark.url.map {
         $0.standardizedFileURL.displayTitle(among: urls)
-      } ?? String(format: Localized.Bookmarks.unavailable, index + 1)
+      } ?? Localized.Bookmarks.unavailable.formatted(index + 1)
 
       let item = menu.addItem(withTitle: title)
       item.toolTip = bookmark.url?.path ?? bookmark.error?.localizedDescription

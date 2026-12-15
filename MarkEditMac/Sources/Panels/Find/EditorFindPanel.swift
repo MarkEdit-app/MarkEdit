@@ -78,7 +78,7 @@ extension EditorFindPanel {
     if emptyInput {
       searchField.updateLabel(text: "")
     } else if numberOfItems > 0 && counter.currentIndex >= 0 {
-      let text = String(format: Localized.Search.indexOfMatches, counter.currentIndex + 1, numberOfItems)
+      let text = Localized.Search.indexOfMatches.formatted(counter.currentIndex + 1, numberOfItems)
       searchField.updateLabel(text: text)
     } else {
       searchField.updateLabel(text: "\(numberOfItems)")

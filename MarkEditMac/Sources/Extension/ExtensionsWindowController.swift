@@ -373,11 +373,12 @@ private extension ExtensionsWindowController {
   }
 
   @objc func promptInstallFromURL() {
+    let prompt = Localized.InstallFromURL.self
     let alert = NSAlert()
-    alert.messageText = Localized.Extension.installFromURLTitle
-    alert.informativeText = Localized.Extension.unreviewedWarning
-    alert.addButton(withTitle: Localized.Extension.installButton)
-    alert.addButton(withTitle: Localized.General.cancel)
+    alert.messageText = prompt.title
+    alert.informativeText = prompt.unreviewedWarning
+    alert.addButton(withTitle: prompt.installButton)
+    alert.addButton(withTitle: prompt.cancel)
 
     let textField = NSTextField.alertCapableTextField
     textField.placeholderString = "https://"
