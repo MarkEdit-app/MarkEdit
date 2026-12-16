@@ -2,6 +2,8 @@
 
 Thanks for taking the time to contribute! Before opening this PR, please read the notes below — MarkEdit is a small project with a narrow scope, and not every PR can be accepted. Setting expectations early saves everyone time.
 
+To add a language or improve a community translation, please open your PR at https://github.com/MarkEdit-app/localizations instead.
+
 PRs that do not follow this guideline will be closed directly without explanation.
 
 For non-trivial changes, always open an issue to discuss with maintainers first. PRs without a prior issue discussion (especially ones that change behavior, UI, or defaults) will be closed without review.

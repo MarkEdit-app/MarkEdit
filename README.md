@@ -66,6 +66,8 @@ MarkEdit is a tool we use every day and keep improving for ourselves. We ship it
 
 ## Contributing to MarkEdit
 
+To add a language or improve a community translation, submit a pull request to [MarkEdit Localizations](https://github.com/MarkEdit-app/localizations).
+
 For bugs, [open an issue](https://github.com/MarkEdit-app/MarkEdit/issues/new) or [pull request](https://github.com/MarkEdit-app/MarkEdit/compare). For behavior changes, discuss first; MarkEdit is intentionally minimal ([why](https://github.com/MarkEdit-app/MarkEdit/wiki/Why-MarkEdit#feature-poor)).
 
 Please refer to the [wiki page](https://github.com/MarkEdit-app/MarkEdit/wiki/Development) for development instructions.
