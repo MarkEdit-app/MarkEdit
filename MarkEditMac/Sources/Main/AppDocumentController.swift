@@ -123,6 +123,13 @@ final class AppDocumentController: NSDocumentController {
       return
     }
 
+    // AppKit can send a language pack here instead of to the app delegate.
+    // Offer to install it before the binary-file handler sends it back to Finder.
+    if LanguagePackInstaller.handles(url) {
+      LanguagePackInstaller.open(url)
+      return completionHandler(nil, false, nil)
+    }
+
     if url.isBinaryFile {
       // Dead loop prevention
       if Bundle.main.isDefaultApp(toOpen: url) {

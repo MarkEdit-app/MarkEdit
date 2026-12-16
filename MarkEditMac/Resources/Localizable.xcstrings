@@ -640,6 +640,23 @@
         }
       }
     },
+    "Choose a valid .markeditlang file." : {
+      "comment" : "Message for an invalid or unsupported language pack",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择有效的 .markeditlang 文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請選擇有效的 .markeditlang 檔案。"
+          }
+        }
+      }
+    },
     "Classic Mac OS (CR)" : {
       "comment" : "Line endings used on Classic Mac OS",
       "localizations" : {
@@ -894,6 +911,23 @@
         }
       }
     },
+    "Couldn’t install the language pack." : {
+      "comment" : "Alert title when a language pack cannot be loaded or saved",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法安装语言包。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法安裝語言套件。"
+          }
+        }
+      }
+    },
     "Couldn’t reach the extension registry." : {
       "comment" : "Error shown when the registry can't be loaded",
       "localizations" : {
@@ -907,6 +941,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法連接擴充功能目錄。"
+          }
+        }
+      }
+    },
+    "Couldn’t restore the default language." : {
+      "comment" : "Alert title when the installed language pack cannot be removed",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法恢复默认语言。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法回復預設語言。"
           }
         }
       }
@@ -2364,6 +2415,40 @@
         }
       }
     },
+    "Install %@?" : {
+      "comment" : "Language pack confirmation title, with the localized language name",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要安装%@语言包吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要安裝%@語言套件嗎？"
+          }
+        }
+      }
+    },
+    "Install and Relaunch" : {
+      "comment" : "Install the language pack and restart MarkEdit immediately",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装并重新启动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安裝並重新啟動"
+          }
+        }
+      }
+    },
     "Install Extension from URL" : {
       "comment" : "Title for the install-from-URL prompt",
       "localizations" : {
@@ -3731,6 +3816,57 @@
         }
       }
     },
+    "Restore and Relaunch" : {
+      "comment" : "Remove the language pack and restart MarkEdit",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复并重新启动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回復並重新啟動"
+          }
+        }
+      }
+    },
+    "Restore Default Language" : {
+      "comment" : "Command in the MarkEdit menu to remove the installed language pack",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认语言"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回復預設語言"
+          }
+        }
+      }
+    },
+    "Restore the default language?" : {
+      "comment" : "Language pack removal confirmation title",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要恢复默认语言吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要回復預設語言嗎？"
+          }
+        }
+      }
+    },
     "Retry" : {
       "comment" : "Button to retry reaching the extension registry",
       "localizations" : {
@@ -4542,6 +4678,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這會移除已安裝的檔案。"
+          }
+        }
+      }
+    },
+    "This removes the installed language pack." : {
+      "comment" : "Language pack removal confirmation message",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这将移除已安装的语言包。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這會移除已安裝的語言套件。"
+          }
+        }
+      }
+    },
+    "This replaces any installed language pack.\n\nTo remove this pack, choose “%@” from the MarkEdit menu." : {
+      "comment" : "Language pack replacement instructions, with the name of the restore command",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这将替换已安装的语言包。\n\n如需移除此语言包，请从 MarkEdit 菜单中选择“%@”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這會取代已安裝的語言套件。\n\n若要移除此語言套件，請從 MarkEdit 選單中選擇“%@”。"
           }
         }
       }

@@ -13,6 +13,10 @@ import MarkEditKit
 extension AppDelegate: NSMenuDelegate {
   func menuNeedsUpdate(_ menu: NSMenu) {
     switch menu {
+    case mainAppMenuItem?.submenu:
+      if let restoreDefaultLanguageItem {
+        LanguagePackInstaller.updateRestoreMenuItem(restoreDefaultLanguageItem)
+      }
     case mainFileMenu:
       reconfigureMainFileMenu(document: currentDocument)
     case mainEditMenu:
@@ -227,6 +231,13 @@ extension AppDelegate {
 // MARK: - Private
 
 private extension AppDelegate {
+  @IBAction func restoreDefaultLanguage(_ sender: Any?) {
+    LanguagePackInstaller.restore(
+      present: { $0.runModal() },
+      relaunch: { NSApp.relaunchSafely(sender) }
+    )
+  }
+
   @IBAction func launchSafeMode(_ sender: Any?) {
     guard !AppCustomization.isSafeMode else {
       return

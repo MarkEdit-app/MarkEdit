@@ -130,6 +130,20 @@ final class AppStringsTests: XCTestCase {
     )
   }
 
+  func testRecoveryLanguageIgnoresMatchingBuiltInPackLanguage() throws {
+    let pack = try makePack(language: "zh-HK", labels: ["Bold": "自訂粗體", "Cancel": "Override"])
+    let strings = try load(pack, preferences: ["en"])
+    let restore = LocalizedStringResource("Restore Default Language")
+    XCTAssertEqual(restore.builtInString(strings: strings), "回復預設語言")
+    XCTAssertEqual(restore.recoveryString(strings: strings), "Restore Default Language")
+    XCTAssertEqual(LocalizedStringResource("Cancel").recoveryString(strings: strings), "Cancel")
+
+    let english = try makePack(language: "en-GB", labels: ["Bold": "Bold"])
+    let chinese = try load(english, preferences: ["fr", "zh-CN"])
+    XCTAssertEqual(restore.recoveryString(strings: chinese), "恢复默认语言")
+    XCTAssertEqual(LocalizedStringResource("Restore and Relaunch").recoveryString(strings: chinese), "恢复并重新启动")
+  }
+
   func testDisplayFormatsCheckArgumentsBeforeSubstituting() throws {
     let pack = try makePack(labels: [
       "%d of %d": "%2$d résultats, position %1$d",
@@ -184,6 +198,10 @@ final class AppStringsTests: XCTestCase {
       "Allow This Read": "Override",
       "Don’t Allow Read": "Override",
       "Learn More…": "Override",
+      "Restore Default Language": "Override",
+      "Restore the default language?": "Override",
+      "This removes the installed language pack.": "Override",
+      "Restore and Relaunch": "Override",
     ]
 
     let ordinary = [
@@ -258,6 +276,215 @@ extension AppStringsTests {
 
     try Data("invalid".utf8).write(to: xml)
     XCTAssertThrowsError(try load(xml))
+  }
+}
+
+// MARK: - Language pack installation
+
+extension AppStringsTests {
+  func testLanguagePackFileRouting() throws {
+    XCTAssertTrue(LanguagePackInstaller.handles(fixture))
+    XCTAssertTrue(LanguagePackInstaller.handles(URL(fileURLWithPath: "/French.MARKEDITLANG")))
+    XCTAssertFalse(LanguagePackInstaller.handles(URL(fileURLWithPath: "/Notes.md")))
+    XCTAssertFalse(LanguagePackInstaller.handles(try XCTUnwrap(URL(string: "https://example.com/fr.markeditlang"))))
+  }
+
+  func testInstallReplacesPackWithConfirmedBytesBeforeRelaunch() throws {
+    let destination = AppCustomization.languageOverride.fileURL
+    let source = try makePack(labels: ["Bold": "Gras", "Install and Relaunch": "Override", "Cancel": "Override"])
+    let first = try Data(contentsOf: source)
+    let second = try Data(contentsOf: makePack(language: "de", labels: ["Bold": "Fett"]))
+    try second.write(to: destination)
+    addTeardownBlock {
+      try FileManager.default.removeItem(at: destination)
+    }
+
+    var installedAtRelaunch: Data?
+    LanguagePackInstaller.install(
+      from: source,
+      present: { alert in
+        XCTAssertTrue(
+          alert.messageText.contains(Locale.current.localizedString(forIdentifier: "fr") ?? "fr")
+        )
+
+        let command = String(localized: "Restore Default Language")
+        XCTAssertTrue(alert.informativeText.contains("“\(command)”"))
+        XCTAssertTrue(alert.informativeText.contains("MarkEdit"))
+        XCTAssertNil(alert.accessoryView)
+        XCTAssertEqual(alert.buttons.map(\.title), [
+          String(localized: "Install and Relaunch"), String(localized: "Cancel"),
+        ])
+
+        XCTAssertEqual(alert.buttons.last?.keyEquivalent, "\u{1b}")
+        do {
+          try second.write(to: source)
+        } catch {
+          XCTFail("Cannot change the source while confirming: \(error)")
+        }
+
+        return .alertFirstButtonReturn
+      },
+      relaunch: {
+        do {
+          installedAtRelaunch = try Data(contentsOf: destination)
+        } catch {
+          XCTFail("Cannot read the installed pack: \(error)")
+        }
+      }
+    )
+
+    XCTAssertEqual(installedAtRelaunch, first)
+  }
+
+  func testOpeningMultiplePacksOffersOnlyTheLastOne() async throws {
+    let first = try makePack(labels: ["Bold": "Gras"])
+    let second = try makePack(language: "de", labels: ["Bold": "Fett"])
+    var offered = [URL]()
+    for url in [first, second] {
+      LanguagePackInstaller.enqueue(url) { offered.append($0) }
+    }
+
+    await withCheckedContinuation { continuation in
+      DispatchQueue.main.async { continuation.resume() }
+    }
+
+    XCTAssertEqual(offered, [second])
+  }
+
+  func testRestoreMenuTracksInstalledFileEvenWithoutAnActivePack() throws {
+    let delegate = try XCTUnwrap(NSApp.delegate as? AppDelegate)
+    let menu = try XCTUnwrap(delegate.mainAppMenuItem?.submenu)
+    let item = try XCTUnwrap(delegate.restoreDefaultLanguageItem)
+    XCTAssertIdentical(item.menu, menu)
+    XCTAssertIdentical(item.target, delegate)
+    XCTAssertTrue(delegate.responds(to: try XCTUnwrap(item.action)))
+    menu.delegate?.menuNeedsUpdate?(menu)
+    XCTAssertTrue(item.isHidden)
+
+    let destination = AppCustomization.languageOverride.fileURL
+    try FileManager.default.copyItem(at: fixture, to: destination)
+    menu.delegate?.menuNeedsUpdate?(menu)
+    XCTAssertFalse(item.isHidden)
+    XCTAssertEqual(item.title, String(localized: "Restore Default Language") + "…")
+
+    LanguagePackInstaller.restore(
+      present: { alert in
+        XCTAssertEqual(alert.buttons.map(\.title), [String(localized: "Restore and Relaunch"), String(localized: "Cancel")])
+        XCTAssertEqual(alert.buttons.last?.keyEquivalent, "\u{1b}")
+        return .alertSecondButtonReturn
+      },
+      relaunch: { XCTFail("Unexpected relaunch after cancellation") }
+    )
+
+    XCTAssertEqual(
+      try Data(contentsOf: destination),
+      try Data(contentsOf: fixture)
+    )
+
+    var relaunched = false
+    LanguagePackInstaller.restore(
+      present: { _ in .alertFirstButtonReturn },
+      relaunch: {
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
+        relaunched = true
+      }
+    )
+
+    XCTAssertTrue(relaunched)
+    menu.delegate?.menuNeedsUpdate?(menu)
+    XCTAssertTrue(item.isHidden)
+  }
+
+  func testRestoreDoesNotRemoveADirectoryOrRelaunchOnFailure() throws {
+    let destination = AppCustomization.languageOverride.fileURL
+    try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: false)
+    addTeardownBlock {
+      try FileManager.default.removeItem(at: destination)
+    }
+
+    let item = NSMenuItem()
+    LanguagePackInstaller.updateRestoreMenuItem(item)
+    XCTAssertTrue(item.isHidden)
+
+    var alerts = [NSAlert]()
+    LanguagePackInstaller.restore(
+      present: { alert in
+        alerts.append(alert)
+        return .alertFirstButtonReturn
+      },
+      relaunch: { XCTFail("Cannot relaunch after a failed removal") }
+    )
+
+    XCTAssertEqual(alerts.last?.messageText, String(localized: "Couldn’t restore the default language."))
+    XCTAssertTrue(FileManager.default.fileExists(atPath: destination.path))
+  }
+
+  func testMissingLanguagePackReportsReadError() throws {
+    let missing = ApplicationEnvironment.documentsDirectory.appending(path: "missing.markeditlang")
+    var message: String?
+    LanguagePackInstaller.install(
+      from: missing,
+      present: { alert in
+        message = alert.informativeText
+        return .alertFirstButtonReturn
+      },
+      relaunch: { XCTFail("Cannot relaunch after a failed read") }
+    )
+
+    XCTAssertTrue(try XCTUnwrap(message).contains(missing.lastPathComponent))
+  }
+
+  func testFailedInstallationDoesNotRelaunch() throws {
+    let destination = AppCustomization.languageOverride.fileURL
+    try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: false)
+    addTeardownBlock {
+      try FileManager.default.removeItem(at: destination)
+    }
+
+    let pack = try makePack(labels: ["Bold": "Gras"])
+    var alerts = [NSAlert]()
+    LanguagePackInstaller.install(
+      from: pack,
+      present: { alert in
+        alerts.append(alert)
+        return .alertFirstButtonReturn
+      },
+      relaunch: { XCTFail("Cannot relaunch after a failed write") }
+    )
+
+    XCTAssertEqual(alerts.count, 2)
+    XCTAssertEqual(alerts.last?.messageText, String(localized: "Couldn’t install the language pack."))
+  }
+
+  func testCancellationAndInvalidPacksPreserveInstalledLanguage() throws {
+    let destination = AppCustomization.languageOverride.fileURL
+    let original = try Data(contentsOf: makePack(language: "de", labels: ["Bold": "Fett"]))
+    try original.write(to: destination)
+    addTeardownBlock {
+      try FileManager.default.removeItem(at: destination)
+    }
+
+    let valid = try makePack(labels: ["Bold": "Gras"])
+    let invalid = try makePack(labels: ["Unknown": "Unused"])
+    for url in [valid, invalid] {
+      var presented = false
+      LanguagePackInstaller.install(
+        from: url,
+        present: { alert in
+          presented = true
+          if url == invalid {
+            XCTAssertEqual(alert.messageText, String(localized: "Couldn’t install the language pack."))
+            XCTAssertNil(alert.accessoryView)
+          }
+
+          return .alertSecondButtonReturn
+        },
+        relaunch: { XCTFail("Unexpected relaunch") }
+      )
+
+      XCTAssertTrue(presented)
+      XCTAssertEqual(try Data(contentsOf: destination), original)
+    }
   }
 }
 
