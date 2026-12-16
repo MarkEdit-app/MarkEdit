@@ -58,18 +58,7 @@ extension AppDelegate {
     if quickSearchController == nil {
       quickSearchController = QuickSearchController(
         effectViewType: AppDesign.modernEffectView,
-        placeholder: { filter in
-          let target = switch filter {
-          case .all: Localized.QuickSearch.allTarget
-          case .headings: Localized.QuickSearch.headingsTarget
-          case .contents: Localized.QuickSearch.contentsTarget
-          case .recents: Localized.QuickSearch.recentsTarget
-          case .bookmarks: Localized.QuickSearch.bookmarksTarget
-          case .menuActions: Localized.QuickSearch.menuActionsTarget
-          }
-
-          return Localized.QuickSearch.placeholder(for: target)
-        },
+        placeholder: { Localized.QuickSearch.placeholder(for: $0) },
         accessibilityHelp: Localized.QuickSearch.help,
         filterLabels: QuickSearchFilterLabels(
           title: Localized.QuickSearch.filterResults,
@@ -169,38 +158,21 @@ extension Localized {
     static let currentDocument = String(localized: "Current Document", bundle: .appStrings, comment: "Quick Search filter section for the active document")
     static let help = String(localized: "Search files, the current document, and menu actions", bundle: .appStrings, comment: "Accessibility help for Quick Search")
 
-    // A pack may translate "Quick Search for %@" but not every target. Keep the keys
-    // until we know whether the pack supplies both parts of the requested phrase.
-    //
-    // AppStrings reads these keys while validating the pack, before the launch language
-    // is settled. Using .autoupdatingCurrent avoids caching Locale.current too early.
-    static let placeholderFormat = LocalizedStringResource("Quick Search for %@", locale: .autoupdatingCurrent, comment: "Quick Search placeholder, with a localized search target")
-    static let allTarget = LocalizedStringResource("files, text, and commands", locale: .autoupdatingCurrent, comment: "Search target in the Quick Search placeholder")
-    static let headingsTarget = LocalizedStringResource("headings", locale: .autoupdatingCurrent, comment: "Search target in the Quick Search placeholder")
-    static let contentsTarget = LocalizedStringResource("text", locale: .autoupdatingCurrent, comment: "Search target in the Quick Search placeholder")
-    static let recentsTarget = LocalizedStringResource("recent files", locale: .autoupdatingCurrent, comment: "Search target in the Quick Search placeholder")
-    static let bookmarksTarget = LocalizedStringResource("bookmarked files", locale: .autoupdatingCurrent, comment: "Search target in the Quick Search placeholder")
-    static let menuActionsTarget = LocalizedStringResource("commands", locale: .autoupdatingCurrent, comment: "Search target in the Quick Search placeholder")
-    static let targetKeys = Set([allTarget, headingsTarget, contentsTarget, recentsTarget, bookmarksTarget, menuActionsTarget].map(\.key))
-
-    static func placeholder(
-      for target: LocalizedStringResource,
-      strings: AppStrings? = .current
-    ) -> String {
-      if let translated = strings?.quickSearchPlaceholder(for: target.key) {
-        return translated
+    static func placeholder(for filter: QuickSearchFilter, bundle: Bundle = .appStrings) -> String {
+      switch filter {
+      case .all:
+        String(localized: "Quick Search for files, text, and commands", bundle: bundle, comment: "Quick Search placeholder for all results")
+      case .headings:
+        String(localized: "Quick Search for headings", bundle: bundle, comment: "Quick Search placeholder for headings in the current document")
+      case .contents:
+        String(localized: "Quick Search for text", bundle: bundle, comment: "Quick Search placeholder for text in the current document")
+      case .recents:
+        String(localized: "Quick Search for recent files", bundle: bundle, comment: "Quick Search placeholder for recent files")
+      case .bookmarks:
+        String(localized: "Quick Search for bookmarked files", bundle: bundle, comment: "Quick Search placeholder for bookmarked files")
+      case .menuActions:
+        String(localized: "Quick Search for commands", bundle: bundle, comment: "Quick Search placeholder for menu commands")
       }
-
-      // Fall back to the built-in language for both parts to avoid a mixed-language placeholder
-      let bundle = strings?.bundle ?? .main
-      let builtInTarget = bundle.localizedString(forKey: target.key, value: nil, table: target.table)
-      let format = bundle.localizedString(
-        forKey: placeholderFormat.key,
-        value: nil,
-        table: placeholderFormat.table
-      )
-
-      return String(format: format, builtInTarget)
     }
   }
 }

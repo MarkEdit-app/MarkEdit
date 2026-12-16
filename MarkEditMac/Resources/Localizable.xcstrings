@@ -482,23 +482,6 @@
         }
       }
     },
-    "bookmarked files" : {
-      "comment" : "Search target in the Quick Search placeholder",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "书签文件"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "書籤檔案"
-          }
-        }
-      }
-    },
     "Bookmarks" : {
       "comment" : "Quick Search filter for granted files and folders",
       "localizations" : {
@@ -704,23 +687,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "欄"
-          }
-        }
-      }
-    },
-    "commands" : {
-      "comment" : "Search target in the Quick Search placeholder",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "指令"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "指令"
           }
         }
       }
@@ -1739,23 +1705,6 @@
         }
       }
     },
-    "files, text, and commands" : {
-      "comment" : "Search target in the Quick Search placeholder",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文件、文本和指令"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "檔案、文字與指令"
-          }
-        }
-      }
-    },
     "Filter Results" : {
       "comment" : "Quick Search filter menu accessibility label",
       "localizations" : {
@@ -2061,23 +2010,6 @@
     },
     "Headers" : {
       "comment" : "Toolbar item to toggle heading levels",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标题"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標題"
-          }
-        }
-      }
-    },
-    "headings" : {
-      "comment" : "Search target in the Quick Search placeholder",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3425,19 +3357,104 @@
         }
       }
     },
-    "Quick Search for %@" : {
-      "comment" : "Quick Search placeholder, with a localized search target",
+    "Quick Search for bookmarked files" : {
+      "comment" : "Quick Search placeholder for bookmarked files",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "快速搜索%@"
+            "value" : "快速搜索书签文件"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "快速搜尋%@"
+            "value" : "快速搜尋書籤檔案"
+          }
+        }
+      }
+    },
+    "Quick Search for commands" : {
+      "comment" : "Quick Search placeholder for menu commands",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速搜索指令"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速搜尋指令"
+          }
+        }
+      }
+    },
+    "Quick Search for files, text, and commands" : {
+      "comment" : "Quick Search placeholder for all results",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速搜索文件、文本和指令"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速搜尋檔案、文字與指令"
+          }
+        }
+      }
+    },
+    "Quick Search for headings" : {
+      "comment" : "Quick Search placeholder for headings in the current document",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速搜索标题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速搜尋標題"
+          }
+        }
+      }
+    },
+    "Quick Search for recent files" : {
+      "comment" : "Quick Search placeholder for recent files",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速搜索最近使用的文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速搜尋最近使用的檔案"
+          }
+        }
+      }
+    },
+    "Quick Search for text" : {
+      "comment" : "Quick Search placeholder for text in the current document",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速搜索文本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速搜尋文字"
           }
         }
       }
@@ -3489,23 +3506,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "閱讀時間"
-          }
-        }
-      }
-    },
-    "recent files" : {
-      "comment" : "Search target in the Quick Search placeholder",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近使用的文件"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近使用的檔案"
           }
         }
       }
@@ -4491,23 +4491,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "內容目錄"
-          }
-        }
-      }
-    },
-    "text" : {
-      "comment" : "Search target in the Quick Search placeholder",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文本"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文字"
           }
         }
       }

@@ -2,6 +2,8 @@
 //  AppStrings.swift
 //  MarkEditMac
 //
+//  Created by cyan on 12/16/26.
+//
 
 import Foundation
 import MarkEditKit
@@ -33,7 +35,6 @@ final class AppStrings: Sendable {
   let recoveryLocale: Locale
 
   private let displayFormats: [String: String]
-  private let quickSearchTargets: [String: String]
 
   private static let development = Bundle.main.developmentLocalization ?? "en"
   private static let externalLanguages: [String] = {
@@ -88,7 +89,11 @@ final class AppStrings: Sendable {
     ).first ?? development
   }
 
-  static func load(from url: @autoclosure () -> URL, safeMode: Bool) throws -> AppStrings? {
+  static func load(
+    from url: @autoclosure () -> URL,
+    safeMode: Bool,
+    preferences: [String] = Locale.preferredLanguages
+  ) throws -> AppStrings? {
     guard !safeMode else {
       return nil
     }
@@ -98,7 +103,7 @@ final class AppStrings: Sendable {
       return nil
     }
 
-    return try AppStrings(contentsOf: location)
+    return try AppStrings(pack: decode(read(location)), preferences: preferences)
   }
 
   /// Validate the exact bytes we'll install, even if the source changes while the alert is open.
@@ -112,13 +117,6 @@ final class AppStrings: Sendable {
 
   static func isInvalidPack(_ error: any Error) -> Bool {
     error is DecodingError || error is Failure
-  }
-
-  convenience init(
-    contentsOf url: URL,
-    preferences: [String] = Locale.preferredLanguages
-  ) throws {
-    try self.init(pack: Self.decode(Self.read(url)), preferences: preferences)
   }
 
   func render(key: String, arguments: [any CVarArg]) -> String? {
@@ -145,14 +143,6 @@ final class AppStrings: Sendable {
     return output + template[start...]
   }
 
-  func quickSearchPlaceholder(for target: String) -> String? {
-    guard let translated = quickSearchTargets[target] else {
-      return nil
-    }
-
-    return render(key: Localized.QuickSearch.placeholderFormat.key, arguments: [translated])
-  }
-
   func removeTemporaryBundle() {
     Bundle.removeTemporaryBundle(at: bundle.bundleURL)
   }
@@ -162,7 +152,7 @@ final class AppStrings: Sendable {
   private init(pack: LanguagePack, preferences: [String]) throws {
     // Use raw paths so a rejected pack can't lock in the app language during validation
     guard let appResources = Bundle.main.resourceURL else {
-      throw Failure.missingResources
+      throw CocoaError(.fileReadNoSuchFile, userInfo: [NSURLErrorKey: Bundle.main.bundleURL])
     }
 
     // Keep the language used to install or remove a pack independent of the pack itself
@@ -191,20 +181,9 @@ final class AppStrings: Sendable {
 
     let overrides = pack.menu.filter { !$0.value.isEmpty && defaults[$0.key] != nil }
     let eligible = pack.labels.filter { !$0.value.isEmpty && labels[$0.key] != nil }
-    let targets = Localized.QuickSearch.targetKeys
+    let plain = eligible.filter { !$0.key.contains("%") }
+    displayFormats = Self.displayFormats(in: eligible)
 
-    // The translation repo should check "title", "Column" and "Item" for snippet delimiters
-    let plain = eligible.filter { key, _ in
-      !key.contains("%") && !targets.contains(key)
-    }
-
-    var formats = Self.displayFormats(in: eligible)
-    quickSearchTargets = eligible.filter { targets.contains($0.key) }
-    if quickSearchTargets.isEmpty {
-      formats.removeValue(forKey: Localized.QuickSearch.placeholderFormat.key)
-    }
-
-    displayFormats = formats
     guard !plain.isEmpty || !overrides.isEmpty || !displayFormats.isEmpty else {
       throw Failure.emptyTranslation
     }
@@ -240,8 +219,6 @@ private extension AppStrings {
     case invalidLanguage
     case invalidFile
     case emptyTranslation
-    case invalidTable
-    case missingResources
   }
 
   static func decode(_ data: Data) throws -> LanguagePack {
@@ -293,14 +270,11 @@ private extension AppStrings {
   }
 
   static func table(_ url: URL) throws -> [String: String] {
-    let data = try read(url)
-    guard let strings = try PropertyListSerialization.propertyList(
-      from: data,
-      format: nil
-    ) as? [String: String] else {
-      throw Failure.invalidTable
+    let data = try Data(contentsOf: url)
+    guard let strings = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String] else {
+      throw CocoaError(.fileReadCorruptFile, userInfo: [NSURLErrorKey: url])
     }
 
-    return strings.filter { !$0.value.isEmpty }
+    return strings
   }
 }
