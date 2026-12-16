@@ -40,6 +40,12 @@
                                                 <action selector="openSettingsJSON:" target="Voe-Tx-rLC" id="IEe-p5-MWL"/>
                                             </connections>
                                         </menuItem>
+                                        <menuItem image="globe" catalog="system" preferredImageVisibility="visible" hidden="YES" id="mQn-GD-tPR" userLabel="Restore Default Language">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="restoreDefaultLanguage:" target="Voe-Tx-rLC" id="rDq-OJ-hzM"/>
+                                            </connections>
+                                        </menuItem>
                                         <menuItem isSeparatorItem="YES" id="wFC-TO-SCJ"/>
                                         <menuItem title="Services" secondaryImage="gearshape.2" catalog="system" id="NMo-om-nkz">
                                             <modifierMask key="keyEquivalentModifierMask"/>
@@ -109,6 +115,9 @@
                                             </connections>
                                         </menuItem>
                                     </items>
+                                    <connections>
+                                        <outlet property="delegate" destination="Voe-Tx-rLC" id="o9u-QH-dwN"/>
+                                    </connections>
                                 </menu>
                             </menuItem>
                             <menuItem title="File" id="dMs-cI-mzQ">
@@ -1108,6 +1117,7 @@ Gw
                         <outlet property="presentUpdateItem" destination="Jc8-2v-hRb" id="Ywd-5S-qLn"/>
                         <outlet property="reopenFileMenu" destination="sPG-vJ-QST" id="6e4-Zg-kFp"/>
                         <outlet property="restartUpdateItem" destination="CtF-Ha-tmF" id="2Nf-Yp-0T9"/>
+                        <outlet property="restoreDefaultLanguageItem" destination="mQn-GD-tPR" id="v0F-Dx-Vdi"/>
                         <outlet property="textFormatMenu" destination="yy7-cF-JbT" id="FfG-yi-NE6"/>
                         <outlet property="windowFloatingItem" destination="0C5-FE-fvI" id="hM7-gl-t1f"/>
                     </connections>
@@ -1165,6 +1175,7 @@ Gw
         <image name="equal" catalog="system" width="12" height="8"/>
         <image name="gear" catalog="system" width="17" height="17"/>
         <image name="gearshape.2" catalog="system" width="20" height="16"/>
+        <image name="globe" catalog="system" width="15" height="15"/>
         <image name="info.circle" catalog="system" width="15" height="15"/>
         <image name="italic" catalog="system" width="10" height="12"/>
         <image name="list.bullet.clipboard" catalog="system" width="14" height="19"/>

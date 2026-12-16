@@ -80,10 +80,13 @@ struct AppCustomization {
   }
 
   var fileURL: URL {
-    ApplicationEnvironment.documentsDirectory.appending(
+    let url = ApplicationEnvironment.documentsDirectory.appending(
       path: fileType.fileName,
       directoryHint: fileType.isDirectory ? .isDirectory : .notDirectory
-    ).resolvingSymbolicLink
+    )
+
+    // Installing a pack must only replace the file in MarkEdit's Documents folder
+    return fileType == .languageOverride ? url : url.resolvingSymbolicLink
   }
 
   var fileContents: String {

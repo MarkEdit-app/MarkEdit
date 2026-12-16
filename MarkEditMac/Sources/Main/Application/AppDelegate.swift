@@ -15,6 +15,7 @@ import MarkEditKit
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
   @IBOutlet weak var mainAppMenuItem: NSMenuItem?
+  @IBOutlet weak var restoreDefaultLanguageItem: NSMenuItem?
 
   @IBOutlet weak var mainFileMenu: NSMenu?
   @IBOutlet weak var mainEditMenu: NSMenu?
@@ -242,6 +243,11 @@ extension AppDelegate {
     }
 
     for url in urls {
+      if LanguagePackInstaller.handles(url) {
+        LanguagePackInstaller.open(url)
+        continue
+      }
+
       // https://github.com/MarkEdit-app/MarkEdit/wiki/Manual#using-url-schemes
       let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
       switch components?.host {

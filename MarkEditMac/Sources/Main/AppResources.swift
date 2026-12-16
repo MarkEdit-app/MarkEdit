@@ -21,8 +21,8 @@ import MarkEditCore
 // built-in language explicitly if the translation is missing or invalid.
 //
 // Quick Search also keeps its target keys so it can translate a whole phrase or none of it.
-// Credential reads and extension installs from raw URLs always use built-in prompt text
-// and buttons. Keep those declarations in AppStrings+Extras.swift.
+// Credential reads, raw-URL extension installs and language pack changes use built-in
+// prompts. Keep them outside the files used by the "Export Language Pack Keys" build phase.
 enum Localized {
   enum General {
     static let safeModeAppName = String(localized: "MarkEdit (Safe Mode)", bundle: .appStrings, comment: "App menu title when running without customizations")

@@ -66,9 +66,17 @@ extension LocalizedStringResource {
   /// A French pack can make French the app language without adding French resources
   /// to the main bundle. An implicit lookup could then return English instead of Chinese.
   func builtInString(strings: AppStrings? = .current) -> String {
+    localized(in: strings?.builtInLocale)
+  }
+
+  func recoveryString(strings: AppStrings? = .current) -> String {
+    localized(in: strings?.recoveryLocale)
+  }
+
+  private func localized(in locale: Locale?) -> String {
     var resource = self
-    if let strings {
-      resource.locale = strings.builtInLocale
+    if let locale {
+      resource.locale = locale
     }
 
     return String(localized: resource)

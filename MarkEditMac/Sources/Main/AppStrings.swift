@@ -30,6 +30,7 @@ final class AppStrings: Sendable {
   let hasLocalizedMenu: Bool
   let launchLanguage: String
   let builtInLocale: Locale
+  let recoveryLocale: Locale
 
   private let displayFormats: [String: String]
   private let quickSearchTargets: [String: String]
@@ -100,29 +101,75 @@ final class AppStrings: Sendable {
     return try AppStrings(contentsOf: location)
   }
 
-  init(contentsOf url: URL, preferences: [String] = Locale.preferredLanguages) throws {
-    var format = PropertyListSerialization.PropertyListFormat.binary
-    let pack = try PropertyListDecoder().decode(
-      LanguagePack.self,
-      from: Self.read(url),
-      format: &format
-    )
+  /// Validate the exact bytes we'll install, even if the source changes while the alert is open.
+  static func installationCandidate(at url: URL) throws -> (language: String, data: Data) {
+    let data = try read(url)
+    let pack = try decode(data)
+    let candidate = try AppStrings(pack: pack, preferences: Locale.preferredLanguages)
+    candidate.removeTemporaryBundle()
+    return (pack.language, data)
+  }
 
-    guard format == .binary, pack.version == 1 else {
-      throw Failure.unsupportedFormat
+  static func isInvalidPack(_ error: any Error) -> Bool {
+    error is DecodingError || error is Failure
+  }
+
+  convenience init(
+    contentsOf url: URL,
+    preferences: [String] = Locale.preferredLanguages
+  ) throws {
+    try self.init(pack: Self.decode(Self.read(url)), preferences: preferences)
+  }
+
+  func render(key: String, arguments: [any CVarArg]) -> String? {
+    guard let template = displayFormats[key] else {
+      return nil
     }
 
-    let language = pack.language
-    guard language.wholeMatch(of: /[a-z]{2,3}(-[A-Za-z0-9]{2,8})*/) != nil else {
-      throw Failure.invalidLanguage
+    // Substitute once so placeholders inside argument values stay literal
+    var output = ""
+    var start = template.startIndex
+    let placeholders = template.matches(of: #/%(?:([1-9])\$)?[d@]/#)
+    for (offset, match) in placeholders.enumerated() {
+      let index = match.1.flatMap { Int($0) } ?? (offset + 1)
+      guard index <= arguments.count else {
+        Logger.log(.error, "Missing argument for \(key)")
+        return nil
+      }
+
+      output += template[start..<match.range.lowerBound]
+      output += String(describing: arguments[index - 1])
+      start = match.range.upperBound
     }
 
+    return output + template[start...]
+  }
+
+  func quickSearchPlaceholder(for target: String) -> String? {
+    guard let translated = quickSearchTargets[target] else {
+      return nil
+    }
+
+    return render(key: Localized.QuickSearch.placeholderFormat.key, arguments: [translated])
+  }
+
+  func removeTemporaryBundle() {
+    Bundle.removeTemporaryBundle(at: bundle.bundleURL)
+  }
+
+  // MARK: - Private
+
+  private init(pack: LanguagePack, preferences: [String]) throws {
     // Use raw paths so a rejected pack can't lock in the app language during validation
     guard let appResources = Bundle.main.resourceURL else {
       throw Failure.missingResources
     }
 
+    // Keep the language used to install or remove a pack independent of the pack itself
+    recoveryLocale = Locale(identifier: Self.preferredBuiltInLanguage(for: preferences))
+
     // Prefer a built-in translation of the pack's language before falling back to the user's preferences
+    let language = pack.language
     let builtInLanguage = Self.preferredBuiltInLanguage(for: [language] + preferences)
     builtInLocale = Locale(identifier: builtInLanguage)
     launchLanguage = Bundle.preferredLocalizations(
@@ -174,47 +221,48 @@ final class AppStrings: Sendable {
       menu: menu.merging(overrides) { _, translated in translated }
     )
   }
-
-  func render(key: String, arguments: [any CVarArg]) -> String? {
-    guard let template = displayFormats[key] else {
-      return nil
-    }
-
-    // Substitute once so placeholders inside argument values stay literal
-    var output = ""
-    var start = template.startIndex
-    let placeholders = template.matches(of: #/%(?:([1-9])\$)?[d@]/#)
-    for (offset, match) in placeholders.enumerated() {
-      let index = match.1.flatMap { Int($0) } ?? (offset + 1)
-      guard index <= arguments.count else {
-        Logger.log(.error, "Missing argument for \(key)")
-        return nil
-      }
-
-      output += template[start..<match.range.lowerBound]
-      output += String(describing: arguments[index - 1])
-      start = match.range.upperBound
-    }
-
-    return output + template[start...]
-  }
-
-  func quickSearchPlaceholder(for target: String) -> String? {
-    guard let translated = quickSearchTargets[target] else {
-      return nil
-    }
-
-    return render(key: Localized.QuickSearch.placeholderFormat.key, arguments: [translated])
-  }
-
-  func removeTemporaryBundle() {
-    Bundle.removeTemporaryBundle(at: bundle.bundleURL)
-  }
 }
 
 // MARK: - Private
 
 private extension AppStrings {
+  /// The installed .markeditlang file is a binary plist. Partial packs use empty
+  /// dictionaries for tables they don't translate.
+  struct LanguagePack: Decodable {
+    let version: Int
+    let language: String
+    let labels: [String: String]
+    let menu: [String: String]
+  }
+
+  enum Failure: Error {
+    case unsupportedFormat
+    case invalidLanguage
+    case invalidFile
+    case emptyTranslation
+    case invalidTable
+    case missingResources
+  }
+
+  static func decode(_ data: Data) throws -> LanguagePack {
+    var format = PropertyListSerialization.PropertyListFormat.binary
+    let pack = try PropertyListDecoder().decode(
+      LanguagePack.self,
+      from: data,
+      format: &format
+    )
+
+    guard format == .binary, pack.version == 1 else {
+      throw Failure.unsupportedFormat
+    }
+
+    guard pack.language.wholeMatch(of: /[a-z]{2,3}(-[A-Za-z0-9]{2,8})*/) != nil else {
+      throw Failure.invalidLanguage
+    }
+
+    return pack
+  }
+
   // Match sequential or numbered placeholders without passing pack text to String(format:)
   static func displayFormats(in strings: [String: String]) -> [String: String] {
     let token = #/%(?:[1-9]\$)?[d@]|%/#
@@ -233,24 +281,6 @@ private extension AppStrings {
 
       return true
     }
-  }
-
-  /// The installed .markeditlang file is a binary plist. Partial packs use empty
-  /// dictionaries for tables they don't translate.
-  struct LanguagePack: Decodable {
-    let version: Int
-    let language: String
-    let labels: [String: String]
-    let menu: [String: String]
-  }
-
-  enum Failure: Error {
-    case unsupportedFormat
-    case invalidLanguage
-    case invalidFile
-    case emptyTranslation
-    case invalidTable
-    case missingResources
   }
 
   static func read(_ url: URL) throws -> Data {
