@@ -12,10 +12,11 @@ import MarkEditKit
 @main
 final class Application: NSApplication {
   static func main() {
+    AppStrings.prepareLaunchLanguage()
     if ApplicationEnvironment.isRunningTests {
-      // XCTest needs NSApplicationMain, but not the app's startup services.
+      // XCTest needs the application menu, but not the app's startup services.
       AppCustomization.createFiles()
-      _ = NSApplicationMain(CommandLine.argc, CommandLine.unsafeArgv)
+      runApplication()
       return
     }
 
@@ -62,7 +63,7 @@ final class Application: NSApplication {
       AppTheme.selectMigratedCssThemes(pendingIDs: pendingThemeIDs)
     }
 
-    _ = NSApplicationMain(CommandLine.argc, CommandLine.unsafeArgv)
+    runApplication()
   }
 
   override func sendAction(_ action: Selector, to target: Any?, from sender: Any?) -> Bool {
@@ -118,6 +119,32 @@ enum ApplicationEnvironment {
 // MARK: - Private
 
 private extension Application {
+  static func runApplication() {
+    guard let strings = AppStrings.current, strings.hasLocalizedMenu else {
+      _ = NSApplicationMain(CommandLine.argc, CommandLine.unsafeArgv)
+      return
+    }
+
+    guard let nib = NSNib(nibNamed: "Main", bundle: strings.bundle) else {
+      Logger.log(.error, "Cannot load localized menu, using the main storyboard")
+      _ = NSApplicationMain(CommandLine.argc, CommandLine.unsafeArgv)
+      return
+    }
+
+    // The menu nib creates the document controller. Calling NSApplicationMain afterward
+    // would load the same scene from the storyboard and create a second controller.
+    let app = Self.shared
+    var menuObjects: NSArray?
+    guard nib.instantiate(withOwner: app, topLevelObjects: &menuObjects),
+          app.delegate is AppDelegate, app.mainMenu != nil else {
+      preconditionFailure("Unable to instantiate the main menu")
+    }
+
+    withExtendedLifetime(menuObjects) {
+      app.run()
+    }
+  }
+
   func sanitizePasteboard() {
     let textContent = currentEditor?.document?.stringValue
     let lineEndings = AppPreferences.General.defaultLineEndings.characters

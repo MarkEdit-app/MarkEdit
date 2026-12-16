@@ -48,7 +48,7 @@ private extension ExtensionInstaller {
   /// Locates the entry in the Extensions window, where its full details back the decision.
   static func revealInRegistry(id: String) async {
     guard await resolveEntry(id: id) != nil else {
-      presentError(message: String(format: Localized.Extension.notFoundFormat, id))
+      presentError(message: Localized.Extension.notFoundFormat.formatted(id))
       return
     }
 
@@ -105,16 +105,17 @@ private extension ExtensionInstaller {
   }
 
   static func confirm(name: String, source: String) -> Bool {
+    let prompt = Localized.InstallFromURL.self
     let lines = [
-      String(format: Localized.Extension.urlFormat, "[\(source.truncatedForDisplay())](<\(source)>)"),
-      Localized.Extension.unreviewedWarning,
+      String(format: prompt.urlFormat, "[\(source.truncatedForDisplay())](<\(source)>)"),
+      prompt.unreviewedWarning,
     ]
 
     let alert = NSAlert()
-    alert.messageText = String(format: Localized.Extension.confirmTitleFormat, name)
+    alert.messageText = String(format: prompt.confirmTitleFormat, name)
     alert.markdownBody = lines.joined(separator: "\n\n")
-    alert.addButton(withTitle: Localized.Extension.installButton)
-    alert.addButton(withTitle: Localized.General.cancel)
+    alert.addButton(withTitle: prompt.installButton)
+    alert.addButton(withTitle: prompt.cancel)
 
     let response = alert.runModal() == .alertFirstButtonReturn
     return response
@@ -130,7 +131,7 @@ private extension ExtensionInstaller {
       return
     }
 
-    alert.informativeText = String(format: Localized.Extension.installedMessageFormat, id)
+    alert.informativeText = Localized.Extension.installedMessageFormat.formatted(id)
     alert.addButton(withTitle: Localized.Extension.relaunchButton)
     alert.addButton(withTitle: Localized.Extension.laterButton)
 
@@ -151,77 +152,73 @@ private extension ExtensionInstaller {
 
 extension Localized {
   enum Extension {
-    static let confirmTitleFormat = String(localized: "Install “%@”?", comment: "Title (format) for the extension install confirmation")
-    static let installButton = String(localized: "Install", comment: "Button title to confirm installing an extension")
-    static let relaunchButton = String(localized: "Relaunch", comment: "Button title to relaunch the app after installing an extension")
-    static let laterButton = String(localized: "Later", comment: "Button title to postpone relaunching after installing an extension")
-    static let urlFormat = String(localized: "**URL:** %@", comment: "Extension URL line (format) in the install confirmation")
-    static let unreviewedWarning = String(localized: "⚠️ This source is not reviewed by MarkEdit. Only continue if you trust it.", comment: "Caution shown before installing an extension from a raw URL")
-    static let installedTitle = String(localized: "Extension Installed", comment: "Title for the extension installed confirmation")
-    static let installedMessageFormat = String(localized: "Relaunch MarkEdit to start using “%@”.", comment: "Message (format) shown after an extension is installed")
-    static let notFoundFormat = String(localized: "Couldn’t find the extension “%@” in the registry.", comment: "Error when a deep-link id does not resolve in the registry")
-    static let failedTitle = String(localized: "Failed to install the extension.", comment: "Title for a failed extension installation")
-    static let errorTitle = String(localized: "Extension Error", comment: "Title for a failed extension manager action, including uninstalling")
-    static let failedMessage = String(localized: "The extension couldn’t be downloaded or verified.", comment: "Message for a failed extension installation")
-    static let incompatibleFormat = String(localized: "This extension requires MarkEdit %@ or later.", comment: "Error (format) when an extension needs a newer app version")
-    static let updatesAvailableTitle = String(localized: "Extension Updates Available", comment: "Title for the extension updates prompt")
-    static let updateButton = String(localized: "Update", comment: "Button title to install extension updates")
-    static let updatedTitle = String(localized: "Extensions Updated", comment: "Title shown after extensions are updated")
-    static let updatedMessage = String(localized: "Relaunch MarkEdit to use the updated extensions.", comment: "Message shown after extensions are updated")
-    static let writeFailedMessage = String(localized: "The extension files or configuration couldn’t be saved.", comment: "Error when saving an extension or its configuration fails")
+    static let installButton = String(localized: "Install", bundle: .appStrings, comment: "Button title to confirm installing an extension")
+    static let relaunchButton = String(localized: "Relaunch", bundle: .appStrings, comment: "Button title to relaunch the app after installing an extension")
+    static let laterButton = String(localized: "Later", bundle: .appStrings, comment: "Button title to postpone relaunching after installing an extension")
+    static let installedTitle = String(localized: "Extension Installed", bundle: .appStrings, comment: "Title for the extension installed confirmation")
+    static let installedMessageFormat = LocalizedStringResource("Relaunch MarkEdit to start using “%@”.", comment: "Message (format) shown after an extension is installed")
+    static let notFoundFormat = LocalizedStringResource("Couldn’t find the extension “%@” in the registry.", comment: "Error when a deep-link id does not resolve in the registry")
+    static let failedTitle = String(localized: "Failed to install the extension.", bundle: .appStrings, comment: "Title for a failed extension installation")
+    static let errorTitle = String(localized: "Extension Error", bundle: .appStrings, comment: "Title for a failed extension manager action, including uninstalling")
+    static let failedMessage = String(localized: "The extension couldn’t be downloaded or verified.", bundle: .appStrings, comment: "Message for a failed extension installation")
+    static let incompatibleFormat = LocalizedStringResource("This extension requires MarkEdit %@ or later.", comment: "Error (format) when an extension needs a newer app version")
+    static let updatesAvailableTitle = String(localized: "Extension Updates Available", bundle: .appStrings, comment: "Title for the extension updates prompt")
+    static let updateButton = String(localized: "Update", bundle: .appStrings, comment: "Button title to install extension updates")
+    static let updatedTitle = String(localized: "Extensions Updated", bundle: .appStrings, comment: "Title shown after extensions are updated")
+    static let updatedMessage = String(localized: "Relaunch MarkEdit to use the updated extensions.", bundle: .appStrings, comment: "Message shown after extensions are updated")
+    static let writeFailedMessage = String(localized: "The extension files or configuration couldn’t be saved.", bundle: .appStrings, comment: "Error when saving an extension or its configuration fails")
 
     // MARK: - Extensions UI
 
-    static let windowTitle = String(localized: "Extensions", comment: "Title of the extension manager window")
-    static let discover = String(localized: "Discover", comment: "Extension manager mode: browse the registry")
-    static let installed = String(localized: "Installed", comment: "Extension manager mode: installed extensions")
-    static let updates = String(localized: "Updates", comment: "Extension manager mode: installed extensions filtered to those with available updates")
-    static let categories = String(localized: "Categories", comment: "Sidebar heading for extension browse groups")
-    static let themes = String(localized: "Themes", comment: "Theme section of the extension manager")
-    static let editing = String(localized: "Editing", comment: "Extension group for text editing")
-    static let writingAndReview = String(localized: "Writing & Review", comment: "Extension group for writing and reviewing")
-    static let navigation = String(localized: "Navigation", comment: "Extension group for navigation")
-    static let displayAndPreview = String(localized: "Display & Preview", comment: "Extension group for display and preview")
-    static let exportAndPublishing = String(localized: "Export & Publishing", comment: "Extension group for exporting and publishing")
-    static let utilities = String(localized: "Utilities", comment: "Extension group for other tools")
-    static let enabled = String(localized: "Enabled", comment: "Toggle title for enabling an installed extension")
-    static let enabledTooltip = String(localized: "Turn off to keep the extension installed but inactive", comment: "Tooltip explaining the enable switch")
-    static let uninstall = String(localized: "Uninstall", comment: "Button title to uninstall an extension")
-    static let copyRegistryLink = String(localized: "Copy Registry Link", comment: "Menu item to copy an extension's public registry page link")
-    static let copyInstallLink = String(localized: "Copy Install Link", comment: "Menu item to copy an extension's MarkEdit install deep link")
-    static let reveal = String(localized: "Reveal", comment: "Button title to reveal an installed extension file in Finder")
-    static let settingsButton = String(localized: "Settings…", comment: "Button to open Editor settings from an installed CSS theme")
-    static let official = String(localized: "Official", comment: "Badge shown for extensions authored by the MarkEdit-app organization")
-    static let featured = String(localized: "Featured", comment: "Badge shown for featured extensions recommended by MarkEdit")
-    static let local = String(localized: "Local", comment: "Label for a local extension that isn't tracked by the registry")
-    static let uninstallConfirmFormat = String(localized: "Uninstall “%@”?", comment: "Title (format) to confirm uninstalling an extension")
-    static let uninstallConfirmMessage = String(localized: "This removes the installed file.", comment: "Message shown when confirming an extension uninstall")
-    static let updateToFormat = String(localized: "Update to %@", comment: "Button title (format) to update an extension to a version")
-    static let whatsNew = String(localized: "What’s New", comment: "Button revealing an extension's latest release notes in a popover")
-    static let viewRelease = String(localized: "View Release Page", comment: "Button in the release notes popover to open the release page")
-    static let homepage = String(localized: "Homepage", comment: "Link to an extension's homepage")
-    static let actions = String(localized: "Actions", comment: "Toolbar menu of extension manager actions")
-    static let installFromURL = String(localized: "Install from URL…", comment: "Menu item to install an extension from a URL")
-    static let installFromURLTitle = String(localized: "Install Extension from URL", comment: "Title for the install-from-URL prompt")
-    static let openScriptsFolder = String(localized: "Open Scripts Folder", comment: "Menu item to reveal the extensions scripts folder")
-    static let updateBehavior = String(localized: "Update Behavior", comment: "Submenu title for how the app handles extension updates, from never checking to fully automatic")
-    static let behaviorNever = String(localized: "Never Check", comment: "Update behavior: never reach the registry in the background")
-    static let behaviorQuiet = String(localized: "Show Available Updates", comment: "Update behavior: only surface updates in the Extensions window")
-    static let behaviorNotify = String(localized: "Ask Before Updating", comment: "Update behavior: prompt before updating")
-    static let behaviorAutomatic = String(localized: "Update Automatically", comment: "Update behavior: update automatically")
-    static let refresh = String(localized: "Refresh", comment: "Menu item to refetch the extension registry")
-    static let refreshing = String(localized: "Refreshing…", comment: "State shown while the extension list is being refreshed")
-    static let updateAll = String(localized: "Update All", comment: "Menu item to update all extensions with available updates")
-    static let updating = String(localized: "Updating…", comment: "State shown while extensions are being updated")
-    static let officialWebsite = String(localized: "Official Website", comment: "Menu item to open the extensions official website")
-    static let submitExtension = String(localized: "Submit an Extension…", comment: "Menu item to open the extension contributing guide")
-    static let relaunchNotice = String(localized: "Relaunch to apply your changes.", comment: "Notice shown when extension changes need a relaunch")
-    static let retry = String(localized: "Retry", comment: "Button to retry reaching the extension registry")
-    static let registryUnreachable = String(localized: "Couldn’t reach the extension registry.", comment: "Error shown when the registry can't be loaded")
-    static let emptyCatalog = String(localized: "No extensions found.", comment: "Empty state for a catalog or search result list")
-    static let emptyDiscover = String(localized: "No recent releases.", comment: "Empty Discover list when there have been no recent registry releases")
-    static let emptyInstalled = String(localized: "No extensions installed.", comment: "Empty state for installed extensions")
-    static let emptyUpdates = String(localized: "No updates available.", comment: "Empty state when the installed list is filtered to updates only")
+    static let windowTitle = String(localized: "Extensions", bundle: .appStrings, comment: "Title of the extension manager window")
+    static let discover = String(localized: "Discover", bundle: .appStrings, comment: "Extension manager mode: browse the registry")
+    static let installed = String(localized: "Installed", bundle: .appStrings, comment: "Extension manager mode: installed extensions")
+    static let updates = String(localized: "Updates", bundle: .appStrings, comment: "Extension manager mode: installed extensions filtered to those with available updates")
+    static let categories = String(localized: "Categories", bundle: .appStrings, comment: "Sidebar heading for extension browse groups")
+    static let themes = String(localized: "Themes", bundle: .appStrings, comment: "Theme section of the extension manager")
+    static let editing = String(localized: "Editing", bundle: .appStrings, comment: "Extension group for text editing")
+    static let writingAndReview = String(localized: "Writing & Review", bundle: .appStrings, comment: "Extension group for writing and reviewing")
+    static let navigation = String(localized: "Navigation", bundle: .appStrings, comment: "Extension group for navigation")
+    static let displayAndPreview = String(localized: "Display & Preview", bundle: .appStrings, comment: "Extension group for display and preview")
+    static let exportAndPublishing = String(localized: "Export & Publishing", bundle: .appStrings, comment: "Extension group for exporting and publishing")
+    static let utilities = String(localized: "Utilities", bundle: .appStrings, comment: "Extension group for other tools")
+    static let enabled = String(localized: "Enabled", bundle: .appStrings, comment: "Toggle title for enabling an installed extension")
+    static let enabledTooltip = String(localized: "Turn off to keep the extension installed but inactive", bundle: .appStrings, comment: "Tooltip explaining the enable switch")
+    static let uninstall = String(localized: "Uninstall", bundle: .appStrings, comment: "Button title to uninstall an extension")
+    static let copyRegistryLink = String(localized: "Copy Registry Link", bundle: .appStrings, comment: "Menu item to copy an extension's public registry page link")
+    static let copyInstallLink = String(localized: "Copy Install Link", bundle: .appStrings, comment: "Menu item to copy an extension's MarkEdit install deep link")
+    static let reveal = String(localized: "Reveal", bundle: .appStrings, comment: "Button title to reveal an installed extension file in Finder")
+    static let settingsButton = String(localized: "Settings…", bundle: .appStrings, comment: "Button to open Editor settings from an installed CSS theme")
+    static let official = String(localized: "Official", bundle: .appStrings, comment: "Badge shown for extensions authored by the MarkEdit-app organization")
+    static let featured = String(localized: "Featured", bundle: .appStrings, comment: "Badge shown for featured extensions recommended by MarkEdit")
+    static let local = String(localized: "Local", bundle: .appStrings, comment: "Label for a local extension that isn't tracked by the registry")
+    static let uninstallConfirmFormat = LocalizedStringResource("Uninstall “%@”?", comment: "Title (format) to confirm uninstalling an extension")
+    static let uninstallConfirmMessage = String(localized: "This removes the installed file.", bundle: .appStrings, comment: "Message shown when confirming an extension uninstall")
+    static let updateToFormat = LocalizedStringResource("Update to %@", comment: "Button title (format) to update an extension to a version")
+    static let whatsNew = String(localized: "What’s New", bundle: .appStrings, comment: "Button revealing an extension's latest release notes in a popover")
+    static let viewRelease = String(localized: "View Release Page", bundle: .appStrings, comment: "Button in the release notes popover to open the release page")
+    static let homepage = String(localized: "Homepage", bundle: .appStrings, comment: "Link to an extension's homepage")
+    static let actions = String(localized: "Actions", bundle: .appStrings, comment: "Toolbar menu of extension manager actions")
+    static let installFromURL = String(localized: "Install from URL…", bundle: .appStrings, comment: "Menu item to install an extension from a URL")
+    static let openScriptsFolder = String(localized: "Open Scripts Folder", bundle: .appStrings, comment: "Menu item to reveal the extensions scripts folder")
+    static let updateBehavior = String(localized: "Update Behavior", bundle: .appStrings, comment: "Submenu title for how the app handles extension updates, from never checking to fully automatic")
+    static let behaviorNever = String(localized: "Never Check", bundle: .appStrings, comment: "Update behavior: never reach the registry in the background")
+    static let behaviorQuiet = String(localized: "Show Available Updates", bundle: .appStrings, comment: "Update behavior: only surface updates in the Extensions window")
+    static let behaviorNotify = String(localized: "Ask Before Updating", bundle: .appStrings, comment: "Update behavior: prompt before updating")
+    static let behaviorAutomatic = String(localized: "Update Automatically", bundle: .appStrings, comment: "Update behavior: update automatically")
+    static let refresh = String(localized: "Refresh", bundle: .appStrings, comment: "Menu item to refetch the extension registry")
+    static let refreshing = String(localized: "Refreshing…", bundle: .appStrings, comment: "State shown while the extension list is being refreshed")
+    static let updateAll = String(localized: "Update All", bundle: .appStrings, comment: "Menu item to update all extensions with available updates")
+    static let updating = String(localized: "Updating…", bundle: .appStrings, comment: "State shown while extensions are being updated")
+    static let officialWebsite = String(localized: "Official Website", bundle: .appStrings, comment: "Menu item to open the extensions official website")
+    static let submitExtension = String(localized: "Submit an Extension…", bundle: .appStrings, comment: "Menu item to open the extension contributing guide")
+    static let relaunchNotice = String(localized: "Relaunch to apply your changes.", bundle: .appStrings, comment: "Notice shown when extension changes need a relaunch")
+    static let retry = String(localized: "Retry", bundle: .appStrings, comment: "Button to retry reaching the extension registry")
+    static let registryUnreachable = String(localized: "Couldn’t reach the extension registry.", bundle: .appStrings, comment: "Error shown when the registry can't be loaded")
+    static let emptyCatalog = String(localized: "No extensions found.", bundle: .appStrings, comment: "Empty state for a catalog or search result list")
+    static let emptyDiscover = String(localized: "No recent releases.", bundle: .appStrings, comment: "Empty Discover list when there have been no recent registry releases")
+    static let emptyInstalled = String(localized: "No extensions installed.", bundle: .appStrings, comment: "Empty state for installed extensions")
+    static let emptyUpdates = String(localized: "No updates available.", bundle: .appStrings, comment: "Empty state when the installed list is filtered to updates only")
   }
 }
 
@@ -229,7 +226,7 @@ extension Localized.Extension {
   /// User-facing message for an install/update failure.
   static func failureMessage(for error: Error) -> String {
     if case ExtensionDownloader.Failure.incompatible(let minAppVersion) = error {
-      return String(format: incompatibleFormat, minAppVersion)
+      return incompatibleFormat.formatted(minAppVersion)
     }
 
     if error as? ExtensionDownloader.Failure == .writeFailed {

@@ -507,7 +507,7 @@ extension EditorViewController: EditorModuleSecretStorageDelegate {
     alert.informativeText = String(format: Localized.SecretStorage.message, key, displayPath)
     alert.addButton(withTitle: Localized.SecretStorage.allowThisRead)
 
-    let learnMoreButton = alert.addButton(withTitle: Localized.General.learnMore)
+    let learnMoreButton = alert.addButton(withTitle: Localized.SecretStorage.learnMore)
     learnMoreButton.addAction {
       NSWorkspace.shared.safelyOpenURL(string: "https://github.com/MarkEdit-app/MarkEdit/wiki/Manual#extension-credentials")
     }

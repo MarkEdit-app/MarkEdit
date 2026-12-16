@@ -261,7 +261,7 @@ private extension ExtensionsRowView {
     if let updateVersion = item.updateVersion {
       // Stays enabled, clicking it explains the requirement
       let requirement = item.unmetAppVersion.map {
-        String(format: Localized.Extension.incompatibleFormat, $0)
+        Localized.Extension.incompatibleFormat.formatted($0)
       }
 
       busyControl {
@@ -270,7 +270,7 @@ private extension ExtensionsRowView {
             await model.updateExtension(item)
           }
         }
-        .help(requirement ?? String(format: Localized.Extension.updateToFormat, updateVersion))
+        .help(requirement ?? Localized.Extension.updateToFormat.formatted(updateVersion))
       }
     }
   }
@@ -296,7 +296,7 @@ private extension ExtensionsRowView {
         title
       }
     }
-    .accessibilityLabel(String(format: Localized.Extension.updateToFormat, version))
+    .accessibilityLabel(Localized.Extension.updateToFormat.formatted(version))
   }
 
   @ViewBuilder

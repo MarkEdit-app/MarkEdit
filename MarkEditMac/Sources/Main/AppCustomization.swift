@@ -25,6 +25,7 @@ struct AppCustomization {
     case pandoc
     case statisticsRules
     case settings
+    case languageOverride
     case extensions
 
     var fileName: String {
@@ -37,6 +38,7 @@ struct AppCustomization {
       case .pandoc: return "pandoc.yaml"
       case .statisticsRules: return "statistics-rules.json"
       case .settings: return "settings.json"
+      case .languageOverride: return "user.markeditlang"
       case .extensions: return "extensions.json"
       }
     }
@@ -57,6 +59,7 @@ struct AppCustomization {
   static let pandoc = Self(fileType: .pandoc)
   static let statisticsRules = Self(fileType: .statisticsRules)
   static let settings = Self(fileType: .settings)
+  static let languageOverride = Self(fileType: .languageOverride)
   static let extensions = Self(fileType: .extensions)
 
   static func createFiles() {

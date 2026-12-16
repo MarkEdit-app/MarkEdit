@@ -12,7 +12,7 @@ import AppKit
 extension ExtensionsWindowController: ExtensionsPresenting {
   func confirmUninstall(name: String) async -> Bool {
     let alert = NSAlert()
-    alert.messageText = String(format: Localized.Extension.uninstallConfirmFormat, name)
+    alert.messageText = Localized.Extension.uninstallConfirmFormat.formatted(name)
     alert.informativeText = Localized.Extension.uninstallConfirmMessage
     alert.addButton(withTitle: Localized.Extension.uninstall).hasDestructiveAction = true
     alert.addButton(withTitle: Localized.General.cancel)
