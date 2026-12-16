@@ -2,6 +2,8 @@
 //  AppStringsTests.swift
 //  MarkEditMacTests
 //
+//  Created by cyan on 12/16/26.
+//
 
 import AppKit
 import XCTest
@@ -52,6 +54,7 @@ final class AppStringsTests: XCTestCase {
     XCTAssertEqual(String(localized: "Column", bundle: bundle), "Colonne")
     XCTAssertEqual(String(localized: "Item", bundle: bundle), "Élément")
     XCTAssertEqual(String(localized: "Italic", bundle: bundle), "Italique")
+    XCTAssertEqual(Localized.QuickSearch.placeholder(for: .contents, bundle: bundle), "Recherche rapide\u{a0}: texte")
     XCTAssertTrue(strings.hasLocalizedMenu)
     XCTAssertNotNil(NSNib(nibNamed: "Main", bundle: bundle))
     XCTAssertEqual(bundle.localizedString(forKey: "WAq-55-Lug.title", value: nil, table: "Main"), "Gras")
@@ -123,11 +126,6 @@ final class AppStringsTests: XCTestCase {
       Localized.Scripting.jsEvaluationErrorMessage.formatted(4, 7, "error %1$d", strings: strings),
       "Échec de l’évaluation JavaScript à la ligne 4, colonne 7\u{a0}: error %1$d"
     )
-
-    XCTAssertEqual(
-      Localized.QuickSearch.placeholder(for: Localized.QuickSearch.contentsTarget, strings: strings),
-      "Recherche rapide\u{a0}: texte"
-    )
   }
 
   func testRecoveryLanguageIgnoresMatchingBuiltInPackLanguage() throws {
@@ -150,8 +148,7 @@ final class AppStringsTests: XCTestCase {
       "Unavailable Bookmark %d": "Signet %@",
       "JavaScript evaluation failed at line %d, column %d: %@": "%3$@ (%1$d, %2$d)",
       "Wrong file extension for type “%@”, use “.%@” instead.": "Type %@ : utilisez .%@",
-      "Quick Search for %@": "Chercher %1$@ %@",
-      "text": "texte",
+      "Update to %@": "Mettre à jour vers %1$@ %@",
     ])
 
     let strings = try load(pack)
@@ -160,26 +157,21 @@ final class AppStringsTests: XCTestCase {
     XCTAssertEqual(Localized.Scripting.extensionMismatchErrorMessage.formatted("A %@", "md", strings: strings), "Type A %@ : utilisez .md")
     XCTAssertEqual(Localized.Bookmarks.unavailable.formatted(1, strings: strings), Localized.Bookmarks.unavailable.formatted(1, strings: nil))
 
-    let target = Localized.QuickSearch.contentsTarget
-    XCTAssertEqual(Localized.QuickSearch.placeholder(for: target, strings: strings), Localized.QuickSearch.placeholder(for: target, strings: nil))
+    let update = Localized.Extension.updateToFormat
+    XCTAssertEqual(update.formatted("1.0", strings: strings), update.formatted("1.0", strings: nil))
   }
 
-  func testPartialQuickSearchUsesOneLanguagePerPlaceholder() throws {
-    let pack = try makePack(labels: ["Quick Search for %@": "Chercher %@", "headings": "titres"])
+  func testQuickSearchFallsBackPerPhrase() throws {
+    let pack = try makePack(labels: ["Quick Search for headings": "Rechercher des titres"])
     let search = Localized.QuickSearch.self
-    let strings = try load(pack)
-    XCTAssertEqual(search.placeholder(for: search.headingsTarget, strings: strings), "Chercher titres")
-    XCTAssertEqual(search.placeholder(for: search.allTarget, strings: strings), search.placeholder(for: search.allTarget, strings: nil))
-
-    let chinese = try load(pack, preferences: ["fr", "zh-Hant"])
-    XCTAssertEqual(search.placeholder(for: search.headingsTarget, strings: chinese), "Chercher titres")
-    XCTAssertEqual(search.placeholder(for: search.allTarget, strings: chinese), "快速搜尋檔案、文字與指令")
+    let strings = try load(pack, preferences: ["fr", "zh-Hant"])
+    XCTAssertEqual(search.placeholder(for: .headings, bundle: strings.bundle), "Rechercher des titres")
+    XCTAssertEqual(search.placeholder(for: .all, bundle: strings.bundle), "快速搜尋檔案、文字與指令")
   }
 
   func testUnusableKeysDoNotActivatePack() throws {
-    for key in ["Obsolete key", "Allow This Read", "Don’t Allow Read", "Learn More…", "headings", "Quick Search for %@"] {
-      let translation = key == "Quick Search for %@" ? "Chercher %@" : "Exemple"
-      let pack = try makePack(labels: [key: translation])
+    for key in ["Obsolete key", "Allow This Read", "Don’t Allow Read", "Learn More…"] {
+      let pack = try makePack(labels: [key: "Exemple"])
       XCTAssertThrowsError(try load(pack), key)
     }
 
@@ -517,15 +509,9 @@ private extension AppStringsTests {
     return pack
   }
 
-  func load(_ pack: URL, preferences: [String]? = nil) throws -> AppStrings {
-    let strings: AppStrings
-    if let preferences {
-      strings = try AppStrings(contentsOf: pack, preferences: preferences)
-    } else {
-      let loaded = try AppStrings.load(from: pack, safeMode: false)
-      strings = try XCTUnwrap(loaded)
-    }
-
+  func load(_ pack: URL, preferences: [String] = Locale.preferredLanguages) throws -> AppStrings {
+    let loaded = try AppStrings.load(from: pack, safeMode: false, preferences: preferences)
+    let strings = try XCTUnwrap(loaded)
     addTeardownBlock { strings.removeTemporaryBundle() }
     return strings
   }
