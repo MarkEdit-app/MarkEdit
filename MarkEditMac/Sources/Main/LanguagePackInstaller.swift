@@ -86,14 +86,18 @@ enum LanguagePackInstaller {
     relaunch()
   }
 
-  static func updateRestoreMenuItem(_ item: NSMenuItem) {
-    // Safe Mode bypasses the pack but must still allow removing it
-    let url = AppCustomization.languageOverride.fileURL
+  static func updateMenuItem(_ item: NSMenuItem) {
     var isDirectory: ObjCBool = false
-    item.isHidden = !FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
-      || isDirectory.boolValue
-
-    item.title = Localized.LanguagePack.restoreDefaultLanguage + "…"
+    if FileManager.default.fileExists(
+      atPath: AppCustomization.languageOverride.fileURL.path(percentEncoded: false),
+      isDirectory: &isDirectory
+    ) && !isDirectory.boolValue {
+      item.title = Localized.LanguagePack.restoreDefaultLanguage + "…"
+      item.action = #selector(AppDelegate.restoreDefaultLanguage(_:))
+    } else {
+      item.title = Localized.LanguagePack.getLanguagePacks
+      item.action = #selector(AppDelegate.getLanguagePacks(_:))
+    }
   }
 
   static func restore(
@@ -131,6 +135,7 @@ enum LanguagePackInstaller {
 
 private extension Localized {
   enum LanguagePack {
+    static let getLanguagePacks = LocalizedStringResource("Get Language Packs…", comment: "Command in the MarkEdit menu to open the language pack website").recoveryString()
     static let titleFormat = LocalizedStringResource("Install %@?", comment: "Language pack confirmation title, with the localized language name").recoveryString()
     static let messageFormat = LocalizedStringResource("This replaces any installed language pack.\n\nTo remove this pack, choose “%@” from the MarkEdit menu.", comment: "Language pack replacement instructions, with the name of the restore command").recoveryString()
     static let installAndRelaunch = LocalizedStringResource("Install and Relaunch", comment: "Install the language pack and restart MarkEdit immediately").recoveryString()

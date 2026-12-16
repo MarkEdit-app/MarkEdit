@@ -190,6 +190,7 @@ final class AppStringsTests: XCTestCase {
       "Allow This Read": "Override",
       "Don’t Allow Read": "Override",
       "Learn More…": "Override",
+      "Get Language Packs…": "Override",
       "Restore Default Language": "Override",
       "Restore the default language?": "Override",
       "This removes the installed language pack.": "Override",
@@ -343,21 +344,24 @@ extension AppStringsTests {
     XCTAssertEqual(offered, [second])
   }
 
-  func testRestoreMenuTracksInstalledFileEvenWithoutAnActivePack() throws {
+  func testLanguagePackMenuTracksInstalledFileEvenWithoutAnActivePack() throws {
     let delegate = try XCTUnwrap(NSApp.delegate as? AppDelegate)
     let menu = try XCTUnwrap(delegate.mainAppMenuItem?.submenu)
-    let item = try XCTUnwrap(delegate.restoreDefaultLanguageItem)
+    let item = try XCTUnwrap(delegate.languagePackItem)
     XCTAssertIdentical(item.menu, menu)
     XCTAssertIdentical(item.target, delegate)
-    XCTAssertTrue(delegate.responds(to: try XCTUnwrap(item.action)))
+
     menu.delegate?.menuNeedsUpdate?(menu)
-    XCTAssertTrue(item.isHidden)
+    XCTAssertFalse(item.isHidden)
+    XCTAssertEqual(item.title, String(localized: "Get Language Packs…"))
+    XCTAssertEqual(item.action, #selector(AppDelegate.getLanguagePacks(_:)))
 
     let destination = AppCustomization.languageOverride.fileURL
     try FileManager.default.copyItem(at: fixture, to: destination)
     menu.delegate?.menuNeedsUpdate?(menu)
     XCTAssertFalse(item.isHidden)
     XCTAssertEqual(item.title, String(localized: "Restore Default Language") + "…")
+    XCTAssertEqual(item.action, #selector(AppDelegate.restoreDefaultLanguage(_:)))
 
     LanguagePackInstaller.restore(
       present: { alert in
@@ -384,7 +388,8 @@ extension AppStringsTests {
 
     XCTAssertTrue(relaunched)
     menu.delegate?.menuNeedsUpdate?(menu)
-    XCTAssertTrue(item.isHidden)
+    XCTAssertEqual(item.title, String(localized: "Get Language Packs…"))
+    XCTAssertEqual(item.action, #selector(AppDelegate.getLanguagePacks(_:)))
   }
 
   func testRestoreDoesNotRemoveADirectoryOrRelaunchOnFailure() throws {
@@ -395,8 +400,8 @@ extension AppStringsTests {
     }
 
     let item = NSMenuItem()
-    LanguagePackInstaller.updateRestoreMenuItem(item)
-    XCTAssertTrue(item.isHidden)
+    LanguagePackInstaller.updateMenuItem(item)
+    XCTAssertEqual(item.action, #selector(AppDelegate.getLanguagePacks(_:)))
 
     var alerts = [NSAlert]()
     LanguagePackInstaller.restore(

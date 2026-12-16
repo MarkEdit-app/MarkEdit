@@ -40,10 +40,10 @@
                                                 <action selector="openSettingsJSON:" target="Voe-Tx-rLC" id="IEe-p5-MWL"/>
                                             </connections>
                                         </menuItem>
-                                        <menuItem image="globe" catalog="system" preferredImageVisibility="visible" hidden="YES" id="mQn-GD-tPR" userLabel="Restore Default Language">
+                                        <menuItem image="globe" catalog="system" preferredImageVisibility="visible" id="mQn-GD-tPR" userLabel="Language Packs">
                                             <modifierMask key="keyEquivalentModifierMask"/>
                                             <connections>
-                                                <action selector="restoreDefaultLanguage:" target="Voe-Tx-rLC" id="rDq-OJ-hzM"/>
+                                                <action selector="getLanguagePacks:" target="Voe-Tx-rLC" id="rDq-OJ-hzM"/>
                                             </connections>
                                         </menuItem>
                                         <menuItem isSeparatorItem="YES" id="wFC-TO-SCJ"/>
@@ -1101,6 +1101,7 @@ Gw
                         <outlet property="formatNumberingItem" destination="vhv-qY-5Gc" id="rOt-cw-00U"/>
                         <outlet property="formatTodoItem" destination="DZc-Ee-Asp" id="O5Q-gx-Kg0"/>
                         <outlet property="ignoreUpdateItem" destination="he5-WD-tCA" id="Zjr-Ee-iYb"/>
+                        <outlet property="languagePackItem" destination="mQn-GD-tPR" id="v0F-Dx-Vdi"/>
                         <outlet property="lineEndingsCRItem" destination="ANU-wC-fmd" id="mWb-3A-dYc"/>
                         <outlet property="lineEndingsCRLFItem" destination="mc2-DH-5Iy" id="w6F-ls-MGF"/>
                         <outlet property="lineEndingsLFItem" destination="qOk-v8-kKx" id="4t7-oc-c7R"/>
@@ -1117,7 +1118,6 @@ Gw
                         <outlet property="presentUpdateItem" destination="Jc8-2v-hRb" id="Ywd-5S-qLn"/>
                         <outlet property="reopenFileMenu" destination="sPG-vJ-QST" id="6e4-Zg-kFp"/>
                         <outlet property="restartUpdateItem" destination="CtF-Ha-tmF" id="2Nf-Yp-0T9"/>
-                        <outlet property="restoreDefaultLanguageItem" destination="mQn-GD-tPR" id="v0F-Dx-Vdi"/>
                         <outlet property="textFormatMenu" destination="yy7-cF-JbT" id="FfG-yi-NE6"/>
                         <outlet property="windowFloatingItem" destination="0C5-FE-fvI" id="hM7-gl-t1f"/>
                     </connections>

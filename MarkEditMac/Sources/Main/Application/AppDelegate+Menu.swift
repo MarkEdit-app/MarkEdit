@@ -14,8 +14,8 @@ extension AppDelegate: NSMenuDelegate {
   func menuNeedsUpdate(_ menu: NSMenu) {
     switch menu {
     case mainAppMenuItem?.submenu:
-      if let restoreDefaultLanguageItem {
-        LanguagePackInstaller.updateRestoreMenuItem(restoreDefaultLanguageItem)
+      if let languagePackItem {
+        LanguagePackInstaller.updateMenuItem(languagePackItem)
       }
     case mainFileMenu:
       reconfigureMainFileMenu(document: currentDocument)
@@ -226,18 +226,22 @@ extension AppDelegate {
   @IBAction func manageExtensions(_ sender: Any?) {
     ExtensionsWindowController.shared.present()
   }
-}
 
-// MARK: - Private
+  @IBAction func getLanguagePacks(_ sender: Any?) {
+    NSWorkspace.shared.safelyOpenURL(string: "https://markedit-app.github.io/localizations/")
+  }
 
-private extension AppDelegate {
   @IBAction func restoreDefaultLanguage(_ sender: Any?) {
     LanguagePackInstaller.restore(
       present: { $0.runModal() },
       relaunch: { NSApp.relaunchSafely(sender) }
     )
   }
+}
 
+// MARK: - Private
+
+private extension AppDelegate {
   @IBAction func launchSafeMode(_ sender: Any?) {
     guard !AppCustomization.isSafeMode else {
       return
