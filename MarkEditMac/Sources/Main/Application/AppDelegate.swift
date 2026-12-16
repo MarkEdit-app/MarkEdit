@@ -15,7 +15,7 @@ import MarkEditKit
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
   @IBOutlet weak var mainAppMenuItem: NSMenuItem?
-  @IBOutlet weak var restoreDefaultLanguageItem: NSMenuItem?
+  @IBOutlet weak var languagePackItem: NSMenuItem?
 
   @IBOutlet weak var mainFileMenu: NSMenu?
   @IBOutlet weak var mainEditMenu: NSMenu?

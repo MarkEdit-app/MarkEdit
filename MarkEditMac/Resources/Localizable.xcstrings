@@ -1908,6 +1908,23 @@
         }
       }
     },
+    "Get Language Packs…" : {
+      "comment" : "Command in the MarkEdit menu to open the language pack website",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取语言包…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "獲取語言套件…"
+          }
+        }
+      }
+    },
     "Get Markdown View Modes" : {
       "comment" : "Button to get the preview extension",
       "localizations" : {
