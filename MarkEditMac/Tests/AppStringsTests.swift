@@ -103,15 +103,12 @@ final class AppStringsTests: XCTestCase {
     for menu in [[:], ["WAq-55-Lug.title": "自訂粗體"]] {
       let pack = try makePack(language: "zh-HK", labels: ["Bold": "自訂粗體"], menu: menu)
       let strings = try load(pack, preferences: ["en"])
-      XCTAssertEqual(strings.launchLanguage, "zh-Hant")
+      XCTAssertEqual(strings.launchLanguage, "zh-HK")
       XCTAssertEqual(String(localized: "Bold", bundle: strings.bundle), "自訂粗體")
       XCTAssertEqual(String(localized: "Italic", bundle: strings.bundle), "斜體")
       XCTAssertEqual(Localized.Search.indexOfMatches.formatted(2, 5, strings: strings), "2/5")
-      XCTAssertEqual(strings.hasLocalizedMenu, !menu.isEmpty)
-
-      if strings.hasLocalizedMenu {
-        XCTAssertEqual(strings.bundle.localizedString(forKey: "K67-Wt-aYF.title", value: nil, table: "Main"), "斜體")
-      }
+      XCTAssertTrue(strings.hasLocalizedMenu)
+      XCTAssertEqual(strings.bundle.localizedString(forKey: "K67-Wt-aYF.title", value: nil, table: "Main"), "斜體")
     }
   }
 

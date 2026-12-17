@@ -10,6 +10,11 @@
 		<string>da</string>
 		<string>de</string>
 		<string>el</string>
+		<string>en-AU</string>
+		<string>en-CA</string>
+		<string>en-GB</string>
+		<string>en-IN</string>
+		<string>en-PH</string>
 		<string>es</string>
 		<string>es-419</string>
 		<string>es-US</string>
@@ -39,6 +44,7 @@
 		<string>tr</string>
 		<string>uk</string>
 		<string>vi</string>
+		<string>zh-HK</string>
 	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>
