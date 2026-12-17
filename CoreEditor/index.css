@@ -37,6 +37,11 @@ html, body {
   outline: none !important;
 }
 
+.cm-editor:not(:focus-within) > .cm-scroller > .cm-cursorLayer {
+  /* CodeMirror can keep cm-focused for 30 seconds after a WebKit context menu opens */
+  display: none;
+}
+
 /* Markdown */
 
 .cm-md-header {
