@@ -45,6 +45,7 @@
 		<string>uk</string>
 		<string>vi</string>
 		<string>zh-HK</string>
+		<string>zh-Hant</string>
 	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>

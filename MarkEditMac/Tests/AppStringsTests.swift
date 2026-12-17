@@ -18,13 +18,15 @@ final class AppStringsTests: XCTestCase {
   func testLaunchLanguagesPreserveBuiltInPreferenceOrder() {
     XCTAssertEqual(AppStrings.preferredBuiltInLanguage(for: ["fr-FR", "en-GB"]), "en")
     XCTAssertEqual(AppStrings.preferredBuiltInLanguage(for: ["fr"]), "en")
-    XCTAssertEqual(AppStrings.preferredBuiltInLanguage(for: ["fr-CA", "zh-HK", "en"]), "zh-Hant")
+    XCTAssertEqual(AppStrings.preferredBuiltInLanguage(for: ["fr-CA", "zh-HK", "en"]), "en")
+    XCTAssertEqual(AppStrings.preferredBuiltInLanguage(for: ["zh-Hant", "en"]), "en")
+    XCTAssertEqual(AppStrings.preferredBuiltInLanguage(for: ["zh-Hant", "zh-CN", "en"]), "zh-Hans")
     XCTAssertEqual(AppStrings.preferredBuiltInLanguage(for: ["de", "fr", "zh-CN"]), "zh-Hans")
     XCTAssertEqual(AppStrings.preferredBuiltInLanguage(for: ["de", "ja"]), "en")
   }
 
   func testInstalledPackTakesPriorityOverLanguagePreferences() throws {
-    for preferences in [["en"], ["zh-Hant", "fr"], ["de", "fr-CA", "en"]] {
+    for preferences in [["en"], ["zh-Hans", "fr"], ["de", "fr-CA", "en"]] {
       let strings = try load(fixture, preferences: preferences)
       XCTAssertEqual(strings.launchLanguage, "fr")
     }
@@ -43,6 +45,19 @@ final class AppStringsTests: XCTestCase {
   func testLaunchWithoutPackUsesBuiltInLanguage() {
     let expected = AppStrings.preferredBuiltInLanguage(for: Locale.preferredLanguages)
     XCTAssertEqual(Bundle.main.preferredLocalizations.first, expected)
+  }
+
+  func testTraditionalChinesePacksUsePreferredBuiltInFallback() throws {
+    for language in ["zh-Hant", "zh-HK"] {
+      let pack = try makePack(language: language, labels: ["Bold": "粗體"], menu: ["WAq-55-Lug.title": "粗體"])
+      let strings = try load(pack, preferences: ["en"])
+      XCTAssertEqual(strings.launchLanguage, language)
+      XCTAssertEqual(String(localized: "Bold", bundle: strings.bundle), "粗體")
+      XCTAssertEqual(String(localized: "Italic", bundle: strings.bundle), "Italic")
+      XCTAssertTrue(strings.hasLocalizedMenu)
+      XCTAssertEqual(strings.bundle.localizedString(forKey: "WAq-55-Lug.title", value: nil, table: "Main"), "粗體")
+      XCTAssertEqual(strings.bundle.localizedString(forKey: "K67-Wt-aYF.title", value: nil, table: "Main"), "Italic")
+    }
   }
 
   func testFrenchPackTranslatesAppAndMenuTogether() throws {
@@ -90,25 +105,27 @@ final class AppStringsTests: XCTestCase {
 
   func testPartialPackUsesSameBuiltInLanguageForLabelsAndFormats() throws {
     let pack = try makePack(labels: ["Bold": "Gras", "Unavailable Bookmark %d": "Signet %@"])
-    let strings = try load(pack, preferences: ["fr", "zh-Hant", "en"])
+    let strings = try load(pack, preferences: ["fr", "zh-Hans", "en"])
     XCTAssertEqual(String(localized: "Bold", bundle: strings.bundle), "Gras")
-    XCTAssertEqual(String(localized: "Italic", bundle: strings.bundle), "斜體")
+    XCTAssertEqual(String(localized: "Italic", bundle: strings.bundle), "斜体")
     XCTAssertEqual(Localized.Search.indexOfMatches.formatted(2, 5, strings: strings), "2/5")
     XCTAssertEqual(Localized.Search.indexOfMatches.formatted(1234, 2345, strings: strings), "1234/2345")
-    XCTAssertEqual(Localized.Bookmarks.unavailable.formatted(2, strings: strings), "無法使用的書籤 2")
-    XCTAssertEqual(Localized.FileVersion.versionCountFormat.formatted(2, strings: strings), "要刪除的版本數：2")
+    XCTAssertEqual(Localized.Bookmarks.unavailable.formatted(2, strings: strings), "不可用的书签 2")
+    XCTAssertEqual(Localized.FileVersion.versionCountFormat.formatted(2, strings: strings), "要删除的版本数：2")
   }
 
   func testPartialPackPrefersMatchingBuiltInTranslations() throws {
-    for menu in [[:], ["WAq-55-Lug.title": "自訂粗體"]] {
-      let pack = try makePack(language: "zh-HK", labels: ["Bold": "自訂粗體"], menu: menu)
+    for menu in [[:], ["WAq-55-Lug.title": "自定义粗体"]] {
+      let pack = try makePack(language: "zh-CN", labels: ["Bold": "自定义粗体"], menu: menu)
       let strings = try load(pack, preferences: ["en"])
-      XCTAssertEqual(strings.launchLanguage, "zh-HK")
-      XCTAssertEqual(String(localized: "Bold", bundle: strings.bundle), "自訂粗體")
-      XCTAssertEqual(String(localized: "Italic", bundle: strings.bundle), "斜體")
+      XCTAssertEqual(strings.launchLanguage, "zh-Hans")
+      XCTAssertEqual(String(localized: "Bold", bundle: strings.bundle), "自定义粗体")
+      XCTAssertEqual(String(localized: "Italic", bundle: strings.bundle), "斜体")
       XCTAssertEqual(Localized.Search.indexOfMatches.formatted(2, 5, strings: strings), "2/5")
-      XCTAssertTrue(strings.hasLocalizedMenu)
-      XCTAssertEqual(strings.bundle.localizedString(forKey: "K67-Wt-aYF.title", value: nil, table: "Main"), "斜體")
+      XCTAssertEqual(strings.hasLocalizedMenu, !menu.isEmpty)
+      if strings.hasLocalizedMenu {
+        XCTAssertEqual(strings.bundle.localizedString(forKey: "K67-Wt-aYF.title", value: nil, table: "Main"), "斜体")
+      }
     }
   }
 
@@ -126,10 +143,10 @@ final class AppStringsTests: XCTestCase {
   }
 
   func testRecoveryLanguageIgnoresMatchingBuiltInPackLanguage() throws {
-    let pack = try makePack(language: "zh-HK", labels: ["Bold": "自訂粗體", "Cancel": "Override"])
+    let pack = try makePack(language: "zh-CN", labels: ["Bold": "自定义粗体", "Cancel": "Override"])
     let strings = try load(pack, preferences: ["en"])
     let restore = LocalizedStringResource("Restore Default Language")
-    XCTAssertEqual(restore.builtInString(strings: strings), "回復預設語言")
+    XCTAssertEqual(restore.builtInString(strings: strings), "恢复默认语言")
     XCTAssertEqual(restore.recoveryString(strings: strings), "Restore Default Language")
     XCTAssertEqual(LocalizedStringResource("Cancel").recoveryString(strings: strings), "Cancel")
 
@@ -161,9 +178,9 @@ final class AppStringsTests: XCTestCase {
   func testQuickSearchFallsBackPerPhrase() throws {
     let pack = try makePack(labels: ["Quick Search for headings": "Rechercher des titres"])
     let search = Localized.QuickSearch.self
-    let strings = try load(pack, preferences: ["fr", "zh-Hant"])
+    let strings = try load(pack, preferences: ["fr", "zh-Hans"])
     XCTAssertEqual(search.placeholder(for: .headings, bundle: strings.bundle), "Rechercher des titres")
-    XCTAssertEqual(search.placeholder(for: .all, bundle: strings.bundle), "快速搜尋檔案、文字與指令")
+    XCTAssertEqual(search.placeholder(for: .all, bundle: strings.bundle), "快速搜索文件、文本和指令")
   }
 
   func testUnusableKeysDoNotActivatePack() throws {
@@ -212,8 +229,8 @@ final class AppStringsTests: XCTestCase {
       XCTAssertEqual(strings.bundle.localizedString(forKey: key, value: nil, table: nil), value)
     }
 
-    let chinese = try load(pack, preferences: ["fr", "zh-Hant", "en"])
-    XCTAssertEqual(LocalizedStringResource("Allow This Read").builtInString(strings: chinese), "允許此次讀取")
+    let chinese = try load(pack, preferences: ["fr", "zh-Hans", "en"])
+    XCTAssertEqual(LocalizedStringResource("Allow This Read").builtInString(strings: chinese), "允许此次读取")
   }
 }
 
@@ -239,11 +256,11 @@ extension AppStringsTests {
 
   func testPlainPackUsesBuiltInMenuWhenPackLanguageHasNoStoryboard() throws {
     let pack = try makePack(labels: ["Italic": "Italique"])
-    let strings = try load(pack, preferences: ["zh-Hant", "en"])
+    let strings = try load(pack, preferences: ["zh-Hans", "en"])
     XCTAssertEqual(strings.launchLanguage, "fr")
     XCTAssertTrue(strings.hasLocalizedMenu)
     XCTAssertNotNil(NSNib(nibNamed: "Main", bundle: strings.bundle))
-    XCTAssertEqual(strings.bundle.localizedString(forKey: "K67-Wt-aYF.title", value: nil, table: "Main"), "斜體")
+    XCTAssertEqual(strings.bundle.localizedString(forKey: "K67-Wt-aYF.title", value: nil, table: "Main"), "斜体")
     XCTAssertEqual(String(localized: "Italic", bundle: strings.bundle), "Italique")
   }
 

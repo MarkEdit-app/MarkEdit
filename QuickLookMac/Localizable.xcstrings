@@ -9,12 +9,6 @@
             "state" : "translated",
             "value" : "打开 MarkEdit 以完成设置。"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開 MarkEdit 以完成設定。"
-          }
         }
       }
     },
@@ -26,12 +20,6 @@
             "state" : "translated",
             "value" : "重置窗口大小"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重設視窗大小"
-          }
         }
       }
     },
@@ -42,12 +30,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新启动“快速预览”后生效"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新啟動“快速查看”後生效"
           }
         }
       }
