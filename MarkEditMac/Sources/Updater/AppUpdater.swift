@@ -178,7 +178,7 @@ private extension AppUpdater {
 
   static func presentOSUpdateAlert(newVersion: AppVersion, minOSVer: String, explicitly: Bool) {
     let alert = makeUpdateAlert(newVersion: newVersion)
-    alert.markdownBody = Localized.Updater.needsOSUpdateMessage.formatted(minOSVer)
+    alert.informativeText = Localized.Updater.needsOSUpdateMessage.formatted(minOSVer)
     alert.addButton(withTitle: Localized.Updater.viewReleasePage)
 
     if explicitly {
@@ -237,14 +237,17 @@ private extension AppUpdater {
       }))
     }
 
-    let alert = makeUpdateAlert(newVersion: newVersion, showingDetails: showingDetails)
-    alert.markdownBody = newVersion.body
-
     let showAlert = {
+      let alert = makeUpdateAlert(
+        newVersion: newVersion,
+        showingDetails: showingDetails
+      )
+
       actions.forEach {
         alert.addButton(withTitle: $0.title)
       }
 
+      alert.markdownBody = newVersion.body
       let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
       if actions.indices.contains(index) {
         actions[index].handler()

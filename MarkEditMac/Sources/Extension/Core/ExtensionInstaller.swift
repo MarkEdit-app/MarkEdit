@@ -113,9 +113,9 @@ private extension ExtensionInstaller {
 
     let alert = NSAlert()
     alert.messageText = String(format: prompt.confirmTitleFormat, name)
-    alert.markdownBody = lines.joined(separator: "\n\n")
     alert.addButton(withTitle: prompt.installButton)
     alert.addButton(withTitle: prompt.cancel)
+    alert.markdownBody = lines.joined(separator: "\n\n")
 
     let response = alert.runModal() == .alertFirstButtonReturn
     return response

@@ -8,7 +8,7 @@ import AppKit
 
 public extension NSAlert {
   /**
-   Optional suggested width for `markdownBody`.
+   Optional minimum width for `markdownBody`.
 
    Must be set before assigning the `markdownBody` property.
    */
@@ -27,7 +27,7 @@ public extension NSAlert {
   }
 
   /**
-   Drop-in replacement for `informativeText` with Markdown support.
+   Set after adding buttons so the Markdown body fits the native alert layout.
    */
   var markdownBody: String? {
     get {
@@ -49,6 +49,13 @@ public extension NSAlert {
 // MARK: - Private
 
 private extension NSAlert {
+  final class MarkdownTextView: NSTextView {
+    // Automatic focus scrolls long notes to their midpoint. Keep links and text selectable
+    override var canBecomeKeyView: Bool {
+      NSApp.isFullKeyboardAccessEnabled && super.canBecomeKeyView
+    }
+  }
+
   @MainActor
   private enum AssociatedObjects {
     static var markdownContentWidth: UInt8 = 0
@@ -57,20 +64,13 @@ private extension NSAlert {
 
   private enum Constants {
     static let fontSize: Double = 12
-    static let contentWidth: Double = 220
+    static let expandedWidth: Double = 320
+    static let maxContentHeight: Double = 240
   }
 
   func updateAccessoryView(with markdown: String) {
     let textFont = NSFont.systemFont(ofSize: Constants.fontSize)
     let textColor = NSColor.labelColor
-
-    let textView = NSTextView()
-    textView.textContainer?.lineFragmentPadding = 0
-    textView.font = textFont
-    textView.textColor = textColor
-    textView.drawsBackground = false
-    textView.isEditable = false
-
     let baseAttributes: [NSAttributedString.Key: Any] = [
       .font: textFont,
       .foregroundColor: textColor,
@@ -89,17 +89,39 @@ private extension NSAlert {
       return parsed
     }()
 
-    let textStorage = textView.textStorage
-    textStorage?.setAttributedString(attributedText)
+    // AppKit sizes the alert for the current language and button titles
+    layout()
 
-    let contentSize = CGSize(width: markdownContentWidth ?? Constants.contentWidth, height: 0)
-    textView.frame = CGRect(origin: .zero, size: contentSize)
+    let margins = window.contentView?.layoutMarginsGuide
+    let width = max(margins?.frame.width ?? 220, markdownContentWidth ?? 0)
+    installMarkdownView(for: attributedText, width: width)
+    layout()
+
+    // Tall accessories can switch AppKit to a wide panel with a narrow column of text
+    if width < Constants.expandedWidth, let margins, margins.frame.width > ceil(width) {
+      installMarkdownView(for: attributedText, width: Constants.expandedWidth)
+    }
+  }
+
+  func installMarkdownView(for text: NSAttributedString, width: CGFloat) {
+    let textView = MarkdownTextView()
+    textView.textContainer?.lineFragmentPadding = 0
+    textView.drawsBackground = false
+    textView.isEditable = false
+    textView.autoresizingMask = .width
+    textView.textStorage?.setAttributedString(text)
+    textView.frame.size.width = width
     textView.sizeToFit()
 
-    let wrapper = NSView(frame: textView.frame)
-    wrapper.addSubview(textView)
-    accessoryView = wrapper
-    layout()
+    let height = min(textView.frame.height, Constants.maxContentHeight)
+    let scrollView = NSScrollView(frame: CGRect(x: 0, y: 0, width: width, height: height))
+    scrollView.drawsBackground = false
+    scrollView.documentView = textView
+    scrollView.hasVerticalScroller = textView.frame.height > height
+
+    // AppKit can leave a previously laid-out accessory visible behind its replacement
+    accessoryView?.removeFromSuperview()
+    accessoryView = scrollView
   }
 }
 
