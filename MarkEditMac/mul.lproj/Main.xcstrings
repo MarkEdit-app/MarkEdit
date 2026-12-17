@@ -16,12 +16,6 @@
             "state" : "translated",
             "value" : "保持在顶部"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保持在頂部"
-          }
         }
       }
     },
@@ -39,12 +33,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "版本记录"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "版本紀錄"
           }
         }
       }
@@ -64,12 +52,6 @@
             "state" : "translated",
             "value" : "从剪贴板新建"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從剪貼簿新建"
-          }
         }
       }
     },
@@ -87,12 +69,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查找"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尋找"
           }
         }
       }
@@ -112,12 +88,6 @@
             "state" : "translated",
             "value" : "自定工具栏…"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自定工具列…"
-          }
         }
       }
     },
@@ -132,12 +102,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MarkEdit"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "MarkEdit"
@@ -160,12 +124,6 @@
             "state" : "translated",
             "value" : "上次编辑三个月前"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上次編輯三個月前"
-          }
         }
       }
     },
@@ -183,12 +141,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "转换"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "轉換"
           }
         }
       }
@@ -208,12 +160,6 @@
             "state" : "translated",
             "value" : "拼写"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拼字"
-          }
         }
       }
     },
@@ -231,12 +177,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "语音"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語音"
           }
         }
       }
@@ -256,12 +196,6 @@
             "state" : "translated",
             "value" : "查找"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尋找"
-          }
         }
       }
     },
@@ -279,12 +213,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "进入全屏幕"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "進入全螢幕"
           }
         }
       }
@@ -304,12 +232,6 @@
             "state" : "translated",
             "value" : "退出 MarkEdit"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結束 MarkEdit"
-          }
         }
       }
     },
@@ -327,12 +249,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拷贝路径"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拷貝路徑"
           }
         }
       }
@@ -352,12 +268,6 @@
             "state" : "translated",
             "value" : "关于 MarkEdit"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "關於 MarkEdit"
-          }
         }
       }
     },
@@ -375,12 +285,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "編輯"
           }
         }
       }
@@ -400,12 +304,6 @@
             "state" : "translated",
             "value" : "全部存储"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部儲存"
-          }
         }
       }
     },
@@ -424,12 +322,6 @@
             "state" : "translated",
             "value" : "标题"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標題"
-          }
         }
       }
     },
@@ -444,12 +336,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重做"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "重做"
@@ -485,12 +371,6 @@
             "state" : "translated",
             "value" : "行尾格式"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "行尾格式"
-          }
         }
       }
     },
@@ -505,12 +385,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "引用"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "引用"
@@ -533,12 +407,6 @@
             "state" : "translated",
             "value" : "替换"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "替代"
-          }
         }
       }
     },
@@ -553,12 +421,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "操作指令"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "操作指令"
@@ -581,12 +443,6 @@
             "state" : "translated",
             "value" : "智能拷贝/粘贴"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "智慧型拷貝/貼上"
-          }
         }
       }
     },
@@ -604,12 +460,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拷贝 Pandoc 指令"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拷貝 Pandoc 指令"
           }
         }
       }
@@ -629,12 +479,6 @@
             "state" : "translated",
             "value" : "自动纠正拼写"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自動修正拼字"
-          }
         }
       }
     },
@@ -649,12 +493,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Classic Mac OS (CR)"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Classic Mac OS (CR)"
@@ -677,12 +515,6 @@
             "state" : "translated",
             "value" : "列表"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "列表"
-          }
         }
       }
     },
@@ -700,12 +532,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "向下移动行"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "向下移動行"
           }
         }
       }
@@ -725,12 +551,6 @@
             "state" : "translated",
             "value" : "开发指南"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開發指南"
-          }
         }
       }
     },
@@ -748,12 +568,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打印…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "列印…"
           }
         }
       }
@@ -773,12 +587,6 @@
             "state" : "translated",
             "value" : "窗口"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "視窗"
-          }
         }
       }
     },
@@ -796,12 +604,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主菜单"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "主選單"
           }
         }
       }
@@ -821,12 +623,6 @@
             "state" : "translated",
             "value" : "上次编辑两周前"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上次編輯兩周前"
-          }
         }
       }
     },
@@ -844,12 +640,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "三级标题"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "三級標題"
           }
         }
       }
@@ -869,12 +659,6 @@
             "state" : "translated",
             "value" : "文件"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "檔案"
-          }
         }
       }
     },
@@ -892,12 +676,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "书签"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "書籤"
           }
         }
       }
@@ -917,12 +695,6 @@
             "state" : "translated",
             "value" : "保留最多 100 个版本"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保留最多 100 個版本"
-          }
         }
       }
     },
@@ -940,12 +712,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "插入链接"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "插入連結"
           }
         }
       }
@@ -965,12 +731,6 @@
             "state" : "translated",
             "value" : "设置…"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定…"
-          }
         }
       }
     },
@@ -988,12 +748,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查找所选内容"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "檢索所選內容"
           }
         }
       }
@@ -1013,12 +767,6 @@
             "state" : "translated",
             "value" : "统计数据"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "統計數字"
-          }
         }
       }
     },
@@ -1036,12 +784,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "存储为…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "儲存為…"
           }
         }
       }
@@ -1061,12 +803,6 @@
             "state" : "translated",
             "value" : "内容目录"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "內容目錄"
-          }
         }
       }
     },
@@ -1084,12 +820,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件路径"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "檔案路徑"
           }
         }
       }
@@ -1109,12 +839,6 @@
             "state" : "translated",
             "value" : "转换"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "轉換"
-          }
         }
       }
     },
@@ -1132,12 +856,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "窗口"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "視窗"
           }
         }
       }
@@ -1157,12 +875,6 @@
             "state" : "translated",
             "value" : "较小"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "縮小"
-          }
         }
       }
     },
@@ -1180,12 +892,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打字机模式"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打字機模式"
           }
         }
       }
@@ -1205,12 +911,6 @@
             "state" : "translated",
             "value" : "智能链接"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "智慧型連結"
-          }
         }
       }
     },
@@ -1228,12 +928,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "变为小写"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小寫"
           }
         }
       }
@@ -1253,12 +947,6 @@
             "state" : "translated",
             "value" : "新建标签"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新增標籤"
-          }
         }
       }
     },
@@ -1276,12 +964,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "檔案"
           }
         }
       }
@@ -1301,12 +983,6 @@
             "state" : "translated",
             "value" : "撤销"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還原"
-          }
         }
       }
     },
@@ -1324,12 +1000,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拼写和语法"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拼字和文法檢查"
           }
         }
       }
@@ -1349,12 +1019,6 @@
             "state" : "translated",
             "value" : "关闭"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結束"
-          }
         }
       }
     },
@@ -1373,12 +1037,6 @@
             "state" : "translated",
             "value" : "待办"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "待辦"
-          }
         }
       }
     },
@@ -1393,12 +1051,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "行尾格式"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "行尾格式"
@@ -1421,12 +1073,6 @@
             "state" : "translated",
             "value" : "字体"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "字體"
-          }
         }
       }
     },
@@ -1441,12 +1087,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有本地版本"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有本地版本"
@@ -1469,12 +1109,6 @@
             "state" : "translated",
             "value" : "较大"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "放大"
-          }
         }
       }
     },
@@ -1489,12 +1123,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "表格"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "表格"
@@ -1517,12 +1145,6 @@
             "state" : "translated",
             "value" : "只读模式"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只讀模式"
-          }
         }
       }
     },
@@ -1540,12 +1162,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "帮助"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助說明"
           }
         }
       }
@@ -1565,12 +1181,6 @@
             "state" : "translated",
             "value" : "替换"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "替代"
-          }
         }
       }
     },
@@ -1588,12 +1198,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MarkEdit 帮助"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MarkEdit 輔助說明"
           }
         }
       }
@@ -1613,12 +1217,6 @@
             "state" : "translated",
             "value" : "打开文档目录"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開啟文件目錄"
-          }
         }
       }
     },
@@ -1636,12 +1234,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择上个章节"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇上個章節"
           }
         }
       }
@@ -1661,12 +1253,6 @@
             "state" : "translated",
             "value" : "使用应用打开…"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用應用打開…"
-          }
         }
       }
     },
@@ -1684,12 +1270,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "六级标题"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "六級標題"
           }
         }
       }
@@ -1709,12 +1289,6 @@
             "state" : "translated",
             "value" : "重置为默认"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重置為預設"
-          }
         }
       }
     },
@@ -1732,12 +1306,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "后退"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "後退"
           }
         }
       }
@@ -1757,12 +1325,6 @@
             "state" : "translated",
             "value" : "粘贴"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "貼上"
-          }
         }
       }
     },
@@ -1780,12 +1342,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在访达中找到"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Finder 中找到"
           }
         }
       }
@@ -1805,12 +1361,6 @@
             "state" : "translated",
             "value" : "显示"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示方式"
-          }
         }
       }
     },
@@ -1828,12 +1378,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示拼写和语法"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示拼字和文法檢查"
           }
         }
       }
@@ -1853,12 +1397,6 @@
             "state" : "translated",
             "value" : "文本替换"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "替代文字"
-          }
         }
       }
     },
@@ -1876,12 +1414,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上次编辑六个月前"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上次編輯六個月前"
           }
         }
       }
@@ -1901,12 +1433,6 @@
             "state" : "translated",
             "value" : "智能引号"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "智慧型引號"
-          }
         }
       }
     },
@@ -1924,12 +1450,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加书签…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入書籤…"
           }
         }
       }
@@ -1949,12 +1469,6 @@
             "state" : "translated",
             "value" : "显示"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示方式"
-          }
         }
       }
     },
@@ -1972,12 +1486,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "立即检查文稿"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "立即檢查文件"
           }
         }
       }
@@ -1997,12 +1505,6 @@
             "state" : "translated",
             "value" : "服务"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "服務"
-          }
         }
       }
     },
@@ -2020,12 +1522,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "缩小"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "縮小"
           }
         }
       }
@@ -2045,12 +1541,6 @@
             "state" : "translated",
             "value" : "打开…"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開…"
-          }
         }
       }
     },
@@ -2068,12 +1558,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "代码"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "程式碼"
           }
         }
       }
@@ -2093,12 +1577,6 @@
             "state" : "translated",
             "value" : "导出到 HTML"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輸出為 HTML"
-          }
         }
       }
     },
@@ -2116,12 +1594,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择整行"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇整行"
           }
         }
       }
@@ -2141,12 +1613,6 @@
             "state" : "translated",
             "value" : "打开菜单"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開選單"
-          }
         }
       }
     },
@@ -2164,12 +1630,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "书签"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "書籤"
           }
         }
       }
@@ -2189,12 +1649,6 @@
             "state" : "translated",
             "value" : "自定义指南"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自定義指南"
-          }
         }
       }
     },
@@ -2212,12 +1666,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拷贝路径"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拷貝路徑"
           }
         }
       }
@@ -2237,12 +1685,6 @@
             "state" : "translated",
             "value" : "更新行为…"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更新行為…"
-          }
         }
       }
     },
@@ -2260,12 +1702,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "向上移动行"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "向上移動行"
           }
         }
       }
@@ -2285,12 +1721,6 @@
             "state" : "translated",
             "value" : "斜体"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "斜體"
-          }
         }
       }
     },
@@ -2308,12 +1738,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复原到已存储版本"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "復原到已儲存版本"
           }
         }
       }
@@ -2333,12 +1757,6 @@
             "state" : "translated",
             "value" : "全部显示"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示全部"
-          }
         }
       }
     },
@@ -2356,12 +1774,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一级标题"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一級標題"
           }
         }
       }
@@ -2381,12 +1793,6 @@
             "state" : "translated",
             "value" : "开发者"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開發者"
-          }
         }
       }
     },
@@ -2405,12 +1811,6 @@
             "state" : "translated",
             "value" : "前置全部窗口"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將此程式所有視窗移至最前"
-          }
         }
       }
     },
@@ -2425,12 +1825,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "格式"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "格式"
@@ -2453,12 +1847,6 @@
             "state" : "translated",
             "value" : "Windows (CRLF)"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Windows (CRLF)"
-          }
         }
       }
     },
@@ -2476,12 +1864,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理扩展功能…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "管理擴充功能…"
           }
         }
       }
@@ -2501,12 +1883,6 @@
             "state" : "translated",
             "value" : "扩展功能"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "擴充功能"
-          }
         }
       }
     },
@@ -2524,12 +1900,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检查拼写和语法"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "檢查拼字文法"
           }
         }
       }
@@ -2562,12 +1932,6 @@
             "state" : "translated",
             "value" : "补全"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "補全"
-          }
         }
       }
     },
@@ -2585,12 +1949,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "插入图片"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "插入圖片"
           }
         }
       }
@@ -2610,12 +1968,6 @@
             "state" : "translated",
             "value" : "扩展功能"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "擴充功能"
-          }
         }
       }
     },
@@ -2633,12 +1985,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "服务"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "服務"
           }
         }
       }
@@ -2658,12 +2004,6 @@
             "state" : "translated",
             "value" : "打开最近使用"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開最近使用過的檔案"
-          }
         }
       }
     },
@@ -2681,12 +2021,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切换块注释"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "切換塊註解"
           }
         }
       }
@@ -2706,12 +2040,6 @@
             "state" : "translated",
             "value" : "导出到 PDF"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輸出為 PDF"
-          }
         }
       }
     },
@@ -2729,12 +2057,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隐藏 MarkEdit"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隱藏 MarkEdit"
           }
         }
       }
@@ -2754,12 +2076,6 @@
             "state" : "translated",
             "value" : "快速搜索…"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快速搜尋…"
-          }
         }
       }
     },
@@ -2778,12 +2094,6 @@
             "state" : "translated",
             "value" : "导出到 EPUB"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輸出為 EPUB"
-          }
         }
       }
     },
@@ -2798,12 +2108,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "放大"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "放大"
@@ -2826,12 +2130,6 @@
             "state" : "translated",
             "value" : "查找上一个"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尋找上一個"
-          }
         }
       }
     },
@@ -2849,12 +2147,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最小化"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "縮到最小"
           }
         }
       }
@@ -2874,12 +2166,6 @@
             "state" : "translated",
             "value" : "停止朗读"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停止朗讀"
-          }
         }
       }
     },
@@ -2897,12 +2183,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "水平分割线"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "水平分割線"
           }
         }
       }
@@ -2922,12 +2202,6 @@
             "state" : "translated",
             "value" : "四级标题"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "四級標題"
-          }
         }
       }
     },
@@ -2945,12 +2219,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切换行注释"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "切換行註解"
           }
         }
       }
@@ -2970,12 +2238,6 @@
             "state" : "translated",
             "value" : "删除"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刪除"
-          }
         }
       }
     },
@@ -2993,12 +2255,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上次编辑一年前"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上次編輯一年前"
           }
         }
       }
@@ -3018,12 +2274,6 @@
             "state" : "translated",
             "value" : "向上拷贝行"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "向上拷貝行"
-          }
         }
       }
     },
@@ -3041,12 +2291,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "存储…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "儲存…"
           }
         }
       }
@@ -3066,12 +2310,6 @@
             "state" : "translated",
             "value" : "查找下一个"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尋找下一個"
-          }
         }
       }
     },
@@ -3089,12 +2327,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "页面设置…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定頁面…"
           }
         }
       }
@@ -3114,12 +2346,6 @@
             "state" : "translated",
             "value" : "开发者"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開發者"
-          }
         }
       }
     },
@@ -3134,12 +2360,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS / Unix (LF)"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS / Unix (LF)"
@@ -3162,12 +2382,6 @@
             "state" : "translated",
             "value" : "代码块"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "程式碼塊"
-          }
         }
       }
     },
@@ -3185,12 +2399,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "导出到 RTF"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輸出為 RTF"
           }
         }
       }
@@ -3210,12 +2418,6 @@
             "state" : "translated",
             "value" : "拷贝 Pandoc 指令"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拷貝 Pandoc 指令"
-          }
         }
       }
     },
@@ -3233,12 +2435,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "缩放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "縮放"
           }
         }
       }
@@ -3258,12 +2454,6 @@
             "state" : "translated",
             "value" : "扩大选择区域"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "擴大選擇區域"
-          }
         }
       }
     },
@@ -3281,12 +2471,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "键入时检查拼写"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在輸入時同步檢查拼字"
           }
         }
       }
@@ -3306,12 +2490,6 @@
             "state" : "translated",
             "value" : "重新打开关闭的标签"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新開啟關閉的標籤"
-          }
         }
       }
     },
@@ -3329,12 +2507,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "内容目录"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "內容目錄"
           }
         }
       }
@@ -3354,12 +2526,6 @@
             "state" : "translated",
             "value" : "智能破折号"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "智慧型破折號"
-          }
         }
       }
     },
@@ -3377,12 +2543,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清理历史版本"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清理歷史版本"
           }
         }
       }
@@ -3402,12 +2562,6 @@
             "state" : "translated",
             "value" : "二级标题"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "二級標題"
-          }
         }
       }
     },
@@ -3425,12 +2579,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全选"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全選"
           }
         }
       }
@@ -3450,12 +2598,6 @@
             "state" : "translated",
             "value" : "跳到所选内容"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跳至所選範圍"
-          }
         }
       }
     },
@@ -3473,12 +2615,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检查更新…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "檢查更新…"
           }
         }
       }
@@ -3498,12 +2634,6 @@
             "state" : "translated",
             "value" : "以编码重新打开"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以編碼重新打開"
-          }
         }
       }
     },
@@ -3521,12 +2651,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "块状公式"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "塊狀公式"
           }
         }
       }
@@ -3546,12 +2670,6 @@
             "state" : "translated",
             "value" : "实际大小"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "實際大小"
-          }
         }
       }
     },
@@ -3569,12 +2687,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "窗口"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "視窗"
           }
         }
       }
@@ -3594,12 +2706,6 @@
             "state" : "translated",
             "value" : "五级标题"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "五級標題"
-          }
         }
       }
     },
@@ -3614,12 +2720,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "操作指令"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "操作指令"
@@ -3642,12 +2742,6 @@
             "state" : "translated",
             "value" : "缩小选择区域"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "縮小選擇區域"
-          }
         }
       }
     },
@@ -3665,12 +2759,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用应用打开…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用應用打開…"
           }
         }
       }
@@ -3690,12 +2778,6 @@
             "state" : "translated",
             "value" : "打开最近使用"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開最近使用過的檔案"
-          }
         }
       }
     },
@@ -3713,12 +2795,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "向下拷贝行"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "向下拷貝行"
           }
         }
       }
@@ -3738,12 +2814,6 @@
             "state" : "translated",
             "value" : "首字母大写"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "大寫"
-          }
         }
       }
     },
@@ -3761,12 +2831,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "增加缩进"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "增加縮排"
           }
         }
       }
@@ -3786,12 +2850,6 @@
             "state" : "translated",
             "value" : "导出到 Word Docx"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輸出為 Word Docx"
-          }
         }
       }
     },
@@ -3810,12 +2868,6 @@
             "state" : "translated",
             "value" : "问题追踪系统"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "問題追蹤系統"
-          }
         }
       }
     },
@@ -3830,12 +2882,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MarkEdit"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "MarkEdit"
@@ -3858,12 +2904,6 @@
             "state" : "translated",
             "value" : "剪切"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "剪下"
-          }
         }
       }
     },
@@ -3881,12 +2921,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保留最多 50 个版本"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保留最多 50 個版本"
           }
         }
       }
@@ -3906,12 +2940,6 @@
             "state" : "translated",
             "value" : "隐藏其他"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隱藏其他"
-          }
         }
       }
     },
@@ -3926,12 +2954,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有序列表"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "有序列表"
@@ -3954,12 +2976,6 @@
             "state" : "translated",
             "value" : "选择下个相同项"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇下個相同項"
-          }
         }
       }
     },
@@ -3977,12 +2993,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "变为大写"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "大寫"
           }
         }
       }
@@ -4002,12 +3012,6 @@
             "state" : "translated",
             "value" : "清除菜单"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除選單"
-          }
         }
       }
     },
@@ -4025,12 +3029,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "字体"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "字體"
           }
         }
       }
@@ -4050,12 +3048,6 @@
             "state" : "translated",
             "value" : "减少缩进"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "減少縮排"
-          }
         }
       }
     },
@@ -4073,12 +3065,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "編輯"
           }
         }
       }
@@ -4098,12 +3084,6 @@
             "state" : "translated",
             "value" : "打开文档目录"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開啟文件目錄"
-          }
         }
       }
     },
@@ -4121,12 +3101,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "粗体"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "粗體"
           }
         }
       }
@@ -4146,12 +3120,6 @@
             "state" : "translated",
             "value" : "新建"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新增"
-          }
         }
       }
     },
@@ -4169,12 +3137,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "审查元素"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "審查元素"
           }
         }
       }
@@ -4194,12 +3156,6 @@
             "state" : "translated",
             "value" : "跳转到行…"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跳轉到行…"
-          }
         }
       }
     },
@@ -4217,12 +3173,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "行内公式"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "行內公式"
           }
         }
       }
@@ -4242,12 +3192,6 @@
             "state" : "translated",
             "value" : "帮助"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輔助說明"
-          }
         }
       }
     },
@@ -4265,12 +3209,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拷贝"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拷貝"
           }
         }
       }
@@ -4290,12 +3228,6 @@
             "state" : "translated",
             "value" : "以编码重新打开"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以編碼重新打開"
-          }
         }
       }
     },
@@ -4313,12 +3245,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "语音"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語音"
           }
         }
       }
@@ -4338,12 +3264,6 @@
             "state" : "translated",
             "value" : "前进"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前進"
-          }
         }
       }
     },
@@ -4361,12 +3281,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查找…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尋找…"
           }
         }
       }
@@ -4386,12 +3300,6 @@
             "state" : "translated",
             "value" : "查找和替换…"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尋找與取代…"
-          }
         }
       }
     },
@@ -4409,12 +3317,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清理历史版本"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清理歷史版本"
           }
         }
       }
@@ -4434,12 +3336,6 @@
             "state" : "translated",
             "value" : "开始朗读"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開始朗讀"
-          }
         }
       }
     },
@@ -4457,12 +3353,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上次编辑一个月前"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上次編輯一個月前"
           }
         }
       }
@@ -4482,12 +3372,6 @@
             "state" : "translated",
             "value" : "了解更多…"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "瞭解更多…"
-          }
         }
       }
     },
@@ -4502,12 +3386,6 @@
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "格式"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "格式"
@@ -4530,12 +3408,6 @@
             "state" : "translated",
             "value" : "标题"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標題"
-          }
         }
       }
     },
@@ -4553,12 +3425,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示替换"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示替代視窗"
           }
         }
       }
@@ -4578,12 +3444,6 @@
             "state" : "translated",
             "value" : "删除线"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刪除線"
-          }
         }
       }
     },
@@ -4601,12 +3461,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择下个章节"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇下個章節"
           }
         }
       }
@@ -4626,12 +3480,6 @@
             "state" : "translated",
             "value" : "以安全模式启动"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以安全模式啟動"
-          }
         }
       }
     },
@@ -4650,12 +3498,6 @@
             "state" : "translated",
             "value" : "选择所有相同项"
           }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇所有相同項"
-          }
         }
       }
     },
@@ -4673,12 +3515,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目录路径"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目錄路徑"
           }
         }
       }

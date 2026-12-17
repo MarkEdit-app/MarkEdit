@@ -19,14 +19,6 @@
               "在 ${applicationName} 中创建新文档"
             ]
           }
-        },
-        "zh-Hant" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
-              "在 ${applicationName} 中建立新文件"
-            ]
-          }
         }
       }
     },
@@ -46,14 +38,6 @@
             "state" : "translated",
             "values" : [
               "在 ${applicationName} 中运行 JavaScript"
-            ]
-          }
-        },
-        "zh-Hant" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
-              "在 ${applicationName} 中執行 JavaScript"
             ]
           }
         }
@@ -77,14 +61,6 @@
               "在 ${applicationName} 中获取文件内容"
             ]
           }
-        },
-        "zh-Hant" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
-              "在 ${applicationName} 中獲取檔案內容"
-            ]
-          }
         }
       }
     },
@@ -104,14 +80,6 @@
             "state" : "translated",
             "values" : [
               "在 ${applicationName} 中更新文件内容"
-            ]
-          }
-        },
-        "zh-Hant" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
-              "在 ${applicationName} 中更新檔案內容"
             ]
           }
         }

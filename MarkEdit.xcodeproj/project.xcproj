@@ -9,7 +9,6 @@
     "supported": [
       "Base",
       "zh-Hans",
-      "zh-Hant",
     ],
   },
   "files": [
