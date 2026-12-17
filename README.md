@@ -40,11 +40,13 @@ _For perspective: at just 4 MB, MarkEdit is much smaller than Electron apps. Han
 
 MarkEdit strictly follows the [GFM specification](https://github.github.com/gfm/), with no proprietary syntax or invented features. Complex editing like multi-caret and code folding is built on [CodeMirror 6](https://codemirror.net/) for correctness and performance, consistently faster than most macOS editors. UI controls remain native to macOS in both aesthetics and behavior, including force-touch word lookup, inline predictions, and Writing Tools.
 
-Customization is built around CSS, JavaScript, and [CodeMirror extensions](https://github.com/MarkEdit-app/MarkEdit-api). Official extensions let you preview Markdown, hide syntax, customize themes, write with AI, edit tables visually, and much more.
+Everything is extensible. Customize the appearance with CSS, modify editor behavior through JavaScript extensions, and change the app's language by installing language packs.
+
+Official extensions let you preview Markdown, hide syntax, customize themes, write with AI, edit tables visually, and much more.
 
 <img src="./Screenshots/extensions.png" width="800" alt="MarkEdit Extensions">
 
-> To learn more, refer to [Philosophy](https://github.com/MarkEdit-app/MarkEdit/wiki/Philosophy), [Why MarkEdit](https://github.com/MarkEdit-app/MarkEdit/wiki/Why-MarkEdit) and [MarkEdit Extensions](https://markedit-app.github.io/extensions/).
+> To learn more, refer to [Philosophy](https://github.com/MarkEdit-app/MarkEdit/wiki/Philosophy), [Why MarkEdit](https://github.com/MarkEdit-app/MarkEdit/wiki/Why-MarkEdit), [MarkEdit Extensions](https://markedit-app.github.io/extensions/) and [MarkEdit Language Packs](https://markedit-app.github.io/localizations/).
 
 ## Installation
 
