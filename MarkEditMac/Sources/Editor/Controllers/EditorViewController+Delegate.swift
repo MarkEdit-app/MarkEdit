@@ -12,6 +12,14 @@ import MarkEditCore
 import MarkEditKit
 import FileDrop
 
+// MARK: - WKNavigationDelegate
+
+extension EditorViewController: WKNavigationDelegate {
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation?) {
+    hasFinishedNavigation = true
+  }
+}
+
 // MARK: - WKUIDelegate
 
 extension EditorViewController: WKUIDelegate {

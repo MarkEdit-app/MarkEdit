@@ -143,7 +143,7 @@ final class AppDocumentController: NSDocumentController {
     }
 
     Task { @MainActor in
-      // Ensure the preloader has a fully loaded editor before opening the document
+      // Ensure the editor view controller is prepared
       await EditorPreloader.shared.prepareViewController()
 
       super.openDocument(

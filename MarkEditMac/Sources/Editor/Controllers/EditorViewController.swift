@@ -14,14 +14,18 @@ import Statistics
 import TextCompletion
 
 final class EditorViewController: NSViewController {
+  var hasFinishedNavigation = false {
+    didSet {
+      navigationContinuations.forEach { $0.resume() }
+      navigationContinuations.removeAll()
+    }
+  }
+
   var hasFinishedLoading = false {
     didSet {
       if hasFinishedLoading {
         updateExtensionToolbarItems()
       }
-
-      loadingContinuations.forEach { $0.resume() }
-      loadingContinuations.removeAll()
     }
   }
 
@@ -138,6 +142,7 @@ final class EditorViewController: NSViewController {
     let webView = EditorWebView(frame: .zero, configuration: config)
     webView.isInspectable = true
     webView.allowsMagnification = true
+    webView.navigationDelegate = self
     webView.uiDelegate = self
     webView.actionDelegate = self
     webView.disableWindowOcclusionDetection()
@@ -193,7 +198,7 @@ final class EditorViewController: NSViewController {
   private var lastResetDocumentID: ObjectIdentifier?
 
   // For CoreEditor preload
-  private var loadingContinuations = [PreloadContinuation]()
+  private var navigationContinuations = [PreloadContinuation]()
   private var resetContinuations = [PreloadContinuation]()
 
   deinit {
@@ -202,8 +207,8 @@ final class EditorViewController: NSViewController {
       localEventMonitor = nil
     }
 
-    loadingContinuations.forEach { $0.resume() }
-    loadingContinuations.removeAll()
+    navigationContinuations.forEach { $0.resume() }
+    navigationContinuations.removeAll()
 
     resetContinuations.forEach { $0.resume() }
     resetContinuations.removeAll()
@@ -287,17 +292,17 @@ final class EditorViewController: NSViewController {
 
 extension EditorViewController {
   /**
-   Wait until the editor finishes loading, or timeout after 1.5 seconds.
+   Wait up to 1.5 seconds for the web view's initial navigation to finish.
 
-   Callers must tolerate returning while `hasFinishedLoading` is still false.
+   Callers must tolerate returning while `hasFinishedNavigation` is still false.
    */
-  func waitUntilLoaded() async {
-    if hasFinishedLoading {
+  func waitUntilNavigationFinished() async {
+    if hasFinishedNavigation {
       return
     }
 
     await withCheckedContinuation {
-      loadingContinuations.append(.init($0))
+      navigationContinuations.append(.init($0))
     }
   }
 
