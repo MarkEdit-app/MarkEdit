@@ -35,11 +35,10 @@ final class EditorPreloader {
     }
   }
 
-  /// Ensure the preloaded controller has finished loading,
-  /// call this before `takeViewController()` to guarantee readiness.
+  /// Wait only for navigation so the window can appear while the editor initializes.
   func prepareViewController() async {
     warmUp()
-    await preloadedController?.waitUntilLoaded()
+    await preloadedController?.waitUntilNavigationFinished()
   }
 
   func takeViewController() -> EditorViewController {

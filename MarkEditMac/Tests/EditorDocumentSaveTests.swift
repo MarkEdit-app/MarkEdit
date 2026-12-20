@@ -723,7 +723,7 @@ extension EditorDocumentTests {
 
     document.makeWindowControllers()
     let editor = try XCTUnwrap(document.windowControllers.first?.contentViewController as? EditorViewController)
-    await editor.waitUntilLoaded()
+    await editor.waitUntilNavigationFinished()
     await editor.waitUntilEditorReset()
 
     XCTAssertTrue(editor.hasFinishedLoading)
