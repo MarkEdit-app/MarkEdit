@@ -77,10 +77,16 @@ final class AppStringsTests: XCTestCase {
     XCTAssertEqual(String(localized: "%d of %d", bundle: bundle), String(localized: "%d of %d"))
   }
 
-  func testPartialTranslationUsesBuiltInFallback() throws {
-    let pack = try makePack(labels: ["Bold": "Gras"], menu: ["WAq-55-Lug.title": "Gras"])
+  func testPartialXMLPackUsesBuiltInFallback() throws {
+    let pack = try makePack(
+      labels: ["Bold": "Gras", "Display & Preview": "Affichage et aperçu"],
+      menu: ["WAq-55-Lug.title": "Gras"],
+      format: .xml
+    )
+
     let strings = try load(pack)
     XCTAssertEqual(String(localized: "Bold", bundle: strings.bundle), "Gras")
+    XCTAssertEqual(String(localized: "Display & Preview", bundle: strings.bundle), "Affichage et aperçu")
     XCTAssertEqual(strings.bundle.localizedString(forKey: "WAq-55-Lug.title", value: nil, table: "Main"), "Gras")
     XCTAssertEqual(String(localized: "Italic", bundle: strings.bundle), String(localized: "Italic"))
     XCTAssertEqual(strings.bundle.localizedString(forKey: "K67-Wt-aYF.title", value: nil, table: "Main"), String(localized: "Italic"))
@@ -278,11 +284,11 @@ extension AppStringsTests {
     let malformed = try makePack(labels: ["Bold": 42])
     XCTAssertThrowsError(try load(malformed))
 
-    let xml = try makePack(labels: ["Bold": "Gras"], format: .xml)
-    XCTAssertThrowsError(try load(xml))
+    let unsupportedXML = try makePack(labels: ["Bold": "Gras"], version: 2, format: .xml)
+    XCTAssertThrowsError(try load(unsupportedXML))
 
-    try Data("invalid".utf8).write(to: xml)
-    XCTAssertThrowsError(try load(xml))
+    try Data("<plist><dict>".utf8).write(to: malformed)
+    XCTAssertThrowsError(try load(malformed))
   }
 }
 
@@ -298,7 +304,11 @@ extension AppStringsTests {
 
   func testInstallReplacesPackWithConfirmedBytesBeforeRelaunch() throws {
     let destination = AppCustomization.languageOverride.fileURL
-    let source = try makePack(labels: ["Bold": "Gras", "Install and Relaunch": "Override", "Cancel": "Override"])
+    let source = try makePack(
+      labels: ["Bold": "Gras", "Install and Relaunch": "Override", "Cancel": "Override"],
+      format: .xml
+    )
+
     let first = try Data(contentsOf: source)
     let second = try Data(contentsOf: makePack(language: "de", labels: ["Bold": "Fett"]))
     try second.write(to: destination)

@@ -205,7 +205,7 @@ final class AppStrings: Sendable {
 // MARK: - Private
 
 private extension AppStrings {
-  /// The installed .markeditlang file is a binary plist. Partial packs use empty
+  /// A .markeditlang file is an XML or binary plist. Partial packs use empty
   /// dictionaries for tables they don't translate.
   struct LanguagePack: Decodable {
     let version: Int
@@ -229,7 +229,7 @@ private extension AppStrings {
       format: &format
     )
 
-    guard format == .binary, pack.version == 1 else {
+    guard format == .xml || format == .binary, pack.version == 1 else {
       throw Failure.unsupportedFormat
     }
 
