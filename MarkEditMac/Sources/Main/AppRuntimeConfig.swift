@@ -198,8 +198,10 @@ enum AppRuntimeConfig {
   }
 
   static var autoSaveWhenIdle: Bool {
-    if closeAlwaysConfirmsChanges == true {
-      // If changes require confirmation, they are not saved periodically
+    // Respect the system setting when MarkEdit has no override
+    if closeAlwaysConfirmsChanges ?? ApplicationEnvironment.preferences.bool(
+      forKey: NSCloseAlwaysConfirmsChanges
+    ) {
       return false
     }
 
