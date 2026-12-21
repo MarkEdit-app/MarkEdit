@@ -181,6 +181,16 @@ export function runNordReference(withAncestorQueries: (check: () => void) => voi
       document.head.appendChild(style);
 
       compare(false);
+      view.dom.classList.remove('cm-focused');
+
+      for (const bracket of line.querySelectorAll('.cm-matchingBracket, .cm-matchingBracket *')) {
+        const paint = getComputedStyle(bracket);
+        if (paint.outlineStyle !== 'none' || paint.color !== color('#a3be8c')) {
+          throw new Error(`Unfocused bracket should retain its syntax color without an outline: ${paint.color}, ${paint.outline}`);
+        }
+      }
+
+      view.dom.classList.add('cm-focused');
       view.dom.style.setProperty('--markedit-line-active-box-shadow', 'inset 0 0 0 2px #123456');
       if (getComputedStyle(activeLine).boxShadow !== 'rgb(18, 52, 86) 0px 0px 0px 2px inset') {
         throw new Error('Active-line shadow override was not applied');

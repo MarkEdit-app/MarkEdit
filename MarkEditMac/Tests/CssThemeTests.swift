@@ -264,7 +264,7 @@ final class CssThemeTests: XCTestCase {
     }
 
     XCTAssertTrue(editor.hasFinishedLoading)
-    _ = try await editor.bridge.core.resetEditor(text: "Keep this text", selectionRange: nil, documentChanged: true)
+    _ = try await editor.bridge.core.resetEditor(text: "Keep this text", selectionRange: nil, documentChanged: true, focus: true)
     try await checkColor("rgb(44, 55, 66)", editor: editor)
 
     let matchesFont = try await editor.webView.evaluateJavaScript(

@@ -233,6 +233,22 @@ describe('resetEditor selection', () => {
     const sel = window.editor.state.selection.main;
     expect(sel.anchor).toBe(0);
     expect(sel.head).toBe(0);
+    expect(document.activeElement).toBe(window.editor.contentDOM);
+  });
+
+  test('a reset without autofocus restores the caret and defers focus until requested', async () => {
+    await resetEditor('# One\n# Two', { anchor: 9, head: 9 }, true, false);
+    expect(document.activeElement).not.toBe(window.editor.contentDOM);
+    expect(window.editor.state.selection.main.head).toBe(9);
+
+    restoreFocus();
+    expect(document.activeElement).toBe(window.editor.contentDOM);
+    expect(window.editor.state.selection.main.head).toBe(9);
+
+    await resetEditor('Another document');
+    window.editor.contentDOM.blur();
+    restoreFocus();
+    expect(document.activeElement).toBe(document.body);
   });
 
   test('with valid selection range', async () => {

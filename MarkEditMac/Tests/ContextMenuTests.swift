@@ -71,7 +71,7 @@ final class ContextMenuTests: XCTestCase {
     }
 
     XCTAssertTrue(editor.hasFinishedLoading)
-    _ = try await editor.bridge.core.resetEditor(text: "Test", selectionRange: nil, documentChanged: true)
+    _ = try await editor.bridge.core.resetEditor(text: "Test", selectionRange: nil, documentChanged: true, focus: true)
 
     let cases: [(stateBody: String, expected: Int?)] = [
       ("return {};", 0),
