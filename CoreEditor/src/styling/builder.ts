@@ -284,11 +284,11 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
   return EditorView.theme({
     ...combined,
     ...optionalVariableStyles({
-      // Match foregrounds must beat syntax colors on the same token
-      '.cm-content .cm-line .cm-matchingBracket, .cm-content .cm-line .cm-matchingBracket *': {
+      // Inside @supports, style-mod expands & against the at-rule, not the editor
+      '.cm-content .cm-line :is(.cm-matchingBracket, .cm-matchingBracket *):where(.cm-focused *)': {
         color: '--markedit-bracket-match-color',
       },
-      '.cm-matchingBracket': {
+      '.cm-matchingBracket:where(.cm-focused *)': {
         outline: '--markedit-bracket-match-outline',
       },
       '.cm-searchMatch:not(.cm-searchMatch-selected)': {

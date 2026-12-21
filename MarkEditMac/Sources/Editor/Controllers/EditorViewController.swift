@@ -379,7 +379,8 @@ extension EditorViewController {
       _ = try? await self.bridge.core.resetEditor(
         text: textContent,
         selectionRange: selectionRange,
-        documentChanged: documentChanged
+        documentChanged: documentChanged,
+        focus: true
       )
 
       self.pendingResetCount -= 1

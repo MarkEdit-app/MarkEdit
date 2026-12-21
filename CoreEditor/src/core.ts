@@ -60,6 +60,7 @@ export async function resetEditor(
   initialContent: string,
   selectionRange?: { anchor: number; head: number },
   documentChanged: boolean = true,
+  focus: boolean = true,
 ): Promise<boolean> {
   // Preserve surviving visible text,
   // falling back to offsets when no unique anchor exists.
@@ -110,7 +111,10 @@ export async function resetEditor(
   });
 
   const editor = window.editor;
-  editor.focus();
+  storage.deferredFocus = !focus;
+  if (focus) {
+    editor.focus();
+  }
 
   MarkEdit.editorView = editor;
   (MarkEdit.editorAPI as TextEditor).setView(editor);
@@ -339,6 +343,12 @@ export function handleFocusLost() {
 
 export function restoreFocus() {
   const element = document.activeElement;
+  if (storage.deferredFocus && element === document.body) {
+    // A reset without autofocus may have no focused DOM element to restore.
+    tryGetEditor()?.focus();
+    return;
+  }
+
   if (!(element instanceof HTMLElement)) {
     return;
   }
@@ -462,11 +472,13 @@ function fixWebKitWheelIssues(scrollDOM: HTMLElement) {
 }
 
 const storage: {
+  deferredFocus: boolean;
   scrollTimer: ReturnType<typeof setTimeout> | undefined;
   backgroundObserver?: ReturnType<typeof observeBackgroundColorChanges>;
   viewportScale: number;
   bottomPanelHeight: number;
 } = {
+  deferredFocus: false,
   scrollTimer: undefined,
   viewportScale: 1.0,
   bottomPanelHeight: 0.0,

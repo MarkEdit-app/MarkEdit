@@ -18,11 +18,12 @@ public final class WebBridgeCore {
     self.webView = webView
   }
 
-  public func resetEditor(text: String, selectionRange: SelectionRange?, documentChanged: Bool) async throws -> Bool {
+  public func resetEditor(text: String, selectionRange: SelectionRange?, documentChanged: Bool, focus: Bool) async throws -> Bool {
     let message = BridgeMessage(
       ("text", text),
       ("selectionRange", selectionRange),
-      ("documentChanged", documentChanged)
+      ("documentChanged", documentChanged),
+      ("focus", focus)
     )
 
     guard let webView else {

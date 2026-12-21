@@ -23,7 +23,7 @@ import {
  * @overrideModuleName WebBridgeCore
  */
 export interface WebModuleCore extends WebModule {
-  resetEditor({ text, selectionRange, documentChanged }: { text: string; selectionRange?: SelectionRange; documentChanged: boolean }): Promise<boolean>;
+  resetEditor({ text, selectionRange, documentChanged, focus }: { text: string; selectionRange?: SelectionRange; documentChanged: boolean; focus: boolean }): Promise<boolean>;
   getEditorState(): { hasFocus: boolean; hasSelection: boolean };
   getEditorText(): string;
   getReadableContentPair(): ReadableContentPair;
@@ -37,8 +37,8 @@ export interface WebModuleCore extends WebModule {
 }
 
 export class WebModuleCoreImpl implements WebModuleCore {
-  resetEditor({ text, selectionRange, documentChanged }: { text: string; selectionRange?: SelectionRange; documentChanged: boolean }): Promise<boolean> {
-    return resetEditor(text, selectionRange, documentChanged);
+  resetEditor({ text, selectionRange, documentChanged, focus }: { text: string; selectionRange?: SelectionRange; documentChanged: boolean; focus: boolean }): Promise<boolean> {
+    return resetEditor(text, selectionRange, documentChanged, focus);
   }
 
   getEditorState(): { hasFocus: boolean; hasSelection: boolean } {
