@@ -21,7 +21,7 @@ public struct TextBundleWrapper {
   public let textFileName: String
 
   private let infoFileWrapper: FileWrapper?
-  private let assetsFileWrapper: FileWrapper?
+  private var assetsFileWrapper: FileWrapper?
 
   public init(fileWrapper: FileWrapper) throws {
     guard let textFileWrapper = fileWrapper.fileWrappers?[fileWrapper.textFileName] else {
@@ -58,11 +58,17 @@ public struct TextBundleWrapper {
       fileWrapper.addFileWrapper(infoFileWrapper)
     }
 
-    // For now, we don't care about assets, just add it back if we have
     if let assetsFileWrapper {
       fileWrapper.addFileWrapper(assetsFileWrapper)
     }
 
     return fileWrapper
+  }
+
+  public mutating func copyAsset(from source: URL, into bundleURL: URL) throws -> String {
+    // The directory may not have existed when the document was opened
+    let path = try TextBundleAssets.copy(from: source, into: bundleURL)
+    assetsFileWrapper = try FileWrapper(url: bundleURL.appending(path: FileNames.assetsFolder))
+    return path
   }
 }

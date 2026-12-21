@@ -102,7 +102,8 @@ extension EditorViewController: EditorWebViewActionDelegate {
         return FileDropHandler.handle(
           fileURL: fileURL,
           documentURL: document?.fileURL,
-          documentType: document?.fileType
+          documentType: document?.fileType,
+          copyAsset: document?.copyTextBundleAsset
         )
       }
 

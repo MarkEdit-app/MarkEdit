@@ -563,6 +563,48 @@ extension EditorDocument {
       displayName: fileURL.deletingPathExtension().lastPathComponent
     )
   }
+
+  func copyTextBundleAsset(from source: URL, into bundleURL: URL) throws -> String {
+    var coordinationError: NSError?
+    var result: Result<String, Error>?
+    NSFileCoordinator(filePresenter: self).coordinate(
+      writingItemAt: bundleURL,
+      options: .forMerging,
+      error: &coordinationError
+    ) { url in
+      result = Result {
+        guard fileURL == bundleURL, var bundle = textBundle else {
+          throw CocoaError(.fileWriteUnknown)
+        }
+
+        let manager = FileManager.default
+        let previousDate = try manager.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
+        let path = try bundle.copyAsset(from: source, into: url)
+        textBundle = bundle
+
+        // Creating assets/ changes the package date,
+        // don't advance past a pending in-place text edit.
+        if let previousDate, fileModificationDate == previousDate,
+           let updated = try manager.attributesOfItem(atPath: url.path)[.modificationDate] as? Date, updated != previousDate,
+           let textPath = bundle.textFilePath(baseURL: url),
+           let textDate = try manager.attributesOfItem(atPath: textPath)[.modificationDate] as? Date, textDate <= previousDate {
+          fileModificationDate = updated
+        }
+
+        return path
+      }
+    }
+
+    if let coordinationError {
+      throw coordinationError
+    }
+
+    guard let result else {
+      throw CocoaError(.fileWriteUnknown)
+    }
+
+    return try result.get()
+  }
 }
 
 // MARK: - File State
