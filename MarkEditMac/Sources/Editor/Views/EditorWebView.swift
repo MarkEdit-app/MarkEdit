@@ -66,6 +66,11 @@ final class EditorWebView: WKWebView {
   static let textFormatMenuID = NSUserInterfaceItemIdentifier("textFormatMenu")
   weak var actionDelegate: EditorWebViewActionDelegate?
 
+  isolated deinit {
+    // Registered handlers keep the content controller and injected scripts alive
+    configuration.userContentController.removeAllScriptMessageHandlers()
+  }
+
   override func selectAll(_ sender: Any?) {
     // The default implementation "selectAll" only selects the viewport
     actionDelegate?.editorWebView(self, didPerform: .selectAll, sender: sender)
