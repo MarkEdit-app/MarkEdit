@@ -347,7 +347,6 @@ private extension ExtensionsViewController {
     static let cellIdentifier = NSUserInterfaceItemIdentifier("ExtensionsRowCell")
     static let topContentInset: Double = 2 // [macOS 27] Prevent clipping of the blue ring on right-click
     static let overScrollInset: Double = 20
-    static let overlayOpticalOffset: Double = 20
     static let minimumOverlayDuration: TimeInterval = 1.2
     static let highlightDuration: Duration = .seconds(1.5)
   }
@@ -546,7 +545,7 @@ private extension ExtensionsViewController {
     let stateHeight = stateController.view.fittingSize.height
     let stateFrame = CGRect(
       x: 0,
-      y: (relaunchHeight + (visibleHeight - stateHeight) / 2 + Constants.overlayOpticalOffset).rounded(),
+      y: (relaunchHeight + (visibleHeight - stateHeight) / 2 + EmptyStateView.opticalOffset).rounded(),
       width: bounds.width,
       height: stateHeight
     )

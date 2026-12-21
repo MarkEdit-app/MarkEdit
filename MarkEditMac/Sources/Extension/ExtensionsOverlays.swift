@@ -25,11 +25,11 @@ struct ExtensionsStateView: View {
       ProgressView()
     } else if model.items.isEmpty {
       // Gate on the live item count so a mode switch doesn't flash a stale empty message
-      EmptyStateView(isRegistryError: isRegistryError, emptyMessage: emptyMessage) {
-        Task {
-          await model.load(forceRefresh: true)
-        }
-      }
+      EmptyStateView(
+        message: emptyMessage,
+        systemImage: isRegistryError ? Icons.cupAndHeatWaves : Icons.puzzlepieceExtension,
+        action: isRegistryError ? retryButton : nil
+      )
     }
   }
 }
@@ -56,29 +56,11 @@ struct ExtensionsInfoBar: View {
 // MARK: - Private
 
 private extension ExtensionsStateView {
-  struct EmptyStateView: View {
-    let isRegistryError: Bool
-    let emptyMessage: String
-    let retryAction: () -> Void
-
-    var body: some View {
-      VStack(spacing: 10) {
-        Image(systemName: isRegistryError ? Icons.cupAndHeatWaves : Icons.puzzlepieceExtension)
-          .resizable()
-          .scaledToFit()
-          .frame(width: 72)
-          .fontWeight(.light)
-          .foregroundStyle(.secondary)
-          .accessibilityHidden(true)
-
-        Text(emptyMessage)
-          .foregroundStyle(.secondary)
-
-        if isRegistryError {
-          Button(Localized.Extension.retry, action: retryAction)
-        }
+  var retryButton: Button<Text> {
+    Button(Localized.Extension.retry) {
+      Task {
+        await model.load(forceRefresh: true)
       }
-      .padding()
     }
   }
 
