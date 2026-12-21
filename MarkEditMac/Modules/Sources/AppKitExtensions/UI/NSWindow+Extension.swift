@@ -90,14 +90,10 @@ public extension NSWindow {
     ))
   }
 
-  /// Get the cascade rect based on a rect.
+  /// Cascade from the source's top-left corner without inheriting its dimensions.
   func cascadeRect(from rect: CGRect) -> CGRect {
-    let origin = cascadeTopLeft(from: CGPoint(
-      x: rect.origin.x,
-      y: rect.origin.y + rect.height
-    ))
-
-    return CGRect(origin: CGPoint(x: origin.x, y: origin.y - rect.height), size: rect.size)
+    let topLeft = cascadeTopLeft(from: CGPoint(x: rect.minX, y: rect.maxY))
+    return CGRect(origin: CGPoint(x: topLeft.x, y: topLeft.y - frame.height), size: frame.size)
   }
 
   /// Get the popUp button associated with an NSMenu.
