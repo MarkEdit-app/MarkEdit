@@ -28,6 +28,11 @@ public extension WKWebViewConfiguration {
       assertionFailure("Failed to call _setDeveloperExtrasEnabled:")
     }
 
+    // Enable "-apple-system-glass-material"
+    if !config.preferences.setBoolValue(true, forSelector: "_setUseSystemAppearance:") {
+      assertionFailure("Failed to call _setUseSystemAppearance:")
+    }
+
     return config
   }
 
