@@ -278,11 +278,6 @@ final class EditorViewController: NSViewController {
 
   override var representedObject: Any? {
     didSet {
-      // If there's a file on disk, its data must be in memory
-      guard document?.isContentReady == true else {
-        return
-      }
-
       resetEditor()
     }
   }
@@ -334,7 +329,8 @@ extension EditorViewController {
   }
 
   func resetEditor(resetSelection: Bool = false) {
-    guard hasFinishedLoading, let document else {
+    // The web view can finish loading before the document has finished decoding
+    guard hasFinishedLoading, let document, document.isContentReady else {
       return
     }
 

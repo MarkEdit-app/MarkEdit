@@ -153,7 +153,6 @@ extension EditorDocument {
       return
     }
 
-    // Note hostViewController is a weak reference, it must be strongly retained first
     let contentVC = EditorPreloader.shared.takeViewController()
     windowController.contentViewController = contentVC
 
@@ -162,10 +161,7 @@ extension EditorDocument {
       windowController.window?.setFrame(autosavedFrame, display: false)
     }
 
-    isTerminating = false
-    hostViewController = contentVC
-    hostViewController?.representedObject = self
-
+    bindEditor(contentVC)
     NSApplication.shared.closeOpenPanels()
     addWindowController(windowController)
 
@@ -201,6 +197,16 @@ extension EditorDocument {
     }
 
     super.close()
+  }
+}
+
+// MARK: - Editor Hosting
+
+extension EditorDocument {
+  func bindEditor(_ editor: EditorViewController) {
+    isTerminating = false
+    hostViewController = editor
+    editor.representedObject = self
   }
 }
 

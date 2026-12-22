@@ -132,7 +132,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
   }
 }
 
-// MARK: - Document Opening
+// MARK: - Window Presentation
 
 extension EditorWindowController {
   func showWindow(target: OpenDocumentTarget, relativeTo sourceWindow: NSWindow?) async throws {
@@ -232,5 +232,21 @@ private extension EditorWindowController {
     } else {
       autosavedFrame = window?.frame
     }
+  }
+}
+
+// MARK: - NSDocument
+
+extension NSDocument {
+  func makeAndShowEditorWindow(
+    target: OpenDocumentTarget,
+    relativeTo sourceWindow: NSWindow?
+  ) async throws {
+    makeWindowControllers()
+    guard let controller = windowControllers.first as? EditorWindowController else {
+      throw CocoaError(.fileReadUnknown)
+    }
+
+    try await controller.showWindow(target: target, relativeTo: sourceWindow)
   }
 }

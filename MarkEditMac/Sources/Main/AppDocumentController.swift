@@ -202,6 +202,20 @@ extension AppDocumentController {
     target: OpenDocumentTarget,
     relativeTo sourceWindow: NSWindow?
   ) async throws {
+    let (document, alreadyOpen) = try await openEditorDocument(at: url)
+    guard !ApplicationEnvironment.isRunningTests else {
+      return
+    }
+
+    if alreadyOpen {
+      document.showWindows()
+      return
+    }
+
+    try await document.makeAndShowEditorWindow(target: target, relativeTo: sourceWindow)
+  }
+
+  func openEditorDocument(at url: URL) async throws -> (document: EditorDocument, alreadyOpen: Bool) {
     let url = url.resolvingSymlinksInPath()
     if document(for: url) == nil {
       try url.ensureCanOpenInternally()
@@ -216,21 +230,7 @@ extension AppDocumentController {
       throw CocoaError(.fileReadCorruptFile)
     }
 
-    guard !ApplicationEnvironment.isRunningTests else {
-      return
-    }
-
-    if alreadyOpen {
-      document.showWindows()
-      return
-    }
-
-    document.makeWindowControllers()
-    guard let controller = document.windowControllers.first as? EditorWindowController else {
-      throw CocoaError(.fileReadUnknown)
-    }
-
-    try await controller.showWindow(target: target, relativeTo: sourceWindow)
+    return (document, alreadyOpen)
   }
 }
 
