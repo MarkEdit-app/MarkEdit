@@ -349,10 +349,12 @@ extension EditorDocument {
   }
 
   override func read(from data: Data, ofType typeName: String) throws {
+    let selectedEncoding = AppDocumentController.takeEncoding(for: fileURL)
     pendingFileReads.enter()
+
     DispatchQueue.global(qos: .userInitiated).async {
       let newValue = {
-        if let encoding = AppDocumentController.suggestedTextEncoding {
+        if let encoding = selectedEncoding {
           return encoding.decode(data: data)
         }
 
