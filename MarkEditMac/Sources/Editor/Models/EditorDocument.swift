@@ -215,6 +215,16 @@ extension EditorDocument {
     true
   }
 
+  override nonisolated var backupFileURL: URL? {
+    guard let backup = super.backupFileURL else {
+      return nil
+    }
+
+    // Preserve existing directory entries, including dangling symlinks
+    var info = stat()
+    return lstat(backup.path, &info) == -1 && errno == ENOENT ? backup : nil
+  }
+
   override class func canConcurrentlyReadDocuments(ofType type: String) -> Bool {
     true
   }
