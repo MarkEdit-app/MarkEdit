@@ -482,6 +482,20 @@ extension EditorDocumentTests {
     }
   }
 
+  func testSavePreservesFileAtBackupPath() async throws {
+    try await withExternalChangeDocument { document, url in
+      let existing = try XCTUnwrap(document.backupFileURL)
+      try Data("Keep me".utf8).write(to: existing)
+
+      document.stringValue = "Updated text"
+      document.updateChangeCount(.changeDone)
+      try await document.save(to: url, ofType: "public.plain-text", for: .saveOperation)
+
+      XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "Updated text")
+      XCTAssertEqual(try String(contentsOf: existing, encoding: .utf8), "Keep me")
+    }
+  }
+
   func testTerminationWritePublishesSavedBytes() async throws {
     try await withExternalChangeDocument { document, url in
       document.stringValue = "Last edits\n"
