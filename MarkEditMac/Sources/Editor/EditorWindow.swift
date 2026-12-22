@@ -9,10 +9,6 @@ import AppKit
 import MarkEditKit
 
 final class EditorWindow: NSWindow {
-  /// Forces `.preferred` tabbing for an on-demand window (e.g. "New Tab"),
-  /// without mutating the persisted `AppPreferences.Window.tabbingMode`.
-  @MainActor static var forcedTabbing = false
-
   var toolbarMode: ToolbarMode? {
     didSet {
       toolbarStyle = toolbarMode == .compact ? .unifiedCompact : .unified
@@ -59,7 +55,7 @@ final class EditorWindow: NSWindow {
     super.awakeFromNib()
     toolbar = NSToolbar() // Required for multi-tab layout
     toolbarMode = AppPreferences.Window.toolbarMode
-    tabbingMode = Self.forcedTabbing ? .preferred : AppPreferences.Window.tabbingMode
+    tabbingMode = AppPreferences.Window.tabbingMode
     reduceTransparency = AppDesign.reduceTransparency
   }
 
@@ -127,5 +123,13 @@ final class EditorWindow: NSWindow {
 
     // Deliberately dim the icon to get on well with tinted style
     titlebarDocumentButton?.alphaValue = prefersTintedToolbar ? 0.8 : 1.0
+  }
+}
+
+// MARK: - NSWindow
+
+extension NSWindow {
+  var activeEditor: EditorViewController? {
+    contentViewController as? EditorViewController
   }
 }

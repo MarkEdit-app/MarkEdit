@@ -237,27 +237,23 @@ enum AppPreferences {
     @Storage(key: "window.toolbar-mode", defaultValue: .normal)
     static var toolbarMode: ToolbarMode {
       didSet {
-        performUpdates { ($0.view.window as? EditorWindow)?.toolbarMode = toolbarMode }
+        performWindowUpdates { $0.toolbarMode = toolbarMode }
       }
     }
 
     @Storage(key: "window.tabbing-mode", defaultValue: .automatic)
     static var tabbingMode: NSWindow.TabbingMode {
       didSet {
-        performUpdates { $0.view.window?.tabbingMode = tabbingMode }
+        performWindowUpdates { $0.tabbingMode = tabbingMode }
       }
     }
 
     @Storage(key: "window.reduce-transparency", defaultValue: false)
     static var reduceTransparency: Bool {
       didSet {
-        performUpdates { editor in
-          Task { @MainActor in
-            // Modern title bar is implemented in the view controller layer
-            editor.updateWindowColors(AppTheme.current)
-          }
-
-          (editor.view.window as? EditorWindow)?.reduceTransparency = reduceTransparency
+        performWindowUpdates { window in
+          window.reduceTransparency = AppDesign.reduceTransparency
+          window.activeEditor?.updateWindowColors(.current)
         }
       }
     }
@@ -475,6 +471,14 @@ private extension AppPreferences {
     Task { @MainActor in
       for editor in EditorPreloader.shared.viewControllers() {
         action(editor)
+      }
+    }
+  }
+
+  static func performWindowUpdates(action: @escaping @MainActor (EditorWindow) -> Void) {
+    Task { @MainActor in
+      for case let window as EditorWindow in NSApp.windows {
+        action(window)
       }
     }
   }
