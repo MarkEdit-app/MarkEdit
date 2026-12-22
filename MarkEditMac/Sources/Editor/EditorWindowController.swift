@@ -9,7 +9,6 @@ import AppKit
 import MarkEditKit
 
 final class EditorWindowController: NSWindowController, NSWindowDelegate {
-  var autosavedFrame: CGRect?
   var needsUpdateFocus = false
   var pendingInitialPresentation = true
 
@@ -21,10 +20,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
   override func windowDidLoad() {
     super.windowDidLoad()
     window?.backgroundColor = .controlBackgroundColor
-
-    windowFrameAutosaveName = "Editor"
-    window?.setFrameUsingName(windowFrameAutosaveName)
-    saveWindowRect()
   }
 
   override func showWindow(_ sender: Any?) {
@@ -52,11 +47,24 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
   }
 
   override func newWindowForTab(_ sender: Any?) {
-    guard let editorViewController else {
-      return Logger.assertFail("Missing editorViewController")
+    createNewTab(sender)
+  }
+
+  @IBAction func createNewTab(_ sender: Any?) {
+    guard let window else {
+      return Logger.assertFail("Missing editor window")
     }
 
-    editorViewController.createNewTab(sender)
+    Task {
+      do {
+        let document = try NSDocumentController.shared.openUntitledDocumentAndDisplay(false)
+        try await document.makeAndShowEditorWindow(target: .tab, relativeTo: window)
+      } catch is CancellationError {
+        // The tab closed before presentation
+      } catch {
+        presentError(error)
+      }
+    }
   }
 
   func windowDidBecomeMain(_ notification: Notification) {
@@ -110,7 +118,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
   }
 
   func windowDidResize(_ notification: Notification) {
-    window?.saveFrame(usingName: windowFrameAutosaveName)
+    if !windowFrameAutosaveName.isEmpty {
+      window?.saveFrame(usingName: windowFrameAutosaveName)
+    }
+
     editorViewController?.cancelCompletion()
   }
 
@@ -154,13 +165,49 @@ extension EditorWindowController {
       window.makeKeyAndOrderFront(nil)
     }
   }
+
+  // Restore the frame after attaching the content, which can resize the window
+  func restoreWindowFrame(named name: String) {
+    guard let window else {
+      return Logger.assertFail("Missing editor window")
+    }
+
+    windowFrameAutosaveName = ApplicationEnvironment.isRunningTests ? "\(ApplicationEnvironment.testIdentifier).\(name)" : name
+    window.setFrameUsingName(windowFrameAutosaveName)
+
+  #if DEBUG
+    guard ProcessInfo.processInfo.environment["DEBUG_TAKING_SCREENSHOTS"] != "YES" else {
+      return
+    }
+  #endif
+
+    if let source = NSApp.orderedWindows.first(where: { $0 is EditorWindow && $0 !== window }) {
+      window.setFrame(window.cascadeRect(from: source.frame), display: false)
+    }
+  }
+}
+
+// MARK: - NSDocument
+
+extension NSDocument {
+  func makeAndShowEditorWindow(
+    target: OpenDocumentTarget,
+    relativeTo sourceWindow: NSWindow?
+  ) async throws {
+    makeWindowControllers()
+    guard let controller = windowControllers.first as? EditorWindowController else {
+      throw CocoaError(.fileReadUnknown)
+    }
+
+    try await controller.showWindow(target: target, relativeTo: sourceWindow)
+  }
 }
 
 // MARK: - Private
 
 private extension EditorWindowController {
   var editorViewController: EditorViewController? {
-    contentViewController as? EditorViewController
+    window?.activeEditor
   }
 
   var shouldWaitResetting: Bool {
@@ -207,46 +254,5 @@ private extension EditorWindowController {
     document?.lastTabIndex = tabIndex
     document?.lastWasStandalone = isStandalone
     document?.lastSiblingWindow = sibling
-  }
-
-  func saveWindowRect() {
-  #if DEBUG
-    guard ProcessInfo.processInfo.environment["DEBUG_TAKING_SCREENSHOTS"] != "YES" else {
-      return
-    }
-  #endif
-
-    // Editor view controllers are created without having a window (for pre-loading),
-    // this is used for restoring the autosaved window frame.
-    //
-    // Unfortunately, we need to manually do the window cascading.
-    //
-    // Cascade from the frontmost existing EditorWindow's frame, not the new window's
-    // autosaved frame, to ensure the visual offset is relative to what the user sees.
-    let existingWindow = NSApp.orderedWindows.first {
-      $0 is EditorWindow && $0 !== window
-    }
-
-    if let window, let sourceFrame = existingWindow?.frame {
-      autosavedFrame = window.cascadeRect(from: sourceFrame)
-    } else {
-      autosavedFrame = window?.frame
-    }
-  }
-}
-
-// MARK: - NSDocument
-
-extension NSDocument {
-  func makeAndShowEditorWindow(
-    target: OpenDocumentTarget,
-    relativeTo sourceWindow: NSWindow?
-  ) async throws {
-    makeWindowControllers()
-    guard let controller = windowControllers.first as? EditorWindowController else {
-      throw CocoaError(.fileReadUnknown)
-    }
-
-    try await controller.showWindow(target: target, relativeTo: sourceWindow)
   }
 }

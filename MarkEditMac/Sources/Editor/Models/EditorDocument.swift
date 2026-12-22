@@ -155,11 +155,7 @@ extension EditorDocument {
 
     let contentVC = EditorPreloader.shared.takeViewController()
     windowController.contentViewController = contentVC
-
-    // Restore the autosaved window frame, which relies on windowFrameAutosaveName
-    if let autosavedFrame = windowController.autosavedFrame {
-      windowController.window?.setFrame(autosavedFrame, display: false)
-    }
+    windowController.restoreWindowFrame(named: "Editor")
 
     bindEditor(contentVC)
     NSApplication.shared.closeOpenPanels()

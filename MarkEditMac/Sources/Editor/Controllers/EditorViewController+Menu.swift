@@ -157,28 +157,11 @@ extension EditorViewController {
   }
 }
 
-// MARK: - Window & Tabbing
+// MARK: - Window
 
 extension EditorViewController {
   @IBAction func toggleWindowFloating(_ sender: Any?) {
     view.window?.level = view.window?.level == .floating ? .normal : .floating
-  }
-
-  @IBAction func createNewTab(_ sender: Any?) {
-    let window = view.window
-    let tabbingMode = window?.tabbingMode
-
-    // Force tabbing without mutating the persisted preference
-    EditorWindow.forcedTabbing = true
-    window?.tabbingMode = .preferred
-    NSDocumentController.shared.newDocument(sender)
-
-    DispatchQueue.main.async {
-      EditorWindow.forcedTabbing = false
-      if let tabbingMode {
-        window?.tabbingMode = tabbingMode
-      }
-    }
   }
 }
 
