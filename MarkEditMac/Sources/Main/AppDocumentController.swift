@@ -11,6 +11,7 @@ import Carbon.HIToolbox
 import MarkEditCore
 import MarkEditKit
 import QuickSearchUI
+import Synchronization
 
 /**
  Subclass of `NSDocumentController` to allow customizations.
@@ -18,7 +19,7 @@ import QuickSearchUI
  NSDocumentController.shared will be an instance of `AppDocumentController` at runtime.
  */
 final class AppDocumentController: NSDocumentController {
-  static var suggestedTextEncoding: EditorTextEncoding?
+  private static let openEncodings = Mutex<[URL: EditorTextEncoding]>([:])
 
   override func noteNewRecentDocumentURL(_ url: URL) {
     guard !ApplicationEnvironment.isRunningTests else {
@@ -33,13 +34,14 @@ final class AppDocumentController: NSDocumentController {
       setOpenPanelDirectory(defaultDirectory)
     }
 
+    var selectedEncoding: EditorTextEncoding?
     if AppRuntimeConfig.disableOpenPanelOptions {
       openPanel.accessoryView = nil
     } else {
       openPanel.accessoryView = EditorSaveOptionsView.wrapper(for: .openPanel) { [weak openPanel] result in
         switch result {
         case .textEncoding(let value):
-          Self.suggestedTextEncoding = value
+          selectedEncoding = value
         case .showHiddenFiles(let value):
           openPanel?.showsHiddenFiles = value
         default:
@@ -48,7 +50,6 @@ final class AppDocumentController: NSDocumentController {
       }
     }
 
-    Self.suggestedTextEncoding = nil
     openPanel.showsHiddenFiles = AppPreferences.General.showHiddenFiles
     openPanel.message = AppPreferences.General.hasUsedQuickSearch ? "" : Localized.QuickSearch.openPanelHint
     openPanel.relayoutAccessoryView()
@@ -108,14 +109,37 @@ final class AppDocumentController: NSDocumentController {
       }
     }
 
+    if result.response == NSApplication.ModalResponse.OK.rawValue, let selectedEncoding {
+      // AppKit activates open documents without reading them, leaving the override for a later Revert
+      let newURLs = openPanel.urls.filter {
+        document(for: $0) == nil
+      }
+
+      var encodings = [URL: EditorTextEncoding]()
+      for url in newURLs where !url.hasDirectoryPath || url.pathExtension.lowercased() == "textbundle" {
+        encodings[url.standardizedFileURL] = selectedEncoding
+      }
+
+      // Earlier opens may still be waiting for the editor preloader
+      Self.openEncodings.withLock {
+        $0.merge(encodings) { pending, _ in pending }
+      }
+    }
+
     return result.response
   }
 
   override func openDocument(
     withContentsOf url: URL,
     display displayDocument: Bool,
-    completionHandler: @escaping (NSDocument?, Bool, (any Error)?) -> Void
+    completionHandler handler: @escaping (NSDocument?, Bool, (any Error)?) -> Void
   ) {
+    let completionHandler: (NSDocument?, Bool, (any Error)?) -> Void = { document, alreadyOpen, error in
+      // An open can finish without reading the file
+      _ = Self.takeEncoding(for: url)
+      handler(document, alreadyOpen, error)
+    }
+
     if ApplicationEnvironment.isRunningTests {
       // AppKit can route opens through the shared controller even when a test supplies its own.
       // Do not preload the editor, which loads the user's installed extensions.
@@ -163,6 +187,16 @@ final class AppDocumentController: NSDocumentController {
 // MARK: - Document Opening
 
 extension AppDocumentController {
+  static func takeEncoding(for url: URL?) -> EditorTextEncoding? {
+    guard let url else {
+      return nil
+    }
+
+    return openEncodings.withLock {
+      $0.removeValue(forKey: url.standardizedFileURL)
+    }
+  }
+
   func openDocument(
     at url: URL,
     target: OpenDocumentTarget,
