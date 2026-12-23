@@ -85,12 +85,13 @@ final class EditorWindow: NSWindow {
     // fullscreen. When the toolbar is hidden, nothing else backs it, so keep
     // the effect view visible and fully opaque in that specific case to avoid
     // a transparent overlay.
-    if cachedTitlebarBackgroundView == nil {
-      cachedTitlebarBackgroundView = titlebarBackgroundView
-    }
-
-    if let view = cachedTitlebarBackgroundView {
-      let needsOverlay = styleMask.contains(.fullScreen) && toolbarMode == .hidden
+    let needsOverlay = styleMask.contains(.fullScreen) && toolbarMode == .hidden
+    if let workspace = contentViewController as? WorkspaceViewController {
+      for view in workspace.splitView.titlebarBackgroundViews {
+        view.isHidden = !needsOverlay
+      }
+    } else if let view = cachedTitlebarBackgroundView ?? titlebarBackgroundView {
+      cachedTitlebarBackgroundView = view
       view.alphaValue = needsOverlay ? 1 : (prefersTintedToolbar ? 0.3 : 0.7)
       view.isHidden = !needsOverlay
 
@@ -130,6 +131,10 @@ final class EditorWindow: NSWindow {
 
 extension NSWindow {
   var activeEditor: EditorViewController? {
-    contentViewController as? EditorViewController
+    if let workspace = contentViewController as? WorkspaceViewController {
+      return workspace.currentEditor
+    }
+
+    return contentViewController as? EditorViewController
   }
 }

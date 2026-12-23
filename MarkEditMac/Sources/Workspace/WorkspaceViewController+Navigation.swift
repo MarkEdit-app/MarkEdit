@@ -1,0 +1,291 @@
+//
+//  WorkspaceViewController+Navigation.swift
+//  MarkEditMac
+//
+//  Created by cyan on 12/20/26.
+//
+
+import AppKit
+import MarkEditKit
+
+extension WorkspaceViewController {
+  func rootDidMove(to newURL: URL) {
+    guard !isClosing else {
+      return
+    }
+
+    cancelPendingSelection()
+    pendingReveal = nil
+    root.move(to: newURL, previewURL: &previewURL)
+    outline.setAccessibilityLabel(newURL.lastPathComponent)
+    refresh()
+    if previewURL != nil {
+      updateDetail()
+    } else {
+      view.window?.windowController?.synchronizeWindowTitleWithDocumentName()
+    }
+  }
+
+  func memberDidMove(_ member: EditorDocument) async {
+    guard !isClosing, member.workspace === self,
+          let url = member.fileURL, let fileURL = document?.fileURL else {
+      return
+    }
+
+    // During a root move AppKit can deliver the member's new URL first
+    guard FileManager.default.fileExists(atPath: fileURL.path) else {
+      return
+    }
+
+    refresh()
+    if containsFile(url) {
+      guard currentEditor?.document === member else {
+        return
+      }
+
+      view.window?.windowController?.synchronizeWindowTitleWithDocumentName()
+      if pendingURL == nil {
+        reveal(url)
+      }
+    } else {
+      do {
+        try await member.makeAndShowEditorWindow(target: .window, relativeTo: view.window)
+        member.hostViewController?.refreshEditFocus()
+      } catch is CancellationError {
+        // The document closed during presentation
+      } catch {
+        presentError(error)
+      }
+    }
+  }
+
+  func containsFile(_ url: URL) -> Bool {
+    guard let root = document?.fileURL?.resolvingSymlinksInPath().standardizedFileURL,
+          url.isFileURL, url.host?.isEmpty != false else {
+      return false
+    }
+
+    let file = url.resolvingSymlinksInPath().standardizedFileURL
+    guard file.pathComponents.starts(with: root.pathComponents),
+          file.pathComponents.count > root.pathComponents.count,
+          FileManager.default.fileExists(atPath: file.path),
+          !file.isBinaryFile else {
+      return false
+    }
+
+    var parent = file.deletingLastPathComponent()
+    while parent.pathComponents.count > root.pathComponents.count {
+      if parent.pathExtension.lowercased() == "textbundle" || NSWorkspace.shared.isFilePackage(atPath: parent.path) {
+        return false
+      }
+
+      parent.deleteLastPathComponent()
+    }
+
+    return !file.hasDirectoryPath || file.pathExtension.lowercased() == "textbundle"
+  }
+
+  func memberURL(for link: String, from document: EditorDocument) -> URL? {
+    guard currentEditor?.document === document,
+          let base = document.baseURL,
+          let url = URL(string: link, relativeTo: base)?.absoluteURL,
+          url.fragment == nil, url.query == nil, containsFile(url) else {
+      return nil
+    }
+
+    return url
+  }
+}
+
+// MARK: - Navigation
+
+extension WorkspaceViewController {
+  func cancelPendingSelection() {
+    selectionID += 1
+    pendingURL = nil
+    pendingFocusURL = nil
+  }
+
+  func selectFile(_ url: URL, preview: Bool = false) {
+    cancelPendingSelection()
+    let request = selectionID
+    Task {
+      do {
+        if preview {
+          try await prepareToSwitch(request: request)
+          activate(nil, preview: url)
+        } else {
+          try await openMember(at: url, request: request)
+        }
+      } catch is CancellationError {
+        // Superseded by a more recent selection or cancelled in the save sheet
+      } catch {
+        guard request == selectionID else {
+          return
+        }
+
+        reveal(visibleURL)
+        presentError(error)
+      }
+    }
+  }
+
+  func openMember(at url: URL, inNewTab: Bool = false) async throws {
+    cancelPendingSelection()
+    try await openMember(at: url, request: selectionID, inNewTab: inNewTab)
+  }
+
+  func showMember(_ document: EditorDocument) {
+    view.window?.makeKeyAndOrderFront(nil)
+    if currentEditor?.document === document {
+      cancelPendingSelection()
+      reveal(document.fileURL)
+    } else if document.workspace === self, let url = document.fileURL {
+      selectFile(url)
+    }
+  }
+
+  func activate(_ editor: EditorViewController?, preview: URL? = nil) {
+    cancelPendingSelection()
+    let previous = currentEditor?.document
+    currentEditor = editor
+    previewURL = preview
+    updateDetail()
+    updateEditedState()
+
+    if let previous {
+      closeIfInactive(previous)
+    }
+  }
+
+  func memberDidSave(_ member: EditorDocument) {
+    updateEditedState()
+    guard !isClosing, !member.isOutdated, pendingURL != member.fileURL else {
+      return
+    }
+
+    closeIfInactive(member)
+  }
+
+  func removeMember(_ document: EditorDocument) {
+    if currentEditor?.document === document {
+      currentEditor = nil
+      updateDetail()
+    }
+
+    editors.removeAll { $0.document === document }
+    document.workspace = nil
+    updateEditedState()
+  }
+
+  func updateEditedState() {
+    document?.updateEditedState()
+  }
+}
+
+// MARK: - Private
+
+private extension WorkspaceViewController {
+  func openMember(at url: URL, request: Int, inNewTab: Bool = false) async throws {
+    guard request == selectionID, !isClosing,
+          let workspace = document, view.window?.attachedSheet == nil else {
+      throw CancellationError()
+    }
+
+    guard containsFile(url), let controller = NSDocumentController.shared as? AppDocumentController else {
+      throw CocoaError(.fileReadNoPermission)
+    }
+
+    let target = url.resolvingSymlinksInPath()
+    pendingURL = target
+    defer {
+      if request == selectionID {
+        pendingURL = nil
+      }
+    }
+
+    let (document, alreadyOpen) = try await controller.openEditorDocument(at: url)
+    guard !isClosing, request == selectionID || pendingURL == target else {
+      if !alreadyOpen && document.workspace == nil && document.windowControllers.isEmpty {
+        document.isTerminating = true
+        document.close()
+      }
+
+      throw CancellationError()
+    }
+
+    if alreadyOpen && document.workspace !== self {
+      guard request == selectionID else {
+        throw CancellationError()
+      }
+
+      reveal(visibleURL)
+      document.showWindows()
+      return
+    }
+
+    if !alreadyOpen {
+      let editor = EditorPreloader.shared.takeViewController()
+      editors.append(editor)
+      document.workspace = self
+      document.bindEditor(editor)
+    }
+
+    guard let editor = document.hostViewController else {
+      throw CocoaError(.fileReadUnknown)
+    }
+
+    defer {
+      // A newer selection of the same file may still be waiting for this editor
+      if request == selectionID || pendingURL != target {
+        closeIfInactive(document)
+      }
+    }
+
+    await editor.waitUntilEditorReset()
+    guard !isClosing, request == selectionID, document.workspace === self else {
+      throw CancellationError()
+    }
+
+    guard editor.pendingResetCount == 0, editor.lastResetSucceeded else {
+      throw CocoaError(.fileReadUnknown)
+    }
+
+    if editor !== currentEditor {
+      if inNewTab, currentEditor != nil || previewURL != nil {
+        guard let window = view.window else {
+          throw CancellationError()
+        }
+
+        return try await workspace.openTab(relativeTo: window) { tab in
+          editors.removeAll { $0 === editor }
+          tab.editors.append(editor)
+          document.workspace = tab
+          tab.activate(editor)
+        }
+      }
+
+      try await prepareToSwitch(request: request)
+    }
+
+    guard document.workspace === self else {
+      throw CancellationError()
+    }
+
+    let shouldFocus = pendingFocusURL == target
+    activate(editor)
+
+    if shouldFocus, view.window?.firstResponder === outline {
+      editor.refreshEditFocus()
+    }
+  }
+
+  func closeIfInactive(_ member: EditorDocument) {
+    guard member.workspace === self,
+          currentEditor?.document !== member, !member.needsWorkspaceReview else {
+      return
+    }
+
+    member.close()
+  }
+}

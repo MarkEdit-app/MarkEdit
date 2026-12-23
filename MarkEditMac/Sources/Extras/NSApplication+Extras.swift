@@ -26,11 +26,11 @@ extension NSApplication {
   }
 
   var currentEditor: EditorViewController? {
-    if let editor = keyWindow?.contentViewController as? EditorViewController {
-      return editor
+    if let window = keyWindow as? EditorWindow {
+      return window.activeEditor
     }
 
-    return mainWindow?.contentViewController as? EditorViewController
+    return mainWindow?.activeEditor
   }
 
   func terminateSafely(_ sender: Any? = nil) {
@@ -87,8 +87,8 @@ private final class Terminator: NSObject {
   }
 
   private func performTermination(_ sender: Any?) {
-    NSDocumentController.shared.editorDocuments.forEach {
-      $0.isTerminating = true
+    for editor in NSDocumentController.shared.editorDocuments where editor.workspace == nil {
+      editor.isTerminating = true
     }
 
     NSApp.terminate(sender)

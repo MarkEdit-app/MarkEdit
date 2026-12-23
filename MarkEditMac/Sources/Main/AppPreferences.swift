@@ -30,7 +30,13 @@ enum AppPreferences {
     static var defaultTextEncoding: EditorTextEncoding
 
     @Storage(key: "general.show-hidden-files", defaultValue: false)
-    static var showHiddenFiles: Bool
+    static var showHiddenFiles: Bool {
+      didSet {
+        performWindowUpdates {
+          ($0.contentViewController as? WorkspaceViewController)?.refresh()
+        }
+      }
+    }
 
     @Storage(key: "general.has-used-quick-search", defaultValue: false)
     static var hasUsedQuickSearch: Bool

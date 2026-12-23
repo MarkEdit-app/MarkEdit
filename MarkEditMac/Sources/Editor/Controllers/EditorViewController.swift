@@ -194,6 +194,7 @@ final class EditorViewController: NSViewController {
     }
   }()
 
+  private(set) var lastResetSucceeded = false
   private var initialContent: String?
   private var lastResetDocumentID: ObjectIdentifier?
 
@@ -372,12 +373,17 @@ extension EditorViewController {
         return
       }
 
-      _ = try? await self.bridge.core.resetEditor(
-        text: textContent,
-        selectionRange: selectionRange,
-        documentChanged: documentChanged,
-        focus: true
-      )
+      do {
+        self.lastResetSucceeded = try await self.bridge.core.resetEditor(
+          text: textContent,
+          selectionRange: selectionRange,
+          documentChanged: documentChanged,
+          focus: document.workspace == nil || self.webView.isFirstResponder
+        )
+      } catch {
+        self.lastResetSucceeded = false
+        Logger.log(.error, "Failed to reset editor: \(error.localizedDescription)")
+      }
 
       self.pendingResetCount -= 1
       if self.pendingResetCount == 0 {

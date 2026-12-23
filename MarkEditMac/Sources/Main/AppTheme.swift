@@ -100,6 +100,10 @@ struct AppTheme {
     EditorPreloader.shared.viewControllers().forEach {
       $0.setTheme(self, animated: animateChanges)
     }
+
+    for case let window as EditorWindow in NSApp.windows where window.activeEditor == nil {
+      (window.contentViewController as? WorkspaceViewController)?.updateColors(self)
+    }
   }
 }
 

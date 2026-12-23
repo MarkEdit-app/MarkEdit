@@ -175,11 +175,16 @@ extension EditorViewController: EditorModuleCoreDelegate {
   }
 
   func editorCoreWindowClose(_ sender: EditorModuleCore) {
+    if document?.workspace != nil {
+      view.window?.performClose(nil)
+      return
+    }
+
     view.window?.close()
   }
 
   func editorCoreEditorDidBecomeIdle(_ sender: EditorModuleCore) {
-    guard view.window != nil else {
+    guard view.window != nil || document?.workspace != nil else {
       // Fail fast since the editor is not available
       return
     }
@@ -274,6 +279,12 @@ extension EditorViewController: EditorModuleCoreDelegate {
   }
 
   func editorCoreLinkClicked(_ sender: EditorModuleCore, link: String) {
+    if let document, let workspace = document.workspace,
+       let url = workspace.memberURL(for: link, from: document) {
+      workspace.selectFile(url)
+      return
+    }
+
     let (url, isFile): (URL?, Bool) = {
       // Try url with schemes first, e.g., https://github.com
       if let url = URL(string: link), url.scheme?.isEmpty == false {
@@ -404,6 +415,11 @@ extension EditorViewController: EditorModuleAPIDelegate {
 
   func editorAPICloseDocument(_ sender: EditorModuleAPI) -> Bool {
     guard let document else {
+      return false
+    }
+
+    if document.workspace != nil, document.hasPendingWorkspaceChanges {
+      Logger.log(.info, "Cannot close an edited folder member before saving")
       return false
     }
 

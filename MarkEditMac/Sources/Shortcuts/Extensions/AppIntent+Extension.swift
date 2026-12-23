@@ -11,12 +11,11 @@ import AppKit
 extension AppIntent {
   /// Returns the current active editor, or nil if not applicable.
   @MainActor var currentEditor: EditorViewController? {
-    let orderedControllers = EditorPreloader.shared.viewControllers().sorted {
-      let lhs = $0.view.window?.orderedIndex ?? .max
-      let rhs = $1.view.window?.orderedIndex ?? .max
-      return lhs < rhs
+    // An empty folder or Quick Look preview must not target a document behind it
+    if let window = NSApp.orderedWindows.first(where: { $0 is EditorWindow }) {
+      return window.activeEditor
     }
 
-    return orderedControllers.first { $0.view.window != nil } ?? NSApp.currentEditor
+    return NSApp.currentEditor
   }
 }

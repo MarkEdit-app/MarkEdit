@@ -178,7 +178,6 @@ final class EditorDocumentTests: XCTestCase {
   }
 
   func testOpenDocumentWindowTargets() async throws {
-    let storyboard = NSStoryboard(name: "Main", bundle: nil)
     let source = NSWindow(
       contentRect: CGRect(x: 0, y: 0, width: 400, height: 300),
       styleMask: [.titled, .closable, .resizable],
@@ -213,10 +212,7 @@ final class EditorDocumentTests: XCTestCase {
       other.tabbingMode = tabbingMode
       other.makeKeyAndOrderFront(nil)
 
-      let controller = try XCTUnwrap(
-        storyboard.instantiateController(withIdentifier: "EditorWindowController") as? EditorWindowController
-      )
-
+      let controller = try XCTUnwrap(EditorWindowController.instantiate())
       let window = try XCTUnwrap(controller.window)
       window.tabbingIdentifier = source.tabbingIdentifier
       window.tabbingMode = tabbingMode
@@ -243,11 +239,7 @@ final class EditorDocumentTests: XCTestCase {
   }
 
   func testOpenDocumentClosedBeforePresentationFails() async throws {
-    let storyboard = NSStoryboard(name: "Main", bundle: nil)
-    let controller = try XCTUnwrap(
-      storyboard.instantiateController(withIdentifier: "EditorWindowController") as? EditorWindowController
-    )
-
+    let controller = try XCTUnwrap(EditorWindowController.instantiate())
     let window = try XCTUnwrap(controller.window)
     let document = NSDocument()
     document.addWindowController(controller)
@@ -726,11 +718,7 @@ extension EditorDocumentTests {
   }
 
   func testClosingDocumentCancelsDeferredWindowPresentation() async throws {
-    let storyboard = NSStoryboard(name: "Main", bundle: nil)
-    var controller: EditorWindowController? = try XCTUnwrap(
-      storyboard.instantiateController(withIdentifier: "EditorWindowController") as? EditorWindowController
-    )
-
+    var controller: EditorWindowController? = try XCTUnwrap(EditorWindowController.instantiate())
     var editor: EditorViewController? = EditorViewController(preloadDelay: 60)
     editor?.view = NSView()
     editor?.hasFinishedLoading = true

@@ -47,6 +47,7 @@ final class EditorDocument: NSDocument {
     }
   }
 
+  weak var workspace: WorkspaceViewController?
   private(set) weak var hostViewController: EditorViewController?
   private(set) lazy var sessionID = UUID() // Defer until Quick Search needs it
   private(set) var spellDocTag: Int?
@@ -116,6 +117,13 @@ extension EditorDocument {
       }
     }
   }
+
+  func prepareForWorkspaceAutosave() {
+    // A switch or file operation can precede the editor's next idle save
+    if shouldSaveWhenIdle, isOutdated, !hasUnautosavedChanges {
+      super.updateChangeCount(.changeDone)
+    }
+  }
 }
 
 // MARK: - Content Synchronization
@@ -145,30 +153,22 @@ extension EditorDocument {
 // MARK: - Lifecycle
 
 extension EditorDocument {
+  override var windowForSheet: NSWindow? {
+    super.windowForSheet ?? workspace?.view.window
+  }
+
   override func makeWindowControllers() {
-    let storyboard = NSStoryboard(name: NSStoryboard.Name("Main"), bundle: nil)
-    let sceneIdentifier = NSStoryboard.SceneIdentifier("EditorWindowController")
-
-    guard let windowController = storyboard.instantiateController(withIdentifier: sceneIdentifier) as? EditorWindowController else {
-      return
+    if workspace == nil {
+      makeStandaloneWindow()
     }
+  }
 
-    let contentVC = EditorPreloader.shared.takeViewController()
-    windowController.contentViewController = contentVC
-    windowController.restoreWindowFrame(named: "Editor")
-
-    bindEditor(contentVC)
-    NSApplication.shared.closeOpenPanels()
-    addWindowController(windowController)
-
-  #if DEBUG
-    if ProcessInfo.processInfo.environment["DEBUG_TAKING_SCREENSHOTS"] == "YES" {
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-        windowController.window?.setFrameSize(CGSize(width: 720, height: 480))
-        windowController.window?.center()
-      }
+  override func showWindows() {
+    if let workspace {
+      workspace.showMember(self)
+    } else {
+      super.showWindows()
     }
-  #endif
   }
 
   override func canClose(
@@ -184,7 +184,9 @@ extension EditorDocument {
   }
 
   override func close() {
-    if !isTerminating {
+    if let workspace {
+      workspace.removeMember(self)
+    } else if !isTerminating {
       saveToClosedTabHistory()
     }
 
@@ -203,6 +205,35 @@ extension EditorDocument {
     isTerminating = false
     hostViewController = editor
     editor.representedObject = self
+  }
+
+  func makeStandaloneWindow() {
+    guard let windowController = EditorWindowController.instantiate() else {
+      return
+    }
+
+    // Retain the editor before removing it from the workspace, since hostViewController is weak
+    let contentVC = hostViewController ?? EditorPreloader.shared.takeViewController()
+    workspace?.removeMember(self)
+    windowController.contentViewController = contentVC
+    windowController.restoreWindowFrame(named: "Editor")
+
+    // Rebinding a popped-out editor would reset its live text, selection and Undo history
+    if hostViewController == nil {
+      bindEditor(contentVC)
+    }
+
+    NSApplication.shared.closeOpenPanels()
+    addWindowController(windowController)
+
+  #if DEBUG
+    if ProcessInfo.processInfo.environment["DEBUG_TAKING_SCREENSHOTS"] == "YES" {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        windowController.window?.setFrameSize(CGSize(width: 720, height: 480))
+        windowController.window?.center()
+      }
+    }
+  #endif
   }
 }
 
@@ -244,14 +275,20 @@ extension EditorDocument {
       super.fileURL
     }
     set {
-      let wasDraft = super.fileURL == nil && newValue != nil
+      let previous = super.fileURL
       super.fileURL = newValue
 
-      // Newly created files should have a clean state
-      if wasDraft {
-        Task { @MainActor in
+      guard let newValue, previous != newValue else {
+        return
+      }
+
+      Task { @MainActor in
+        if previous == nil {
+          // Newly created files should have a clean state
           markContentDirty(false)
           hostViewController?.handleFileURLChange()
+        } else if fileURL == newValue {
+          await workspace?.memberDidMove(self)
         }
       }
     }
@@ -274,6 +311,7 @@ extension EditorDocument {
   override func updateChangeCount(_ change: NSDocument.ChangeType) {
     // The "Edited" label is hidden when changes are saved periodically
     super.updateChangeCount(shouldSaveWhenIdle ? .changeCleared : change)
+    workspace?.updateEditedState()
   }
 
   override func writableTypes(for saveOperation: NSDocument.SaveOperationType) -> [String] {
@@ -411,6 +449,22 @@ extension EditorDocument {
         // AppKit has now updated the URL and date, so the saved bytes belong to that file
         self.fileSnapshots.withLock {
           $0.saveDidFinish(succeeded: error == nil)
+        }
+      }
+
+      if let workspace = self.workspace {
+        // The editor may remain open if a newer selection supersedes the switch
+        if error == nil, saveOperation == .autosaveInPlaceOperation, !self.isOutdated {
+          self.markContentClean()
+        }
+
+        if error == nil, saveOperation.updatesDocumentFile {
+          // Finish AppKit's save callback before closing an inactive editor
+          Task { @MainActor in
+            workspace.memberDidSave(self)
+          }
+        } else {
+          workspace.updateEditedState()
         }
       }
 

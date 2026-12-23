@@ -9,11 +9,35 @@ import AppKitExtensions
 import MarkEditKit
 
 extension EditorDocument {
+  var closeAlwaysConfirmsChanges: Bool {
+    ApplicationEnvironment.preferences.bool(forKey: NSCloseAlwaysConfirmsChanges)
+  }
+
+  var needsWorkspaceReview: Bool {
+    isDocumentEdited || hasUnautosavedChanges
+  }
+
+  // Undo can restore the saved text before the next WebKit snapshot reaches AppKit
+  var hasPendingWorkspaceChanges: Bool {
+    isOutdated || needsWorkspaceReview
+  }
+
   func handleCloseRequest(
     withDelegate delegate: Any,
     shouldClose shouldCloseSelector: Selector?,
     contextInfo: UnsafeMutableRawPointer?
   ) {
+    if let workspace {
+      // Close All can ask a hidden member directly, before the workspace itself
+      prepareForWorkspaceAutosave()
+      if closeAlwaysConfirmsChanges, needsWorkspaceReview, let editor = hostViewController, workspace.currentEditor !== editor {
+        workspace.activate(editor)
+      }
+
+      super.canClose(withDelegate: delegate, shouldClose: shouldCloseSelector, contextInfo: contextInfo)
+      return
+    }
+
     let isNewFile = fileURL == nil
     let confirmsChanges = #selector(confirmsChanges(_:shouldClose:contextInfo:))
     let canHandleConfirmation = (delegate as? NSObject)?.responds(to: confirmsChanges) == true
@@ -60,10 +84,6 @@ extension EditorDocument {
 // MARK: - Private
 
 private extension EditorDocument {
-  var closeAlwaysConfirmsChanges: Bool {
-    ApplicationEnvironment.preferences.bool(forKey: NSCloseAlwaysConfirmsChanges)
-  }
-
   @objc func confirmsChanges(
     _ document: EditorDocument,
     shouldClose: Bool,
