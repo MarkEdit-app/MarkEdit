@@ -26,8 +26,10 @@ final class WorkspaceViewController: NSSplitViewController {
   var selectionID = 0
   var pendingURL: URL?
   var pendingFocusURL: URL?
+  var reopenTask: Task<Void, Never>?
 
   var isClosing = false
+  var closeSnapshot: CloseSnapshot?
   var closeWaiters = [CheckedContinuation<Bool, Never>]()
 
   var isUpdatingOutline = false

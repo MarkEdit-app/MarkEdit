@@ -13,10 +13,11 @@ import AppKit
  Tab restoration requires capturing state at multiple points in the close lifecycle:
  - `windowShouldClose`: captures tab index and sibling window (before tab group membership is lost)
  - `EditorDocument.close()`: persists to history (after save completes, before window deallocation)
+ - `WorkspaceDocument`: records the visible file when a tab closes, or just the folder when the workspace closes
 
  Window targeting uses a two-layer approach:
  - `ClosedTab` (persisted): stores bookmark data, tab index, and standalone flag
- - `windowRefs` (in-memory): weak references to a surviving sibling window in the same tab group
+ - `targets` (in-memory): weak references to a sibling window or the original workspace document
 
  On reopen, the sibling reference identifies which window group to restore into.
  After restart (or if the sibling is deallocated), falls back to the key window.
@@ -31,13 +32,15 @@ final class EditorClosedTabHistory {
     let tabIndex: Int?
     let sourceWindow: NSWindow?
     let wasStandalone: Bool
+    let workspace: WorkspaceDocument?
   }
 
   private enum Constants {
     static let maxEntryCount = 20
   }
 
-  private let windowRefs = NSMapTable<NSString, NSWindow>.strongToWeakObjects()
+  // The bookmark follows renames, so a resolved path isn't a stable key
+  private let targets = NSMapTable<NSData, NSObject>.strongToWeakObjects()
 
   private init() {}
 
@@ -45,8 +48,14 @@ final class EditorClosedTabHistory {
     !EditorHistory.closedTabs.isEmpty
   }
 
-  func push(_ url: URL, tabIndex: Int?, sourceWindow: NSWindow?, wasStandalone: Bool) {
-    let path = url.path(percentEncoded: false)
+  func push(
+    _ url: URL,
+    tabIndex: Int? = nil,
+    sourceWindow: NSWindow? = nil,
+    wasStandalone: Bool = true,
+    workspace: WorkspaceDocument? = nil
+  ) {
+    let path = url.standardizedFileURL.path(percentEncoded: false)
 
     guard let bookmark = try? url.bookmarkData(
       options: .minimalBookmark,
@@ -59,7 +68,12 @@ final class EditorClosedTabHistory {
     var current = EditorHistory.closedTabs
     current.removeAll {
       let options: URL.BookmarkResolutionOptions = [.withoutUI, .withoutMounting]
-      return $0.resolvedURL(options: options)?.path(percentEncoded: false) == path
+      guard $0.resolvedURL(options: options)?.standardizedFileURL.path(percentEncoded: false) == path else {
+        return false
+      }
+
+      targets.removeObject(forKey: $0.bookmark as NSData)
+      return true
     }
 
     current.append(ClosedTab(
@@ -68,12 +82,12 @@ final class EditorClosedTabHistory {
       wasStandalone: wasStandalone
     ))
 
-    if let sourceWindow {
-      windowRefs.setObject(sourceWindow, forKey: path as NSString)
+    if let target: NSObject = workspace ?? sourceWindow {
+      targets.setObject(target, forKey: bookmark as NSData)
     }
 
-    if current.count > Constants.maxEntryCount {
-      current.removeFirst(current.count - Constants.maxEntryCount)
+    while current.count > Constants.maxEntryCount {
+      targets.removeObject(forKey: current.removeFirst().bookmark as NSData)
     }
 
     EditorHistory.closedTabs = current
@@ -87,14 +101,16 @@ final class EditorClosedTabHistory {
       let entry = current[index]
 
       guard let url = entry.resolvedURL() else {
+        targets.removeObject(forKey: entry.bookmark as NSData)
         current.remove(at: index)
         continue
       }
 
-      let path = url.path(percentEncoded: false)
+      let path = url.standardizedFileURL.path(percentEncoded: false)
 
       guard entry.isReopenable(path: path, openPaths: openPaths) else {
         if entry.isOrphaned(path: path, openPaths: openPaths) {
+          targets.removeObject(forKey: entry.bookmark as NSData)
           current.remove(at: index)
         }
 
@@ -104,14 +120,15 @@ final class EditorClosedTabHistory {
       current.remove(at: index)
       EditorHistory.closedTabs = current
 
-      let sourceWindow = windowRefs.object(forKey: path as NSString)
-      windowRefs.removeObject(forKey: path as NSString)
+      let target = targets.object(forKey: entry.bookmark as NSData)
+      targets.removeObject(forKey: entry.bookmark as NSData)
 
       return RestoredTab(
         url: url,
         tabIndex: entry.tabIndex,
-        sourceWindow: sourceWindow,
-        wasStandalone: entry.wasStandalone ?? false
+        sourceWindow: target as? NSWindow,
+        wasStandalone: entry.wasStandalone ?? false,
+        workspace: target as? WorkspaceDocument
       )
     }
 
@@ -146,6 +163,10 @@ private extension ClosedTab {
 
 private extension EditorClosedTabHistory {
   var openDocumentPaths: Set<String> {
-    Set(NSDocumentController.shared.documents.compactMap { $0.fileURL?.path(percentEncoded: false) })
+    Set(
+      NSDocumentController.shared.documents.compactMap {
+        $0.fileURL?.standardizedFileURL.path(percentEncoded: false)
+      }
+    )
   }
 }

@@ -130,9 +130,9 @@ extension WorkspaceViewController {
     }
   }
 
-  func openMember(at url: URL, inNewTab: Bool = false) async throws {
+  func openMember(at url: URL, inNewTab: Bool = false, reuseEmptyTab: Bool = true) async throws {
     cancelPendingSelection()
-    try await openMember(at: url, request: selectionID, inNewTab: inNewTab)
+    try await openMember(at: url, request: selectionID, inNewTab: inNewTab, reuseEmptyTab: reuseEmptyTab)
   }
 
   func showMember(_ document: EditorDocument) {
@@ -186,7 +186,7 @@ extension WorkspaceViewController {
 // MARK: - Private
 
 private extension WorkspaceViewController {
-  func openMember(at url: URL, request: Int, inNewTab: Bool = false) async throws {
+  func openMember(at url: URL, request: Int, inNewTab: Bool = false, reuseEmptyTab: Bool = true) async throws {
     guard request == selectionID, !isClosing,
           let workspace = document, view.window?.attachedSheet == nil else {
       throw CancellationError()
@@ -258,7 +258,7 @@ private extension WorkspaceViewController {
     }
 
     if editor !== currentEditor {
-      if inNewTab, currentEditor != nil || previewURL != nil {
+      if inNewTab, !reuseEmptyTab || currentEditor != nil || previewURL != nil {
         guard let window = view.window else {
           throw CancellationError()
         }

@@ -8,6 +8,10 @@
 import AppKit
 
 extension WorkspaceViewController {
+  struct CloseSnapshot {
+    let fileURL: URL?
+  }
+
   func prepareToSwitch(request: Int) async throws {
     await currentEditor?.document?.waitForWorkspaceSave()
     guard request == selectionID, !isClosing, view.window?.attachedSheet == nil else {
@@ -41,6 +45,7 @@ extension WorkspaceViewController {
 
     cancelPendingSelection()
     let visible = currentEditor
+    let snapshot = CloseSnapshot(fileURL: visible?.document?.fileURL)
     let members = [visible].compactMap { $0 } + editors.filter { $0 !== visible }
 
     for editor in members {
@@ -59,6 +64,8 @@ extension WorkspaceViewController {
       }
     }
 
+    // Reviewing hidden edits may have replaced the original file or preview
+    closeSnapshot = snapshot
     return true
   }
 }

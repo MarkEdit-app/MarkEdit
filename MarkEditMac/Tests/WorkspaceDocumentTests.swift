@@ -12,6 +12,70 @@ import XCTest
 @testable import MarkEdit
 
 extension EditorDocumentTests {
+  func testReopenClosedWorkspaceTabAndFolder() async throws {
+    try await withWorkspace { tab, folder in
+      let workspace = try XCTUnwrap(tab.document)
+      let first = folder.appending(path: "Notes.md")
+      let second = folder.appending(path: "Second.md")
+      try await tab.openMember(at: second)
+      try await tab.openMember(at: first, inNewTab: true)
+
+      let sibling = try XCTUnwrap(workspace.tabs.first { $0 !== tab }?.view.window)
+      sibling.performClose(nil)
+      try await waitForWorkspace { workspace.tabs.count == 1 }
+
+      let renamed = folder.appending(path: "Renamed.md")
+      try FileManager.default.moveItem(at: first, to: renamed)
+      try XCTUnwrap(NSApp.appDelegate).reopenClosedTab(nil)
+      try await waitForWorkspace { workspace.tabs.contains { $0.visibleURL == renamed } }
+      XCTAssertEqual(tab.visibleURL, second)
+
+      workspace.close()
+      XCTAssertEqual(EditorClosedTabHistory.shared.pop()?.url.standardizedFileURL, tab.root.url.standardizedFileURL)
+      XCTAssertFalse(EditorClosedTabHistory.shared.hasEntries)
+    }
+  }
+
+  func testWorkspaceCloseReviewKeepsOriginalFile() async throws {
+    try await withWorkspace(confirmChanges: true) { tab, folder in
+      let workspace = try XCTUnwrap(tab.document)
+      let window = try XCTUnwrap(tab.view.window)
+      let visible = folder.appending(path: "Second.md")
+      try await tab.openMember(at: folder.appending(path: "Notes.md"))
+      _ = try await editCurrentFile(in: tab)
+      try await tab.openMember(at: visible)
+      try await workspace.openTab(relativeTo: window)
+      window.performClose(nil)
+
+      try await waitForWorkspace {
+        window.attachedSheet != nil || workspace.tabs.count == 1
+      }
+
+      if let sheet = window.attachedSheet {
+        try XCTUnwrap(sheet.defaultButtonCell?.controlView as? NSButton).performClick(nil)
+        try await waitForWorkspace { workspace.tabs.count == 1 }
+      }
+
+      XCTAssertEqual(EditorClosedTabHistory.shared.pop()?.url.standardizedFileURL, visible.standardizedFileURL)
+    }
+  }
+
+  func testRapidWorkspaceReopens() async throws {
+    try await withWorkspace { tab, folder in
+      let delegate = try XCTUnwrap(NSApp.appDelegate)
+      let workspace = try XCTUnwrap(tab.document)
+      let urls = ["Notes.md", "Second.md"].map { folder.appending(path: $0) }
+      for url in urls {
+        EditorClosedTabHistory.shared.push(url, workspace: workspace)
+      }
+
+      delegate.reopenClosedTab(nil)
+      delegate.reopenClosedTab(nil)
+      try await waitForWorkspace { tab.view.window?.tabbedWindows?.count == 3 }
+      XCTAssertEqual(Set(workspace.tabs.compactMap(\.visibleURL)), Set(urls))
+    }
+  }
+
   func testQuickSearchOpensWorkspaceFilesInPlaceAndFoldersSeparately() async throws {
     try await withWorkspace { tab, folder in
       let controller = try XCTUnwrap(NSDocumentController.shared as? AppDocumentController)
@@ -40,6 +104,7 @@ extension EditorDocumentTests {
 
       EditorModuleCore(delegate: editor).notifyLinkClicked(link: "Second.md")
       try await waitForWorkspace { tab.visibleURL == second }
+      XCTAssertFalse(EditorClosedTabHistory.shared.hasEntries)
       XCTAssertNil(NSDocumentController.shared.document(for: first))
       XCTAssertEqual(try String(contentsOf: first, encoding: .utf8), "!Notes.md")
     }
@@ -288,8 +353,12 @@ private extension EditorDocumentTests {
   ) async throws {
     let preferences = ApplicationEnvironment.preferences
     let original = preferences.persistentDomain(forName: ApplicationEnvironment.testIdentifier)?[NSCloseAlwaysConfirmsChanges]
+    let history = EditorHistory.closedTabs
+    EditorHistory.closedTabs = []
     preferences.set(confirmChanges, forKey: NSCloseAlwaysConfirmsChanges)
+
     defer {
+      EditorHistory.closedTabs = history
       preferences.set(original, forKey: NSCloseAlwaysConfirmsChanges)
     }
 

@@ -79,7 +79,12 @@ final class WorkspaceDocument: NSDocument {
     contextInfo: UnsafeMutableRawPointer?
   ) {
     guard windowControllers.count > 1, let tab = windowController.contentViewController as? WorkspaceViewController else {
-      return super.shouldCloseWindowController(windowController, delegate: delegate, shouldClose: selector, contextInfo: contextInfo)
+      return super.shouldCloseWindowController(
+        windowController,
+        delegate: delegate,
+        shouldClose: selector,
+        contextInfo: contextInfo
+      )
     }
 
     review([tab], delegate: delegate, selector: selector, contextInfo: contextInfo)
@@ -90,8 +95,21 @@ final class WorkspaceDocument: NSDocument {
   }
 
   override func removeWindowController(_ windowController: NSWindowController) {
-    (windowController.contentViewController as? WorkspaceViewController)?.workspaceDidClose()
+    let tab = windowController.contentViewController as? WorkspaceViewController
+    if !reviewingTermination {
+      if windowControllers.count == 1, let fileURL {
+        EditorClosedTabHistory.shared.push(fileURL)
+      } else if let tab, tab.document === self {
+        let snapshot = tab.closeSnapshot ?? .init(fileURL: tab.currentEditor?.document?.fileURL)
+        if let url = snapshot.fileURL {
+          EditorClosedTabHistory.shared.push(url, workspace: self)
+        }
+      }
+    }
+
+    tab?.workspaceDidClose()
     super.removeWindowController(windowController)
+
     if windowControllers.count < 2 {
       selectionObservation = nil
     }
