@@ -60,6 +60,8 @@ For older macOS: [macos-12](https://github.com/MarkEdit-app/MarkEdit/releases/ta
 
 ## Using MarkEdit
 
+MarkEdit is a document-based macOS app that works directly with plain text files and folders.
+
 Please refer to the [wiki page](https://github.com/MarkEdit-app/MarkEdit/wiki/Manual) for details. Check out [MarkEdit-skill](https://github.com/MarkEdit-app/MarkEdit-skill) if you're interested in managing MarkEdit with an AI agent.
 
 ## Why MarkEdit is free
