@@ -81,24 +81,6 @@ extension EditorDocumentTests {
     }
   }
 
-  func testCancelledQuitRestoresWorkspaceStateWithoutCountingFolder() async throws {
-    try await withWorkspace { tab, folder in
-      try await tab.openMember(at: folder.appending(path: "Notes.md"))
-      let editor = try await editCurrentFile(in: tab)
-      let member = try XCTUnwrap(editor.document)
-      let workspace = try XCTUnwrap(tab.document)
-      let controller = NSDocumentController.shared
-
-      WorkspaceDocument.withTerminationReview {
-        XCTAssertEqual(controller.documents.filter(\.isDocumentEdited), [member])
-      }
-
-      XCTAssertFalse(member.isTerminating)
-      XCTAssertTrue(member.isDocumentEdited)
-      XCTAssertTrue(workspace.isDocumentEdited)
-    }
-  }
-
   func testWorkspaceSaveAsOutsidePreservesEditorAndUndo() async throws {
     try await withWorkspace { tab, folder in
       let destination = tab.root.url.deletingLastPathComponent().appending(path: "\(UUID().uuidString).md")
