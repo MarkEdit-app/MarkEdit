@@ -1,0 +1,322 @@
+//
+//  WorkspaceDocumentTests.swift
+//  MarkEditMacTests
+//
+//  Created by cyan on 12/20/26.
+//
+
+import AppKit
+import MarkEditKit
+import QuickLookUI
+import XCTest
+@testable import MarkEdit
+
+extension EditorDocumentTests {
+  func testWorkspaceLinkSavesAndClosesPreviousFile() async throws {
+    try await withWorkspace { tab, folder in
+      let first = folder.appending(path: "Notes.md")
+      let second = folder.appending(path: "Second.md")
+      try await tab.openMember(at: first)
+      let editor = try await editCurrentFile(in: tab)
+
+      EditorModuleCore(delegate: editor).notifyLinkClicked(link: "Second.md")
+      try await waitForWorkspace { tab.visibleURL == second }
+      XCTAssertNil(NSDocumentController.shared.document(for: first))
+      XCTAssertEqual(try String(contentsOf: first, encoding: .utf8), "!Notes.md")
+    }
+  }
+
+  func testWorkspaceRapidSelectionReleasesSupersededEditors() async throws {
+    try await withWorkspace { tab, folder in
+      let first = folder.appending(path: "Notes.md")
+      let second = folder.appending(path: "Second.md")
+      try await tab.openMember(at: first)
+      weak let previous = tab.currentEditor
+      XCTAssertNotNil(previous)
+
+      tab.selectFile(second)
+      tab.selectFile(first)
+      try await tab.openMember(at: second)
+      try await waitForWorkspace { previous == nil }
+      XCTAssertEqual(tab.visibleURL, second)
+    }
+  }
+
+  func testWorkspaceRetainsUnsavedFileUntilSaveAll() async throws {
+    try await withWorkspace(confirmChanges: true) { tab, folder in
+      let first = folder.appending(path: "Notes.md")
+      let second = folder.appending(path: "Second.md")
+      try await tab.openMember(at: first)
+      let editor = try await editCurrentFile(in: tab)
+
+      try await tab.openMember(at: second)
+      XCTAssertEqual(try String(contentsOf: first, encoding: .utf8), "Notes.md")
+      try await tab.openMember(at: first)
+      XCTAssertIdentical(tab.currentEditor, editor)
+      let canUndo = await editor.document?.canUndo
+      XCTAssertTrue(try XCTUnwrap(canUndo))
+
+      try await tab.openMember(at: second)
+      NSDocumentController.shared.saveAllDocuments(nil)
+      try await waitForWorkspace { NSDocumentController.shared.document(for: first) == nil }
+      XCTAssertEqual(try String(contentsOf: first, encoding: .utf8), "!Notes.md")
+    }
+  }
+
+  func testWorkspaceKeepsEditsMadeDuringAutosave() async throws {
+    try await withWorkspace(confirmChanges: true) { tab, folder in
+      let file = folder.appending(path: "Notes.md")
+      try await tab.openMember(at: file)
+      let editor = try await editCurrentFile(in: tab)
+      let member = try XCTUnwrap(editor.document)
+      _ = await member.synchronizeText()
+
+      let saved = expectation(description: "Autosave completes")
+      member.autosave(withImplicitCancellability: false) { error in
+        XCTAssertNil(error)
+        saved.fulfill()
+      }
+
+      // A long line delays the edit notification until after the save finishes
+      let edit = String(repeating: "a", count: 1200)
+      editor.prependTextContent(edit)
+      await fulfillment(of: [saved], timeout: 5)
+      try await tab.openMember(at: folder.appending(path: "Second.md"))
+      try await tab.openMember(at: file)
+
+      let text = try await tab.currentEditor?.bridge.core.getEditorText()
+      XCTAssertEqual(text, edit + "!Notes.md")
+    }
+  }
+
+  func testWorkspaceSaveAsOutsidePreservesEditorAndUndo() async throws {
+    try await withWorkspace { tab, folder in
+      let destination = tab.root.url.deletingLastPathComponent().appending(path: "\(UUID().uuidString).md")
+      defer { try? FileManager.default.removeItem(at: destination) }
+
+      try await tab.openMember(at: folder.appending(path: "Notes.md"))
+      let editor = try await editCurrentFile(in: tab)
+      let document = try XCTUnwrap(editor.document)
+      defer { document.close() }
+
+      try await document.autosave(withImplicitCancellability: false)
+      try await document.save(to: destination, ofType: XCTUnwrap(document.fileType), for: .saveAsOperation)
+      try await waitForWorkspace { document.workspace == nil && document.windowForSheet?.isVisible == true }
+
+      XCTAssertIdentical(document.windowForSheet?.activeEditor, editor)
+      XCTAssertNil(tab.currentEditor)
+      XCTAssertEqual(try String(contentsOf: destination, encoding: .utf8), "!Notes.md")
+      let canUndo = await document.canUndo
+      XCTAssertTrue(canUndo)
+    }
+  }
+}
+
+// MARK: - Tabs and Sidebar
+
+extension EditorDocumentTests {
+  func testWorkspaceReusesEditedTabAndClosesOnlyItsFile() async throws {
+    try await withWorkspace { tab, folder in
+      let window = try XCTUnwrap(tab.view.window)
+      let second = folder.appending(path: "Second.md")
+      try await tab.openMember(at: folder.appending(path: "Notes.md"))
+
+      let original = try XCTUnwrap(tab.currentEditor)
+      try await tab.openMember(at: second, inNewTab: true)
+      let group = try XCTUnwrap(window.tabGroup)
+      let sibling = try XCTUnwrap(group.selectedWindow)
+      let other = try XCTUnwrap(sibling.contentViewController as? WorkspaceViewController)
+      let edited = try await editCurrentFile(in: other)
+
+      group.selectedWindow = window
+      try await tab.openMember(at: second)
+      try await waitForWorkspace { group.selectedWindow === sibling }
+      XCTAssertIdentical(sibling.activeEditor, edited)
+
+      sibling.performClose(nil)
+      try await waitForWorkspace { NSDocumentController.shared.document(for: second) == nil }
+      XCTAssertEqual(try String(contentsOf: second, encoding: .utf8), "!Second.md")
+      XCTAssertIdentical(window.activeEditor, original)
+    }
+  }
+
+  func testWorkspacePreviewInNewTabPreservesEditedFile() async throws {
+    try await withWorkspace { tab, folder in
+      let image = folder.appending(path: "Photo.tiff")
+      try XCTUnwrap(NSApp.applicationIconImage.tiffRepresentation).write(to: image)
+      try await tab.openMember(at: folder.appending(path: "Notes.md"))
+      let editor = try await editCurrentFile(in: tab)
+
+      try await tab.openItem(WorkspaceNode(url: image, kind: .asset), target: .tab)
+      let preview = try XCTUnwrap(tab.document?.tabs.first { $0 !== tab })
+      XCTAssertEqual(preview.previewView?.previewItem?.previewItemURL, image)
+      XCTAssertIdentical(tab.currentEditor, editor)
+      XCTAssertEqual(try String(contentsOf: folder.appending(path: "Notes.md"), encoding: .utf8), "Notes.md")
+    }
+  }
+
+  func testWorkspaceSidebarDoesNotForwardUndoOrRedoToEditor() async throws {
+    try await withWorkspace { tab, folder in
+      try await tab.openMember(at: folder.appending(path: "Notes.md"))
+      let editor = try XCTUnwrap(tab.currentEditor)
+      let window = try XCTUnwrap(tab.view.window)
+      XCTAssertTrue(window.makeFirstResponder(tab.outline))
+
+      for action in ["undo:", "redo:"] {
+        let target = tab.supplementalTarget(forAction: NSSelectorFromString(action), sender: nil)
+        XCTAssertNotIdentical(target as? EditorViewController, editor)
+      }
+
+      let saveTarget = tab.supplementalTarget(forAction: #selector(NSDocument.save(_:)), sender: nil)
+      XCTAssertIdentical(saveTarget as? EditorDocument, editor.document)
+    }
+  }
+}
+
+// MARK: - File Actions
+
+extension EditorDocumentTests {
+  func testWorkspaceMoveWaitsForOutstandingFileAccess() async throws {
+    try await withWorkspace { tab, folder in
+      let source = folder.appending(path: "Notes.md")
+      try await tab.openMember(at: source)
+      let member = try XCTUnwrap(tab.currentEditor?.document)
+      let finished = expectation(description: "Outstanding write")
+
+      member.performAsynchronousFileAccess { finish in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+          do {
+            try Data("Latest".utf8).write(to: source, options: .atomic)
+          } catch {
+            XCTFail("Write failed: \(error)")
+          }
+
+          finish()
+          finished.fulfill()
+        }
+      }
+
+      let destination = try await tab.renameItem(source, to: "Moved.md")
+      await fulfillment(of: [finished], timeout: 3)
+      XCTAssertFalse(FileManager.default.fileExists(atPath: source.path))
+      XCTAssertEqual(try String(contentsOf: destination, encoding: .utf8), "Latest")
+    }
+  }
+
+  func testWorkspaceMoveKeepsLiveEditsWithoutReplacingExistingFile() async throws {
+    try await withWorkspace { tab, folder in
+      let source = folder.appending(path: "Notes.md")
+      let existing = tab.root.url.appending(path: "Notes.md")
+      let moved = tab.root.url.appending(path: "Notes 2.md")
+      try Data("existing".utf8).write(to: existing)
+      try await tab.openMember(at: source)
+      let editor = try await editCurrentFile(in: tab)
+
+      let drop = try XCTUnwrap(
+        WorkspaceDrop(urls: [source], into: tab.root.url, root: tab.root.url, operation: .move)
+      )
+
+      try await tab.transferItems(drop)
+      try await editor.document?.autosave(withImplicitCancellability: false)
+      XCTAssertIdentical(tab.currentEditor, editor)
+      XCTAssertEqual(try String(contentsOf: existing, encoding: .utf8), "existing")
+      XCTAssertEqual(try String(contentsOf: moved, encoding: .utf8), "!Notes.md")
+    }
+  }
+
+  func testWorkspaceCopyIncludesPendingEditsWithoutSavingOriginal() async throws {
+    try await withWorkspace(confirmChanges: true) { tab, folder in
+      let source = folder.appending(path: "Notes.md")
+      try await tab.openMember(at: source)
+      let editor = try await editCurrentFile(in: tab)
+
+      let drop = try XCTUnwrap(
+        WorkspaceDrop(urls: [source], into: tab.root.url, root: tab.root.url, operation: .copy)
+      )
+
+      try await tab.transferItems(drop)
+      let copy = tab.root.url.appending(path: "Notes.md")
+      XCTAssertEqual(try String(contentsOf: copy, encoding: .utf8), "!Notes.md")
+      XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "Notes.md")
+      XCTAssertEqual(editor.document?.isDocumentEdited, true)
+    }
+  }
+
+  func testWorkspaceFolderDuplicateIncludesLiveEdits() async throws {
+    try await withWorkspace(confirmChanges: true) { tab, folder in
+      let source = folder.appending(path: "Notes.md")
+      try await tab.openMember(at: source)
+      _ = try await editCurrentFile(in: tab)
+
+      let copies = try await tab.duplicateItems([folder])
+      let copy = try XCTUnwrap(copies[folder])
+      XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "Notes.md")
+      XCTAssertEqual(try String(contentsOf: copy.appending(path: "Notes.md"), encoding: .utf8), "!Notes.md")
+    }
+  }
+}
+
+// MARK: - Private
+
+private extension EditorDocumentTests {
+  func withWorkspace(
+    confirmChanges: Bool = false,
+    _ action: (WorkspaceViewController, URL) async throws -> Void
+  ) async throws {
+    let preferences = ApplicationEnvironment.preferences
+    let original = preferences.persistentDomain(forName: ApplicationEnvironment.testIdentifier)?[NSCloseAlwaysConfirmsChanges]
+    preferences.set(confirmChanges, forKey: NSCloseAlwaysConfirmsChanges)
+    defer {
+      preferences.set(original, forKey: NSCloseAlwaysConfirmsChanges)
+    }
+
+    let root = ApplicationEnvironment.documentsDirectory.appending(
+      path: UUID().uuidString,
+      directoryHint: .isDirectory
+    )
+
+    let folder = root.appending(path: "Docs", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer {
+      try? FileManager.default.removeItem(at: root)
+    }
+
+    for name in ["Notes.md", "Second.md"] {
+      try Data(name.utf8).write(to: folder.appending(path: name))
+    }
+
+    let (document, _) = try await NSDocumentController.shared.openDocument(withContentsOf: root, display: false)
+    defer { document.close() }
+
+    document.makeWindowControllers()
+    document.showWindows()
+
+    let tab = try XCTUnwrap(document.windowForSheet?.contentViewController as? WorkspaceViewController)
+    try await action(tab, folder)
+  }
+
+  func editCurrentFile(in tab: WorkspaceViewController) async throws -> EditorViewController {
+    let editor = try XCTUnwrap(tab.currentEditor)
+    try await waitForWorkspace { editor.pendingResetCount == 0 }
+    editor.prependTextContent("!")
+
+    try await waitForWorkspace {
+      editor.document?.isOutdated == true
+    }
+
+    return editor
+  }
+
+  func waitForWorkspace(
+    file: StaticString = #filePath,
+    line: UInt = #line,
+    _ condition: () -> Bool
+  ) async throws {
+    let deadline = ContinuousClock.now + .seconds(4)
+    while !condition(), ContinuousClock.now < deadline {
+      try await Task.sleep(for: .milliseconds(10))
+    }
+
+    XCTAssertTrue(condition(), file: file, line: line)
+  }
+}

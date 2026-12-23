@@ -54,8 +54,12 @@ final class EditorPreloader {
       $0 as? EditorWindow
     }
 
-    let controllers = windows.compactMap {
-      $0.contentViewController as? EditorViewController
+    let controllers = windows.flatMap { window -> [EditorViewController] in
+      if let workspace = window.contentViewController as? WorkspaceViewController {
+        return workspace.editors
+      }
+
+      return [window.activeEditor].compactMap { $0 }
     }
 
     return controllers.filter { $0 !== preloadedController } + [preloadedController].compactMap { $0 }

@@ -12,7 +12,7 @@ final class EditorWindow: NSWindow {
   var toolbarMode: ToolbarMode? {
     didSet {
       toolbarStyle = toolbarMode == .compact ? .unifiedCompact : .unified
-      super.toolbar = toolbarMode == .hidden ? nil : cachedToolbar
+      updateToolbar()
 
       if oldValue == .hidden, let toolbar {
         (toolbar.delegate as? EditorViewController)?.updateExtensionToolbarItems()
@@ -43,7 +43,7 @@ final class EditorWindow: NSWindow {
     }
     set {
       cachedToolbar = newValue
-      super.toolbar = toolbarMode == .hidden ? nil : newValue
+      updateToolbar()
     }
   }
 
@@ -85,12 +85,13 @@ final class EditorWindow: NSWindow {
     // fullscreen. When the toolbar is hidden, nothing else backs it, so keep
     // the effect view visible and fully opaque in that specific case to avoid
     // a transparent overlay.
-    if cachedTitlebarBackgroundView == nil {
-      cachedTitlebarBackgroundView = titlebarBackgroundView
-    }
-
-    if let view = cachedTitlebarBackgroundView {
-      let needsOverlay = styleMask.contains(.fullScreen) && toolbarMode == .hidden
+    let needsOverlay = styleMask.contains(.fullScreen) && toolbarMode == .hidden
+    if let workspace = contentViewController as? WorkspaceViewController {
+      for view in workspace.splitView.titlebarBackgroundViews {
+        view.isHidden = !needsOverlay
+      }
+    } else if let view = cachedTitlebarBackgroundView ?? titlebarBackgroundView {
+      cachedTitlebarBackgroundView = view
       view.alphaValue = needsOverlay ? 1 : (prefersTintedToolbar ? 0.3 : 0.7)
       view.isHidden = !needsOverlay
 
@@ -130,6 +131,28 @@ final class EditorWindow: NSWindow {
 
 extension NSWindow {
   var activeEditor: EditorViewController? {
-    contentViewController as? EditorViewController
+    if let workspace = contentViewController as? WorkspaceViewController {
+      return workspace.currentEditor
+    }
+
+    return contentViewController as? EditorViewController
+  }
+}
+
+// MARK: - Private
+
+private extension EditorWindow {
+  func updateToolbar() {
+    super.toolbar = toolbarMode == .hidden ? nil : cachedToolbar
+
+    // AppKit restores the saved layout on attachment, including when a hidden toolbar is shown
+    guard let toolbar, toolbar.delegate is EditorViewController,
+          !toolbar.itemIdentifiers.starts(with: WorkspaceViewController.sidebarItems) else {
+      return
+    }
+
+    toolbar.itemIdentifiers = WorkspaceViewController.sidebarItems + toolbar.itemIdentifiers.filter {
+      !WorkspaceViewController.sidebarControls.contains($0)
+    }
   }
 }

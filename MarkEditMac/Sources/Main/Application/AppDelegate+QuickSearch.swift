@@ -23,7 +23,7 @@ extension AppDelegate {
   static func refocusSourceWindow(_ window: NSWindow) async throws {
     window.makeKeyAndOrderFront(nil)
 
-    guard let editor = window.contentViewController as? EditorViewController else {
+    guard let editor = window.activeEditor else {
       return
     }
 
@@ -100,7 +100,12 @@ extension AppDelegate {
             throw CocoaError(.fileReadUnknown)
           }
 
-          try await controller.openDocument(at: url, target: .automatic, relativeTo: self.quickSearchSourceWindow)
+          // Recents can include a workspace, which isn't an editor document
+          if url.hasDirectoryPath, try controller.documentClass(forType: controller.typeForContents(of: url)) == WorkspaceDocument.self {
+            _ = try await controller.openDocument(withContentsOf: url, display: true)
+          } else {
+            try await controller.openDocument(at: url, target: .automatic, relativeTo: self.quickSearchSourceWindow)
+          }
         }
       )
     }
@@ -181,7 +186,7 @@ extension Localized {
 
 private extension AppDelegate {
   func quickSearchDocument(in window: NSWindow?) -> QuickSearchDocument? {
-    guard let editor = window?.contentViewController as? EditorViewController, let document = editor.document else {
+    guard let editor = window?.activeEditor, let document = editor.document else {
       return nil
     }
 

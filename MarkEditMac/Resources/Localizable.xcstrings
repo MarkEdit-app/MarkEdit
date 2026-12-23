@@ -325,6 +325,17 @@
         }
       }
     },
+    "Bring Window to Front" : {
+      "comment" : "Activate the window already showing the sidebar item",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将窗口置于最前"
+          }
+        }
+      }
+    },
     "Call Async JavaScript" : {
       "localizations" : {
         "zh-Hans" : {
@@ -862,6 +873,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在下载%@"
+          }
+        }
+      }
+    },
+    "Duplicate" : {
+      "comment" : "Duplicate the selected sidebar items",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "制作副本"
           }
         }
       }
@@ -1843,6 +1865,17 @@
         }
       }
     },
+    "Move to Trash" : {
+      "comment" : "Move the selected sidebar items to the Trash",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到废纸篓"
+          }
+        }
+      }
+    },
     "Navigation" : {
       "comment" : "Extension group for navigation",
       "localizations" : {
@@ -1897,6 +1930,17 @@
         }
       }
     },
+    "New File" : {
+      "comment" : "Create a file in the sidebar",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建文件"
+          }
+        }
+      }
+    },
     "New Filename Extension:" : {
       "comment" : "Filename extension for new files",
       "localizations" : {
@@ -1904,6 +1948,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新文件扩展名："
+          }
+        }
+      }
+    },
+    "New Folder" : {
+      "comment" : "Create a folder in the sidebar",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建文件夹"
           }
         }
       }
@@ -1926,6 +1981,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一个"
+          }
+        }
+      }
+    },
+    "No document selected." : {
+      "comment" : "Empty editor pane in a folder window",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未选择文档。"
           }
         }
       }
@@ -2062,6 +2128,17 @@
         }
       }
     },
+    "Open Externally" : {
+      "comment" : "Open a previewed file in its default application",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在外部打开"
+          }
+        }
+      }
+    },
     "Open Font Panel…" : {
       "comment" : "Menu item for selecting custom fonts",
       "localizations" : {
@@ -2069,6 +2146,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开字体面板…"
+          }
+        }
+      }
+    },
+    "Open in %@" : {
+      "comment" : "Open a previewed file in the named default application",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 %@ 打开"
+          }
+        }
+      }
+    },
+    "Open in New Tab" : {
+      "comment" : "Open a file or folder in its own tab",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在新标签页中打开"
+          }
+        }
+      }
+    },
+    "Open in New Window" : {
+      "comment" : "Open a file or folder in its own window",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在新窗口中打开"
           }
         }
       }
@@ -2746,6 +2856,17 @@
         }
       }
     },
+    "Show in Finder" : {
+      "comment" : "Show the selected sidebar items in Finder",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在访达中显示"
+          }
+        }
+      }
+    },
     "Show:" : {
       "comment" : "Label for display options",
       "localizations" : {
@@ -2819,6 +2940,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "键入时提供补全"
+          }
+        }
+      }
+    },
+    "Switch to Tab" : {
+      "comment" : "Select the tab already showing the sidebar item",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到标签页"
           }
         }
       }
@@ -3193,6 +3325,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要卸载“%@”吗？"
+          }
+        }
+      }
+    },
+    "untitled folder" : {
+      "comment" : "Default name for a new folder",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未命名文件夹"
           }
         }
       }

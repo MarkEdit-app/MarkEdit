@@ -123,6 +123,15 @@ public extension NSWindow {
   }
 }
 
+// MARK: - NSSplitView
+
+public extension NSSplitView {
+  /// AppKit places a separate titlebar background over each pane of a split view.
+  var titlebarBackgroundViews: [NSView] {
+    subviews.filter { $0.className == "NSTitlebarBackgroundView" }
+  }
+}
+
 // MARK: - Private
 
 private extension NSWindow {

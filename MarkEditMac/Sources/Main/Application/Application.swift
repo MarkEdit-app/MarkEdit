@@ -43,6 +43,12 @@ final class Application: NSApplication {
 
     return handled
   }
+
+  override func terminate(_ sender: Any?) {
+    WorkspaceDocument.withTerminationReview {
+      super.terminate(sender)
+    }
+  }
 }
 
 enum ApplicationEnvironment {

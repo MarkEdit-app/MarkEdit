@@ -30,6 +30,9 @@ final class AppDocumentController: NSDocumentController {
   }
 
   override func beginOpenPanel(_ openPanel: NSOpenPanel, forTypes inTypes: [String]?) async -> Int {
+    openPanel.canChooseDirectories = true
+    openPanel.canChooseFiles = true
+
     if let defaultDirectory = AppRuntimeConfig.defaultOpenDirectory {
       setOpenPanelDirectory(defaultDirectory)
     }
@@ -154,6 +157,11 @@ final class AppDocumentController: NSDocumentController {
       return completionHandler(nil, false, nil)
     }
 
+    if url.hasDirectoryPath && !NSWorkspace.shared.isFilePackage(atPath: url.path) {
+      super.openDocument(withContentsOf: url, display: displayDocument, completionHandler: completionHandler)
+      return
+    }
+
     if url.isBinaryFile {
       // Dead loop prevention
       if Bundle.main.isDefaultApp(toOpen: url) {
@@ -180,7 +188,7 @@ final class AppDocumentController: NSDocumentController {
 
   override func saveAllDocuments(_ sender: Any?) {
     // The default implementation doesn't work
-    documents.forEach { $0.save(sender) }
+    editorDocuments.forEach { $0.save(sender) }
   }
 }
 

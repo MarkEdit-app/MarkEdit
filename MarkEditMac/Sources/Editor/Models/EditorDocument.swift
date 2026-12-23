@@ -47,6 +47,7 @@ final class EditorDocument: NSDocument {
     }
   }
 
+  weak var workspace: WorkspaceViewController?
   private(set) weak var hostViewController: EditorViewController?
   private(set) lazy var sessionID = UUID() // Defer until Quick Search needs it
   private(set) var spellDocTag: Int?
@@ -91,6 +92,7 @@ final class EditorDocument: NSDocument {
   private var suggestedTextEncoding: EditorTextEncoding?
   private var revertedDate: Date = .distantPast
   private var autosaveDelayedTask: Task<Void, Never>?
+  private var workspaceSaveTask: Task<Void, Never>?
   private var contentChangeCount: UInt64 = 0
   private var pendingPresenterSaves: Int = 0
   private var suggestedFilename: String?
@@ -116,11 +118,36 @@ extension EditorDocument {
       }
     }
   }
+
+  func prepareForWorkspaceAutosave() {
+    // A switch or file operation can precede the editor's next idle save
+    if shouldSaveWhenIdle, isOutdated, !hasUnautosavedChanges {
+      super.updateChangeCount(.changeDone)
+    }
+  }
+
+  func waitForWorkspaceSave() async {
+    while let task = workspaceSaveTask {
+      await task.value
+    }
+  }
 }
 
 // MARK: - Content Synchronization
 
 extension EditorDocument {
+  func snapshotData() async throws -> Data {
+    guard isOutdated else {
+      return encodedData(stringValue)
+    }
+
+    guard let text = await hostViewController?.editorText else {
+      throw CocoaError(.fileReadUnknown)
+    }
+
+    return encodedData(text)
+  }
+
   func synchronizeText() async -> String? {
     let changeCount = contentChangeCount
     if let editorText = await hostViewController?.editorText {
@@ -145,30 +172,22 @@ extension EditorDocument {
 // MARK: - Lifecycle
 
 extension EditorDocument {
+  override var windowForSheet: NSWindow? {
+    super.windowForSheet ?? workspace?.view.window
+  }
+
   override func makeWindowControllers() {
-    let storyboard = NSStoryboard(name: NSStoryboard.Name("Main"), bundle: nil)
-    let sceneIdentifier = NSStoryboard.SceneIdentifier("EditorWindowController")
-
-    guard let windowController = storyboard.instantiateController(withIdentifier: sceneIdentifier) as? EditorWindowController else {
-      return
+    if workspace == nil {
+      makeStandaloneWindow()
     }
+  }
 
-    let contentVC = EditorPreloader.shared.takeViewController()
-    windowController.contentViewController = contentVC
-    windowController.restoreWindowFrame(named: "Editor")
-
-    bindEditor(contentVC)
-    NSApplication.shared.closeOpenPanels()
-    addWindowController(windowController)
-
-  #if DEBUG
-    if ProcessInfo.processInfo.environment["DEBUG_TAKING_SCREENSHOTS"] == "YES" {
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-        windowController.window?.setFrameSize(CGSize(width: 720, height: 480))
-        windowController.window?.center()
-      }
+  override func showWindows() {
+    if let workspace {
+      workspace.showMember(self)
+    } else {
+      super.showWindows()
     }
-  #endif
   }
 
   override func canClose(
@@ -184,7 +203,9 @@ extension EditorDocument {
   }
 
   override func close() {
-    if !isTerminating {
+    if let workspace {
+      workspace.removeMember(self)
+    } else if !isTerminating {
       saveToClosedTabHistory()
     }
 
@@ -203,6 +224,39 @@ extension EditorDocument {
     isTerminating = false
     hostViewController = editor
     editor.representedObject = self
+  }
+
+  func makeStandaloneWindow() {
+    guard let windowController = EditorWindowController.instantiate() else {
+      return
+    }
+
+    // Retain the editor before removing it from the workspace, since hostViewController is weak
+    let contentVC = hostViewController ?? EditorPreloader.shared.takeViewController()
+    if let workspace {
+      workspace.removeMember(self)
+      contentVC.view.layerBackgroundColor = nil
+    }
+
+    windowController.contentViewController = contentVC
+    windowController.restoreWindowFrame(named: "Editor")
+
+    // Rebinding a popped-out editor would reset its live text, selection and Undo history
+    if hostViewController == nil {
+      bindEditor(contentVC)
+    }
+
+    NSApplication.shared.closeOpenPanels()
+    addWindowController(windowController)
+
+  #if DEBUG
+    if ProcessInfo.processInfo.environment["DEBUG_TAKING_SCREENSHOTS"] == "YES" {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        windowController.window?.setFrameSize(CGSize(width: 720, height: 480))
+        windowController.window?.center()
+      }
+    }
+  #endif
   }
 }
 
@@ -244,14 +298,20 @@ extension EditorDocument {
       super.fileURL
     }
     set {
-      let wasDraft = super.fileURL == nil && newValue != nil
+      let previous = super.fileURL
       super.fileURL = newValue
 
-      // Newly created files should have a clean state
-      if wasDraft {
-        Task { @MainActor in
+      guard let newValue, previous != newValue else {
+        return
+      }
+
+      Task { @MainActor in
+        if previous == nil {
+          // Newly created files should have a clean state
           markContentDirty(false)
           hostViewController?.handleFileURLChange()
+        } else if fileURL == newValue {
+          await workspace?.memberDidMove(self)
         }
       }
     }
@@ -274,6 +334,7 @@ extension EditorDocument {
   override func updateChangeCount(_ change: NSDocument.ChangeType) {
     // The "Edited" label is hidden when changes are saved periodically
     super.updateChangeCount(shouldSaveWhenIdle ? .changeCleared : change)
+    workspace?.updateEditedState()
   }
 
   override func writableTypes(for saveOperation: NSDocument.SaveOperationType) -> [String] {
@@ -334,8 +395,7 @@ extension EditorDocument {
 
 extension EditorDocument {
   override func data(ofType typeName: String) throws -> Data {
-    let encoding = suggestedTextEncoding ?? AppPreferences.General.defaultTextEncoding
-    return encoding.encode(string: stringValue) ?? stringValue.toData() ?? Data()
+    encodedData(stringValue)
   }
 
   override func fileWrapper(ofType typeName: String) throws -> FileWrapper {
@@ -406,11 +466,26 @@ extension EditorDocument {
       reconcileFileModificationDate()
     }
 
+    let changeCount = contentChangeCount
+    let autosaveText = workspace != nil && saveOperation == .autosaveInPlaceOperation ? stringValue : nil
+
     super.save(to: url, ofType: typeName, for: saveOperation) { error in
       if !typeName.isTextBundle, saveOperation.updatesDocumentFile {
         // AppKit has now updated the URL and date, so the saved bytes belong to that file
         self.fileSnapshots.withLock {
           $0.saveDidFinish(succeeded: error == nil)
+        }
+      }
+
+      if let workspace = self.workspace {
+        if error == nil, saveOperation.updatesDocumentFile {
+          // Finish AppKit's save callback before querying WebKit or closing an inactive editor
+          self.workspaceSaveTask?.cancel()
+          self.workspaceSaveTask = Task { @MainActor in
+            await self.finishWorkspaceSave(autosaveText: autosaveText, changeCount: changeCount)
+          }
+        } else {
+          workspace.updateEditedState()
         }
       }
 
@@ -666,8 +741,42 @@ extension EditorDocument {
       }
     }
   }
+}
 
-  private func requireSynchronized(implicitlyCancellable: Bool = false) throws {
+// MARK: - Private
+
+private extension EditorDocument {
+  func finishWorkspaceSave(autosaveText: String?, changeCount: UInt64) async {
+    let liveText = autosaveText == nil ? nil : await hostViewController?.editorText
+    guard !Task.isCancelled else {
+      return
+    }
+
+    workspaceSaveTask = nil
+    guard let workspace else {
+      return
+    }
+
+    if let autosaveText {
+      // WebKit can delay edit notifications past the save completion.
+      // If the live text differs or can't be read, keep the editor for review.
+      if liveText?.utf8.elementsEqual(autosaveText.utf8) != true {
+        isOutdated = true
+        super.updateChangeCount(.changeDone)
+      } else if !isOutdated, contentChangeCount == changeCount {
+        markContentClean()
+      }
+    }
+
+    workspace.memberDidSave(self)
+  }
+
+  func encodedData(_ text: String) -> Data {
+    let encoding = suggestedTextEncoding ?? AppPreferences.General.defaultTextEncoding
+    return encoding.encode(string: text) ?? Data(text.utf8)
+  }
+
+  func requireSynchronized(implicitlyCancellable: Bool = false) throws {
     // A no-op autosave does not need current editor text
     guard !isOutdated || !hasUnautosavedChanges else {
       Logger.log(.error, "Cannot autosave while editor text is still outdated")
@@ -680,7 +789,7 @@ extension EditorDocument {
   /// Verify timestamp-only drift without reloading or changing the editor's dirty state.
   /// Returns true for an unchanged timestamp or verified unchanged contents.
   @discardableResult
-  private func reconcileFileModificationDate() -> Bool {
+  func reconcileFileModificationDate() -> Bool {
     guard let fileURL, let fileType, !fileType.isTextBundle,
           let documentDate = fileModificationDate,
           fileData != nil, !hasDifferentAutosavedFile else {
@@ -731,7 +840,7 @@ extension EditorDocument {
     }
   }
 
-  private func writeSafelyBeforeTermination() throws -> Bool {
+  func writeSafelyBeforeTermination() throws -> Bool {
     guard !hasBeenReverted, isTerminating, hasUnautosavedChanges, let fileURL, let fileType else {
       return false
     }

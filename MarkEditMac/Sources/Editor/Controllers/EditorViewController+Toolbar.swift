@@ -135,8 +135,9 @@ extension EditorViewController {
     var introduced = AppPreferences.Window.introducedToolbarItemIDs
     let previous = introduced
 
-    // Prepend to the leading end
-    var insertionIndex = toolbar.items.prefix {
+    // Keep extension items on the editor side of the sidebar divider
+    let offset = toolbar.itemIdentifiers.firstIndex(of: .sidebarTrackingSeparator).map { $0 + 1 } ?? 0
+    var insertionIndex = offset + toolbar.items.dropFirst(offset).prefix {
       ExtensionToolbarController.id(for: $0.itemIdentifier) != nil
     }.count
 
@@ -171,7 +172,18 @@ extension EditorViewController {
 
 extension EditorViewController: NSToolbarDelegate {
   func toolbarWillAddItem(_ notification: Notification) {
-    guard let (toolbar, item, spec) = notification.extensionToolbarSpec(for: self) else {
+    guard let (toolbar, item, index) = notification.toolbarItemInsertion else {
+      return
+    }
+
+    // Only the leading flexible space belongs to the sidebar
+    let isSidebarSpacer = item.itemIdentifier == .flexibleSpace && index == 0
+    if isSidebarSpacer || WorkspaceViewController.sidebarControls.contains(item.itemIdentifier) {
+      item.isHidden = document?.workspace == nil
+      return
+    }
+
+    guard let spec = extensionItem(with: item.itemIdentifier) else {
       return
     }
 
@@ -235,7 +247,11 @@ extension EditorViewController: NSToolbarDelegate {
   }
 
   func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-    NSToolbarItem.Identifier.defaultItems
+    WorkspaceViewController.sidebarItems + NSToolbarItem.Identifier.defaultItems
+  }
+
+  func toolbarImmovableItemIdentifiers(_ toolbar: NSToolbar) -> Set<NSToolbarItem.Identifier> {
+    Set(WorkspaceViewController.sidebarControls)
   }
 
   func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -248,6 +264,7 @@ extension EditorViewController: NSToolbarDelegate {
     }
 
     return [
+      WorkspaceViewController.sidebarControls,
       NSToolbarItem.Identifier.allItems,
       AppRuntimeConfig.customToolbarItems.map(\.identifier),
       registered,
@@ -437,19 +454,15 @@ private extension EditorViewController {
 }
 
 private extension Notification {
-  @MainActor
-  func extensionToolbarSpec(for editor: EditorViewController) -> (
-    toolbar: NSToolbar,
-    item: NSToolbarItem,
-    spec: WebToolbarItem
-  )? {
+  var toolbarItemInsertion: (toolbar: NSToolbar, item: NSToolbarItem, index: Int?)? {
     // https://developer.apple.com/documentation/appkit/nstoolbar/willadditemnotification
     guard let toolbar = object as? NSToolbar,
-          let item = userInfo?[NSToolbarUserInfoKey.itemKey.rawValue] as? NSToolbarItem,
-          let spec = editor.extensionItem(with: item.itemIdentifier) else {
+          let userInfo,
+          let item = userInfo[NSToolbarUserInfoKey.itemKey.rawValue] as? NSToolbarItem else {
       return nil
     }
 
-    return (toolbar, item, spec)
+    let index = userInfo[NSToolbarUserInfoKey.newIndexKey.rawValue] as? Int
+    return (toolbar, item, index)
   }
 }

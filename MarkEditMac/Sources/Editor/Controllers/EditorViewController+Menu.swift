@@ -141,27 +141,22 @@ extension EditorViewController: NSMenuItemValidation {
       return webView.magnification < Constants.maximumZoomLevel
     case #selector(zoomOut(_:)):
       return webView.magnification > Constants.minimumZoomLevel
-    case #selector(toggleWindowFloating(_:)):
-      return view.window?.isKeyWindow == true
     default:
       return true
     }
   }
 }
 
-// MARK: - Application
+// MARK: - Responder Chain
 
 extension EditorViewController {
-  @IBAction func terminate(_ sender: Any?) {
-    NSApp.terminateSafely(sender)
-  }
-}
+  func canHandleWorkspaceAction(_ action: Selector) -> Bool {
+    // Without a text input these actions go back through the same responder chain
+    if action == #selector(undo(_:)) || action == #selector(redo(_:)) {
+      return currentInput != nil
+    }
 
-// MARK: - Window
-
-extension EditorViewController {
-  @IBAction func toggleWindowFloating(_ sender: Any?) {
-    view.window?.level = view.window?.level == .floating ? .normal : .floating
+    return responds(to: action)
   }
 }
 
@@ -496,12 +491,7 @@ private extension EditorViewController {
       return nil
     }
 
-    let textInput = view.window?.firstResponder as? EditorTextInput
-    if textInput == nil {
-      Logger.log(.info, "The firstResponder is not EditorTextInput")
-    }
-
-    return textInput
+    return view.window?.firstResponder as? EditorTextInput
   }
 
   func notifyFontSizeChanged() {

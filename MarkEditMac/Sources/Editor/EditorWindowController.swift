@@ -12,6 +12,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
   var needsUpdateFocus = false
   var pendingInitialPresentation = true
 
+  static func instantiate() -> EditorWindowController? {
+    let storyboard = NSStoryboard(name: "Main", bundle: nil)
+    return storyboard.instantiateController(withIdentifier: "EditorWindowController") as? EditorWindowController
+  }
+
   required init?(coder: NSCoder) {
     super.init(coder: coder)
     shouldCascadeWindows = true
@@ -20,6 +25,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
   override func windowDidLoad() {
     super.windowDidLoad()
     window?.backgroundColor = .controlBackgroundColor
+  }
+
+  override func synchronizeWindowTitleWithDocumentName() {
+    super.synchronizeWindowTitleWithDocumentName()
+
+    if let workspace = contentViewController as? WorkspaceViewController, let window {
+      let file = workspace.currentEditor?.document
+      let name = file?.displayName ?? workspace.previewURL?.lastPathComponent
+      window.representedURL = workspace.visibleURL ?? workspace.document?.fileURL
+      window.subtitle = name ?? ""
+      window.tab.title = name
+    }
   }
 
   override func showWindow(_ sender: Any?) {
@@ -50,6 +67,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     createNewTab(sender)
   }
 
+  @IBAction func terminate(_ sender: Any?) {
+    NSApp.terminateSafely(sender)
+  }
+
+  @IBAction func toggleWindowFloating(_ sender: Any?) {
+    window?.level = window?.level == .floating ? .normal : .floating
+  }
+
   @IBAction func createNewTab(_ sender: Any?) {
     guard let window else {
       return Logger.assertFail("Missing editor window")
@@ -57,8 +82,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
 
     Task {
       do {
-        let document = try NSDocumentController.shared.openUntitledDocumentAndDisplay(false)
-        try await document.makeAndShowEditorWindow(target: .tab, relativeTo: window)
+        if let workspace = document as? WorkspaceDocument {
+          try await workspace.openTab(relativeTo: window)
+        } else {
+          let document = try NSDocumentController.shared.openUntitledDocumentAndDisplay(false)
+          try await document.makeAndShowEditorWindow(target: .tab, relativeTo: window)
+        }
       } catch is CancellationError {
         // The tab closed before presentation
       } catch {
@@ -79,6 +108,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
   }
 
   func windowDidBecomeKey(_ notification: Notification) {
+    (contentViewController as? WorkspaceViewController)?.updateEditedState()
+
     if needsUpdateFocus {
       editorViewController?.refreshEditFocus()
       needsUpdateFocus = false
@@ -139,7 +170,23 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
   }
 
   func windowDidExitFullScreen(_ notification: Notification) {
+    if contentViewController is WorkspaceViewController {
+      window?.titlebarView?.layerBackgroundColor = nil
+    }
+
     updateTitleBarAppearance()
+  }
+}
+
+// MARK: - NSMenuItemValidation
+
+extension EditorWindowController: NSMenuItemValidation {
+  func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+    if menuItem.action == #selector(toggleWindowFloating(_:)) {
+      return window?.isKeyWindow == true
+    }
+
+    return true
   }
 }
 
@@ -194,7 +241,16 @@ extension NSDocument {
     target: OpenDocumentTarget,
     relativeTo sourceWindow: NSWindow?
   ) async throws {
-    makeWindowControllers()
+    if let member = self as? EditorDocument, let workspace = member.workspace {
+      if !member.isRetainedWorkspaceMember {
+        workspace.cancelPendingSelection()
+      }
+
+      member.makeStandaloneWindow()
+    } else {
+      makeWindowControllers()
+    }
+
     guard let controller = windowControllers.first as? EditorWindowController else {
       throw CocoaError(.fileReadUnknown)
     }
@@ -238,7 +294,11 @@ private extension EditorWindowController {
 
   func updateTitleBarAppearance() {
     (window as? EditorWindow)?.updateTitleBarAppearance()
-    editorViewController?.updateWindowColors(.current)
+    if let editorViewController {
+      editorViewController.updateWindowColors(.current)
+    } else {
+      (contentViewController as? WorkspaceViewController)?.updateColors(.current)
+    }
   }
 
   func captureTabIndex(for window: NSWindow) {

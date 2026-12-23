@@ -100,11 +100,11 @@ extension EditorViewController {
 
   func configureToolbar() {
     if view.window?.toolbar?.delegate !== self {
-      let toolbar = NSToolbar(identifier: "EditorToolbar")
+      let toolbar = NSToolbar(identifier: ApplicationEnvironment.isRunningTests ? ApplicationEnvironment.testIdentifier : "EditorToolbar")
       toolbar.displayMode = .iconOnly
       toolbar.delegate = self
       toolbar.allowsUserCustomization = true
-      toolbar.autosavesConfiguration = !AppCustomization.isSafeMode
+      toolbar.autosavesConfiguration = !AppCustomization.isSafeMode && !ApplicationEnvironment.isRunningTests
 
       view.window?.toolbar = toolbar
       view.window?.toolbar?.validateVisibleItems()
@@ -119,11 +119,13 @@ extension EditorViewController {
   }
 
   func updateWindowColors(_ theme: AppTheme) {
-    let titlebarView = view.window?.titlebarView
+    let workspace = view.window?.contentViewController as? WorkspaceViewController
     let backgroundColor = webBackgroundColor ?? theme.windowBackground
 
-    view.window?.backgroundColor = backgroundColor
-    titlebarView?.layerBackgroundColor = backgroundColor
+    if workspace == nil {
+      view.window?.backgroundColor = backgroundColor
+      view.window?.titlebarView?.layerBackgroundColor = backgroundColor
+    }
 
     let prefersTintedToolbar = theme.prefersTintedColors || backgroundColor.isTintedColor
     (view.window as? EditorWindow)?.prefersTintedToolbar = prefersTintedToolbar
@@ -133,8 +135,14 @@ extension EditorViewController {
     let reduceTransparency = !isMainWindow || AppDesign.reduceTransparency || isFullscreen
     let baseColor = backgroundColor.withAlphaComponent(reduceTransparency ? 1.0 : 0.01)
 
-    view.window?.backgroundColor = baseColor
-    titlebarView?.layerBackgroundColor = baseColor
+    if let workspace {
+      // Paint only the editor's portion of the shared titlebar
+      view.layerBackgroundColor = baseColor
+      workspace.updateColors(theme, backgroundColor: backgroundColor)
+    } else {
+      view.window?.backgroundColor = baseColor
+      view.window?.titlebarView?.layerBackgroundColor = baseColor
+    }
 
     modernBackgroundView.layerBackgroundColor = backgroundColor
     modernEffectView.isHidden = reduceTransparency
@@ -271,12 +279,16 @@ extension EditorViewController {
   }
 
   func startTextEditing() {
-    view.window?.makeFirstResponder(webView)
+    if view.window?.makeFirstResponder(webView) == true, document?.workspace != nil, hasFinishedLoading {
+      bridge.core.restoreFocus()
+    }
   }
 
   func refreshEditFocus() {
     startTextEditing()
-    bridge.selection.refreshEditFocus()
+    if hasFinishedLoading {
+      bridge.selection.refreshEditFocus()
+    }
   }
 
   func resignFindPanelFocus() {

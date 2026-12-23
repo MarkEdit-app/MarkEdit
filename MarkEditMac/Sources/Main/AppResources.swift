@@ -55,6 +55,22 @@ enum Localized {
     static let tableItemName = String(localized: "Item", bundle: .appStrings, comment: "Item name for table creation")
   }
 
+  enum Workspace {
+    static let noDocumentSelected = String(localized: "No document selected.", bundle: .appStrings, comment: "Empty editor pane in a folder window")
+    static let showInFinder = String(localized: "Show in Finder", bundle: .appStrings, comment: "Show the selected sidebar items in Finder")
+    static let openInNewTab = String(localized: "Open in New Tab", bundle: .appStrings, comment: "Open a file or folder in its own tab")
+    static let openInNewWindow = String(localized: "Open in New Window", bundle: .appStrings, comment: "Open a file or folder in its own window")
+    static let switchToTab = String(localized: "Switch to Tab", bundle: .appStrings, comment: "Select the tab already showing the sidebar item")
+    static let bringWindowToFront = String(localized: "Bring Window to Front", bundle: .appStrings, comment: "Activate the window already showing the sidebar item")
+    static let openExternally = String(localized: "Open Externally", bundle: .appStrings, comment: "Open a previewed file in its default application")
+    static let openInApp = LocalizedStringResource("Open in %@", comment: "Open a previewed file in the named default application")
+    static let moveToTrash = String(localized: "Move to Trash", bundle: .appStrings, comment: "Move the selected sidebar items to the Trash")
+    static let duplicate = String(localized: "Duplicate", bundle: .appStrings, comment: "Duplicate the selected sidebar items")
+    static let newFile = String(localized: "New File", bundle: .appStrings, comment: "Create a file in the sidebar")
+    static let newFolder = String(localized: "New Folder", bundle: .appStrings, comment: "Create a folder in the sidebar")
+    static let untitledFolder = String(localized: "untitled folder", bundle: .appStrings, comment: "Default name for a new folder")
+  }
+
   enum Bookmarks {
     static let addBookmarksPrompt = String(localized: "Add Bookmarks", bundle: .appStrings, comment: "Menu and button title to bookmark files and folders")
     static let addBookmarks = addBookmarksPrompt + "…" // Used as the menu item title
@@ -281,6 +297,7 @@ enum Icons {
   static let clock = "clock"
   static let cupAndHeatWaves = "cup.and.heat.waves"
   static let curlybracesSquare = "curlybraces.square"
+  static let doc = "doc"
   static let ellipsisCircle = "ellipsis.circle"
   static let eye = "eye"
   static let gearshape = "gearshape"
