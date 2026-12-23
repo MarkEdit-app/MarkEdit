@@ -100,6 +100,18 @@ extension WorkspaceViewController {
 // MARK: - Navigation
 
 extension WorkspaceViewController {
+  @IBAction func newDocument(_ sender: Any?) {
+    // An untitled document has no location in the workspace.
+    // Open it in its own window even when tabs are preferred.
+    performAction(refreshSidebar: false) { workspace in
+      let document = try NSDocumentController.shared.openUntitledDocumentAndDisplay(false)
+      try await document.makeAndShowEditorWindow(
+        target: .window,
+        relativeTo: workspace.view.window
+      )
+    }
+  }
+
   func cancelPendingSelection() {
     selectionID += 1
     pendingURL = nil
