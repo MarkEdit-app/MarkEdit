@@ -9,6 +9,7 @@ import AppKit
 
 extension WorkspaceViewController {
   func prepareToSwitch(request: Int) async throws {
+    await currentEditor?.document?.waitForWorkspaceSave()
     guard request == selectionID, !isClosing, view.window?.attachedSheet == nil else {
       throw CancellationError()
     }
@@ -43,6 +44,7 @@ extension WorkspaceViewController {
     let members = [visible].compactMap { $0 } + editors.filter { $0 !== visible }
 
     for editor in members {
+      await editor.document?.waitForWorkspaceSave()
       guard let member = editor.document, member.workspace === self, member.hasPendingWorkspaceChanges else {
         continue
       }
@@ -70,7 +72,7 @@ private extension WorkspaceViewController {
     }
 
     // Rapid selections and window close must share one AppKit save or confirmation
-    return await withCheckedContinuation { continuation in
+    let allowed = await withCheckedContinuation { continuation in
       closeWaiters.append(continuation)
       if closeWaiters.count == 1 {
         member.canClose(
@@ -80,6 +82,9 @@ private extension WorkspaceViewController {
         )
       }
     }
+
+    await member.waitForWorkspaceSave()
+    return allowed && (member.closeAlwaysConfirmsChanges || !member.needsWorkspaceReview)
   }
 
   @objc func reviewed(

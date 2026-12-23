@@ -76,6 +76,63 @@ extension EditorDocumentTests {
     }
   }
 
+  func testWorkspaceKeepsEditsMadeDuringAutosave() async throws {
+    for column in [80, 1200] {
+      try await withWorkspace(confirmChanges: true) { tab, folder in
+        let file = folder.appending(path: "Notes.md")
+        let original = String(repeating: "a", count: column)
+        try Data(original.utf8).write(to: file)
+        try await tab.openMember(at: file)
+
+        let editor = try await editCurrentFile(in: tab)
+        let member = try XCTUnwrap(editor.document)
+        let snapshot = await member.synchronizeText()
+        XCTAssertEqual(snapshot, "!" + original)
+
+        let saved = expectation(description: "Autosave completes")
+        member.autosave(withImplicitCancellability: false) { error in
+          XCTAssertNil(error)
+          saved.fulfill()
+        }
+
+        // The long line delays the edit notification until after the save finishes
+        _ = try await editor.webView.evaluateJavaScript("""
+          const end = window.editor.state.doc.length;
+          window.editor.dispatch({changes: {from: end, insert: "Z"}, selection: {anchor: end + 1}});
+          void 0;
+          """)
+
+        await fulfillment(of: [saved], timeout: 5)
+        try await tab.openMember(at: folder.appending(path: "Second.md"))
+        try await tab.openMember(at: file)
+
+        let returned = try XCTUnwrap(tab.currentEditor)
+        let text = try await returned.bridge.core.getEditorText()
+        XCTAssertEqual(text, "!" + original + "Z")
+      }
+    }
+  }
+
+  func testWorkspaceKeepsEditorWhenVerificationFails() async throws {
+    try await withWorkspace(confirmChanges: true) { tab, folder in
+      let file = folder.appending(path: "Notes.md")
+      try await tab.openMember(at: file)
+
+      let editor = try await editCurrentFile(in: tab)
+      let member = try XCTUnwrap(editor.document)
+      _ = await member.synchronizeText()
+      _ = try await editor.webView.evaluateJavaScript("""
+        window.webModules.core.getEditorText = () => { throw new Error("Test verification failure"); };
+        void 0;
+        """)
+
+      try await member.autosave(withImplicitCancellability: false)
+      try await tab.openMember(at: folder.appending(path: "Second.md"))
+      XCTAssertIdentical(member.workspace, tab)
+      XCTAssertTrue(member.isDocumentEdited)
+    }
+  }
+
   func testWorkspaceAutosaveDoesNotMarkANewerEditClean() async throws {
     try await withWorkspace(confirmChanges: true) { tab, folder in
       let file = folder.appending(path: "Notes.md")
@@ -101,14 +158,16 @@ extension EditorDocumentTests {
 
       try await document.save(to: file, ofType: XCTUnwrap(document.fileType), for: .autosaveInPlaceOperation)
       observation.invalidate()
+      await document.waitForWorkspaceSave()
       XCTAssertEqual(document.stringValue, newerText)
       XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "Notes.md")
 
       editor.bridge.history.undo()
+      try await waitForWorkspace { !document.isDocumentEdited }
       editor.bridge.history.redo()
+      try await waitForWorkspace { document.isDocumentEdited }
       let text = try await editor.bridge.core.getEditorText()
       XCTAssertEqual(text, "!Notes.md")
-      XCTAssertTrue(document.isDocumentEdited)
     }
   }
 

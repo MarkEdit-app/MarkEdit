@@ -92,6 +92,7 @@ final class EditorDocument: NSDocument {
   private var suggestedTextEncoding: EditorTextEncoding?
   private var revertedDate: Date = .distantPast
   private var autosaveDelayedTask: Task<Void, Never>?
+  private var workspaceSaveTask: Task<Void, Never>?
   private var contentChangeCount: UInt64 = 0
   private var pendingPresenterSaves: Int = 0
   private var suggestedFilename: String?
@@ -122,6 +123,12 @@ extension EditorDocument {
     // A switch or file operation can precede the editor's next idle save
     if shouldSaveWhenIdle, isOutdated, !hasUnautosavedChanges {
       super.updateChangeCount(.changeDone)
+    }
+  }
+
+  func waitForWorkspaceSave() async {
+    while let task = workspaceSaveTask {
+      await task.value
     }
   }
 }
@@ -460,6 +467,8 @@ extension EditorDocument {
     }
 
     let changeCount = contentChangeCount
+    let autosaveText = workspace != nil && saveOperation == .autosaveInPlaceOperation ? stringValue : nil
+
     super.save(to: url, ofType: typeName, for: saveOperation) { error in
       if !typeName.isTextBundle, saveOperation.updatesDocumentFile {
         // AppKit has now updated the URL and date, so the saved bytes belong to that file
@@ -469,16 +478,11 @@ extension EditorDocument {
       }
 
       if let workspace = self.workspace {
-        // A newer edit may already have synchronized while this snapshot was being written
-        if error == nil, saveOperation == .autosaveInPlaceOperation,
-           !self.isOutdated, self.contentChangeCount == changeCount {
-          self.markContentClean()
-        }
-
         if error == nil, saveOperation.updatesDocumentFile {
-          // Finish AppKit's save callback before closing an inactive editor
-          Task { @MainActor in
-            workspace.memberDidSave(self)
+          // Finish AppKit's save callback before querying WebKit or closing an inactive editor
+          self.workspaceSaveTask?.cancel()
+          self.workspaceSaveTask = Task { @MainActor in
+            await self.finishWorkspaceSave(autosaveText: autosaveText, changeCount: changeCount)
           }
         } else {
           workspace.updateEditedState()
@@ -742,6 +746,31 @@ extension EditorDocument {
 // MARK: - Private
 
 private extension EditorDocument {
+  func finishWorkspaceSave(autosaveText: String?, changeCount: UInt64) async {
+    let liveText = autosaveText == nil ? nil : await hostViewController?.editorText
+    guard !Task.isCancelled else {
+      return
+    }
+
+    workspaceSaveTask = nil
+    guard let workspace else {
+      return
+    }
+
+    if let autosaveText {
+      // WebKit can delay edit notifications past the save completion.
+      // If the live text differs or can't be read, keep the editor for review.
+      if liveText?.utf8.elementsEqual(autosaveText.utf8) != true {
+        isOutdated = true
+        super.updateChangeCount(.changeDone)
+      } else if !isOutdated, contentChangeCount == changeCount {
+        markContentClean()
+      }
+    }
+
+    workspace.memberDidSave(self)
+  }
+
   func encodedData(_ text: String) -> Data {
     let encoding = suggestedTextEncoding ?? AppPreferences.General.defaultTextEncoding
     return encoding.encode(string: text) ?? Data(text.utf8)
