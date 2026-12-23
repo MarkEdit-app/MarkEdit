@@ -22,6 +22,33 @@ extension AppDelegate {
       return
     }
 
+    func restoreEntry(after error: Error) {
+      NSSound.beep()
+      Logger.log(.error, "Failed to reopen closed tab: \(error.localizedDescription)")
+
+      EditorClosedTabHistory.shared.push(
+        entry.url,
+        tabIndex: entry.tabIndex,
+        sourceWindow: entry.sourceWindow,
+        wasStandalone: entry.wasStandalone,
+        workspace: entry.workspace
+      )
+    }
+
+    if let tab = entry.workspace?.windowForSheet?.contentViewController as? WorkspaceViewController, tab.containsFile(entry.url) {
+      // Concurrent opens on the same tab would supersede one another's selection
+      tab.reopenTask = Task { [previous = tab.reopenTask] in
+        await previous?.value
+        do {
+          try await tab.openMember(at: entry.url, inNewTab: true, reuseEmptyTab: false)
+        } catch {
+          restoreEntry(after: error)
+        }
+      }
+
+      return
+    }
+
     // Resolve target window based on the current tabbing mode preference.
     //
     // .disallowed: always open standalone.
@@ -63,17 +90,7 @@ extension AppDelegate {
       }
 
       if let error {
-        NSSound.beep()
-        Logger.log(.error, "Failed to reopen closed tab: \(error.localizedDescription)")
-
-        EditorClosedTabHistory.shared.push(
-          entry.url,
-          tabIndex: entry.tabIndex,
-          sourceWindow: entry.sourceWindow,
-          wasStandalone: entry.wasStandalone
-        )
-
-        return
+        return restoreEntry(after: error)
       }
 
       guard let editorDocument = document as? EditorDocument else {
