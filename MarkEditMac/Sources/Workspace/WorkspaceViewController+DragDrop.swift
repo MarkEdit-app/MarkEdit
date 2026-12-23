@@ -79,15 +79,15 @@ extension WorkspaceViewController {
 
 private extension WorkspaceViewController {
   func drop(_ info: any NSDraggingInfo, into folder: WorkspaceNode) -> WorkspaceDrop? {
+    let mask = info.draggingSourceOperationMask
     let operation: WorkspaceDrop.Operation
     if let source = info.draggingSource as? WorkspaceOutlineView {
-      operation = source === outline ? .move : .copy
+      operation = source === outline && mask.contains(.move) ? .move : .copy
     } else {
       operation = .importFiles
     }
 
-    guard info.draggingSourceOperationMask.contains(operation.dragOperation),
-          let urls = info.draggingPasteboard.fileURLs else {
+    guard mask.contains(operation.dragOperation), let urls = info.draggingPasteboard.fileURLs else {
       return nil
     }
 

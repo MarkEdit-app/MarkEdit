@@ -18,18 +18,6 @@ extension EditorViewController: WKNavigationDelegate {
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation?) {
     hasFinishedNavigation = true
   }
-
-  func webView(_ webView: WKWebView, didFail navigation: WKNavigation?, withError error: Error) {
-    loadingError = error
-  }
-
-  func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation?, withError error: Error) {
-    loadingError = error
-  }
-
-  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-    loadingError = WKError(.webContentProcessTerminated)
-  }
 }
 
 // MARK: - WKUIDelegate
@@ -154,9 +142,7 @@ extension EditorViewController: EditorWebViewActionDelegate {
 
 extension EditorViewController: EditorModuleCoreDelegate {
   func editorCoreWindowDidLoad(_ sender: EditorModuleCore) {
-    loadingError = nil
     hasFinishedLoading = true
-
     if let pendingTheme {
       self.pendingTheme = nil
       setTheme(pendingTheme)

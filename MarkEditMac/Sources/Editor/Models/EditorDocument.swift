@@ -459,6 +459,7 @@ extension EditorDocument {
       reconcileFileModificationDate()
     }
 
+    let changeCount = contentChangeCount
     super.save(to: url, ofType: typeName, for: saveOperation) { error in
       if !typeName.isTextBundle, saveOperation.updatesDocumentFile {
         // AppKit has now updated the URL and date, so the saved bytes belong to that file
@@ -468,8 +469,9 @@ extension EditorDocument {
       }
 
       if let workspace = self.workspace {
-        // The editor may remain open if a newer selection supersedes the switch
-        if error == nil, saveOperation == .autosaveInPlaceOperation, !self.isOutdated {
+        // A newer edit may already have synchronized while this snapshot was being written
+        if error == nil, saveOperation == .autosaveInPlaceOperation,
+           !self.isOutdated, self.contentChangeCount == changeCount {
           self.markContentClean()
         }
 

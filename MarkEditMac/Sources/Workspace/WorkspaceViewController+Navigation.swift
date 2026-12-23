@@ -245,21 +245,15 @@ private extension WorkspaceViewController {
       }
     }
 
-    // The presentation timeout isn't a failed reset.
-    // Recheck ownership while WebKit loads.
-    repeat {
-      await editor.waitUntilEditorReset()
-      try Task.checkCancellation()
-      guard !isClosing, request == selectionID, document.workspace === self else {
-        throw CancellationError()
-      }
+    await editor.waitUntilEditorReset()
+    try Task.checkCancellation()
 
-      if editor.pendingResetCount > 0, let error = editor.loadingError {
-        throw error
-      }
-    } while editor.pendingResetCount > 0
+    guard !isClosing, request == selectionID, document.workspace === self else {
+      throw CancellationError()
+    }
 
-    guard editor.lastResetSucceeded else {
+    // As with standalone windows, a slow reset can finish after presentation
+    if editor.pendingResetCount == 0 && !editor.lastResetSucceeded {
       throw CocoaError(.fileReadUnknown)
     }
 

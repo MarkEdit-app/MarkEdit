@@ -12,7 +12,7 @@ final class EditorWindow: NSWindow {
   var toolbarMode: ToolbarMode? {
     didSet {
       toolbarStyle = toolbarMode == .compact ? .unifiedCompact : .unified
-      super.toolbar = toolbarMode == .hidden ? nil : cachedToolbar
+      updateToolbar()
 
       if oldValue == .hidden, let toolbar {
         (toolbar.delegate as? EditorViewController)?.updateExtensionToolbarItems()
@@ -43,7 +43,7 @@ final class EditorWindow: NSWindow {
     }
     set {
       cachedToolbar = newValue
-      super.toolbar = toolbarMode == .hidden ? nil : newValue
+      updateToolbar()
     }
   }
 
@@ -136,5 +136,23 @@ extension NSWindow {
     }
 
     return contentViewController as? EditorViewController
+  }
+}
+
+// MARK: - Private
+
+private extension EditorWindow {
+  func updateToolbar() {
+    super.toolbar = toolbarMode == .hidden ? nil : cachedToolbar
+
+    // AppKit restores the saved layout on attachment, including when a hidden toolbar is shown
+    guard let toolbar, toolbar.delegate is EditorViewController,
+          !toolbar.itemIdentifiers.starts(with: WorkspaceViewController.sidebarItems) else {
+      return
+    }
+
+    toolbar.itemIdentifiers = WorkspaceViewController.sidebarItems + toolbar.itemIdentifiers.filter {
+      !WorkspaceViewController.sidebarControls.contains($0)
+    }
   }
 }

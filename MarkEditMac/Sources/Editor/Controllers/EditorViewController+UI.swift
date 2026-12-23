@@ -107,14 +107,6 @@ extension EditorViewController {
       toolbar.autosavesConfiguration = !AppCustomization.isSafeMode && !ApplicationEnvironment.isRunningTests
 
       view.window?.toolbar = toolbar
-
-      // Migrate the existing editor layout without reinstating default or removed items
-      if view.window?.toolbar === toolbar, !toolbar.itemIdentifiers.starts(with: WorkspaceViewController.sidebarItems) {
-        toolbar.itemIdentifiers = WorkspaceViewController.sidebarItems + toolbar.itemIdentifiers.filter {
-          !WorkspaceViewController.sidebarControls.contains($0)
-        }
-      }
-
       view.window?.toolbar?.validateVisibleItems()
     }
 
@@ -287,14 +279,16 @@ extension EditorViewController {
   }
 
   func startTextEditing() {
-    if view.window?.makeFirstResponder(webView) == true, document?.workspace != nil {
+    if view.window?.makeFirstResponder(webView) == true, document?.workspace != nil, hasFinishedLoading {
       bridge.core.restoreFocus()
     }
   }
 
   func refreshEditFocus() {
     startTextEditing()
-    bridge.selection.refreshEditFocus()
+    if hasFinishedLoading {
+      bridge.selection.refreshEditFocus()
+    }
   }
 
   func resignFindPanelFocus() {

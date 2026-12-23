@@ -76,6 +76,42 @@ extension EditorDocumentTests {
     }
   }
 
+  func testWorkspaceAutosaveDoesNotMarkANewerEditClean() async throws {
+    try await withWorkspace(confirmChanges: true) { tab, folder in
+      let file = folder.appending(path: "Notes.md")
+      try await tab.openMember(at: file)
+
+      let editor = try await editCurrentFile(in: tab)
+      let document = try XCTUnwrap(editor.document)
+      let newerText = try await editor.bridge.core.getEditorText()
+
+      // Deliver the newer snapshot after AppKit writes the file but before the save completion
+      let observation = document.observe(\.fileModificationDate) { document, _ in
+        guard Thread.isMainThread else {
+          return XCTFail("File date updated off main")
+        }
+
+        MainActor.assumeIsolated {
+          document.isOutdated = true
+          document.updateChangeCount(.changeDone)
+          document.stringValue = newerText
+          document.isOutdated = false
+        }
+      }
+
+      try await document.save(to: file, ofType: XCTUnwrap(document.fileType), for: .autosaveInPlaceOperation)
+      observation.invalidate()
+      XCTAssertEqual(document.stringValue, newerText)
+      XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "Notes.md")
+
+      editor.bridge.history.undo()
+      editor.bridge.history.redo()
+      let text = try await editor.bridge.core.getEditorText()
+      XCTAssertEqual(text, "!Notes.md")
+      XCTAssertTrue(document.isDocumentEdited)
+    }
+  }
+
   func testWorkspaceSaveAsOutsidePreservesEditorAndUndo() async throws {
     try await withWorkspace { tab, folder in
       let destination = tab.root.url.deletingLastPathComponent().appending(path: "\(UUID().uuidString).md")
@@ -248,6 +284,7 @@ extension EditorDocumentTests {
       XCTAssertIdentical(window.firstResponder, editor.webView)
 
       // Let WebKit finish the first focus request before moving focus back to the sidebar
+      try await waitForWorkspace { editor.pendingResetCount == 0 }
       let focused = try await editor.webView.evaluateJavaScript("document.activeElement === window.editor.contentDOM")
       XCTAssertEqual(focused as? Bool, true)
 
@@ -269,6 +306,18 @@ extension EditorDocumentTests {
     try await withWorkspace { tab, folder in
       let url = try await tab.createItem(in: folder, isFolder: false)
       XCTAssertEqual(url.pathExtension, "txt")
+    }
+  }
+
+  func testWorkspaceRestoresSidebarControlsWhenShowingLegacyToolbar() async throws {
+    try await withWorkspace { tab, folder in
+      try await tab.openMember(at: folder.appending(path: "Notes.md"))
+      let window = try XCTUnwrap(tab.view.window as? EditorWindow)
+      let toolbar = try XCTUnwrap(window.toolbar)
+      window.toolbarMode = .hidden
+      toolbar.itemIdentifiers = [.toggleBold]
+      window.toolbarMode = .normal
+      XCTAssertEqual(window.toolbar?.itemIdentifiers, WorkspaceViewController.sidebarItems + [.toggleBold])
     }
   }
 
@@ -538,6 +587,7 @@ private extension EditorDocumentTests {
 
   func editCurrentFile(in tab: WorkspaceViewController) async throws -> EditorViewController {
     let editor = try XCTUnwrap(tab.currentEditor)
+    try await waitForWorkspace { editor.pendingResetCount == 0 }
     editor.prependTextContent("!")
     try await waitForWorkspace { editor.document?.isOutdated == true }
     return editor
