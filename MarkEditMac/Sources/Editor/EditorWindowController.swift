@@ -67,6 +67,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     createNewTab(sender)
   }
 
+  @IBAction func terminate(_ sender: Any?) {
+    NSApp.terminateSafely(sender)
+  }
+
+  @IBAction func toggleWindowFloating(_ sender: Any?) {
+    window?.level = window?.level == .floating ? .normal : .floating
+  }
+
   @IBAction func createNewTab(_ sender: Any?) {
     guard let window else {
       return Logger.assertFail("Missing editor window")
@@ -167,6 +175,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     }
 
     updateTitleBarAppearance()
+  }
+}
+
+// MARK: - NSMenuItemValidation
+
+extension EditorWindowController: NSMenuItemValidation {
+  func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+    if menuItem.action == #selector(toggleWindowFloating(_:)) {
+      return window?.isKeyWindow == true
+    }
+
+    return true
   }
 }
 

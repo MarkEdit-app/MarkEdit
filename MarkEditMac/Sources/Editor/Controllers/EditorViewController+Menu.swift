@@ -141,8 +141,6 @@ extension EditorViewController: NSMenuItemValidation {
       return webView.magnification < Constants.maximumZoomLevel
     case #selector(zoomOut(_:)):
       return webView.magnification > Constants.minimumZoomLevel
-    case #selector(toggleWindowFloating(_:)):
-      return view.window?.isKeyWindow == true
     default:
       return true
     }
@@ -159,22 +157,6 @@ extension EditorViewController {
     }
 
     return responds(to: action)
-  }
-}
-
-// MARK: - Application
-
-extension EditorViewController {
-  @IBAction func terminate(_ sender: Any?) {
-    NSApp.terminateSafely(sender)
-  }
-}
-
-// MARK: - Window
-
-extension EditorViewController {
-  @IBAction func toggleWindowFloating(_ sender: Any?) {
-    view.window?.level = view.window?.level == .floating ? .normal : .floating
   }
 }
 
