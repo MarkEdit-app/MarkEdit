@@ -149,6 +149,19 @@ extension EditorViewController: NSMenuItemValidation {
   }
 }
 
+// MARK: - Responder Chain
+
+extension EditorViewController {
+  func canHandleWorkspaceAction(_ action: Selector) -> Bool {
+    // Without a text input these actions go back through the same responder chain
+    if action == #selector(undo(_:)) || action == #selector(redo(_:)) {
+      return currentInput != nil
+    }
+
+    return responds(to: action)
+  }
+}
+
 // MARK: - Application
 
 extension EditorViewController {
@@ -496,12 +509,7 @@ private extension EditorViewController {
       return nil
     }
 
-    let textInput = view.window?.firstResponder as? EditorTextInput
-    if textInput == nil {
-      Logger.log(.info, "The firstResponder is not EditorTextInput")
-    }
-
-    return textInput
+    return view.window?.firstResponder as? EditorTextInput
   }
 
   func notifyFontSizeChanged() {

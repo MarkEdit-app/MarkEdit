@@ -269,6 +269,23 @@ extension EditorDocumentTests {
 // MARK: - Sidebar
 
 extension EditorDocumentTests {
+  func testWorkspaceSidebarDoesNotForwardUndoOrRedoToEditor() async throws {
+    try await withWorkspace { tab, folder in
+      try await tab.openMember(at: folder.appending(path: "Notes.md"))
+      let editor = try XCTUnwrap(tab.currentEditor)
+      let window = try XCTUnwrap(tab.view.window)
+      XCTAssertTrue(window.makeFirstResponder(tab.outline))
+
+      for action in ["undo:", "redo:"] {
+        let target = tab.supplementalTarget(forAction: NSSelectorFromString(action), sender: nil)
+        XCTAssertNotIdentical(target as? EditorViewController, editor)
+      }
+
+      let saveTarget = tab.supplementalTarget(forAction: #selector(NSDocument.save(_:)), sender: nil)
+      XCTAssertIdentical(saveTarget as? EditorDocument, editor.document)
+    }
+  }
+
   func testWorkspaceDoubleClickFocusesOnlyTheRequestedFile() async throws {
     try await withWorkspace { tab, folder in
       let outline = tab.outline

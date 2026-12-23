@@ -108,7 +108,7 @@ final class WorkspaceViewController: NSSplitViewController {
 
   override func supplementalTarget(forAction action: Selector, sender: Any?) -> Any? {
     if let editor = currentEditor {
-      if editor.responds(to: action) {
+      if editor.canHandleWorkspaceAction(action) {
         return editor
       }
 
