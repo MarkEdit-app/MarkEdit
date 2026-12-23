@@ -100,12 +100,10 @@ extension AppDelegate {
             throw CocoaError(.fileReadUnknown)
           }
 
-          // Recents can include a workspace, which isn't an editor document
-          if url.hasDirectoryPath, try controller.documentClass(forType: controller.typeForContents(of: url)) == WorkspaceDocument.self {
-            _ = try await controller.openDocument(withContentsOf: url, display: true)
-          } else {
-            try await controller.openDocument(at: url, target: .automatic, relativeTo: self.quickSearchSourceWindow)
-          }
+          try await controller.openQuickSearchResult(
+            at: url,
+            relativeTo: self.quickSearchSourceWindow
+          )
         }
       )
     }
@@ -113,6 +111,7 @@ extension AppDelegate {
     NSApp.closeOpenPanels()
     quickSearchController?.present(
       recentURLs: NSDocumentController.shared.recentDocumentURLs,
+      workspaceRoot: (sourceWindow?.contentViewController as? WorkspaceViewController)?.document?.fileURL,
       locations: { [bookmarkStore] in
         let bookmarks = bookmarkStore.load()
         return QuickSearchLocations(

@@ -9,6 +9,7 @@ import Foundation
 package enum FileDiscovery {
   package struct Batch: Sendable {
     package var urls: [URL]
+    package var workspaceItems: [URL] = []
     package var errors: [String]
 
     package init(urls: [URL] = [], errors: [String] = []) {
@@ -19,6 +20,7 @@ package enum FileDiscovery {
 
   package static func scan(
     _ locations: QuickSearchLocations,
+    workspaceRoot: URL? = nil,
     onBatch: @Sendable (Batch) async -> Void
   ) async throws {
     let keys: Set<URLResourceKey> = [
@@ -33,7 +35,7 @@ package enum FileDiscovery {
     var lastUpdate = ContinuousClock.now
 
     func flushIfNeeded() async {
-      guard batch.urls.count >= 100 || lastUpdate.duration(to: .now) >= .milliseconds(100) else {
+      guard batch.urls.count + batch.workspaceItems.count >= 100 || lastUpdate.duration(to: .now) >= .milliseconds(100) else {
         return
       }
 
@@ -44,13 +46,22 @@ package enum FileDiscovery {
 
     func include(_ url: URL, values: URLResourceValues) -> Bool {
       if values.isDirectory == true {
-        return url.pathExtension.lowercased() == "textbundle"
+        return values.isPackage != true || url.pathExtension.lowercased() == "textbundle"
       }
 
       return values.isRegularFile == true && locations.isFileEligible(url)
     }
 
-    for root in locations.urls {
+    // Visit bookmarks first so overlapping results stay available in the Bookmarks filter
+    var roots = locations.urls.map {
+      (url: $0, isWorkspace: false)
+    }
+
+    if let workspaceRoot {
+      roots.append((workspaceRoot, true))
+    }
+
+    for (root, isWorkspace) in roots {
       try Task.checkCancellation()
 
       let root = root.standardizedFileURL
@@ -64,7 +75,7 @@ package enum FileDiscovery {
           continue
         }
 
-        if include(root, values: values) {
+        if !isWorkspace && include(root, values: values) {
           batch.urls.append(root)
           await flushIfNeeded()
         }
@@ -104,7 +115,11 @@ package enum FileDiscovery {
             }
 
             if include(url, values: values) {
-              batch.urls.append(url)
+              if isWorkspace {
+                batch.workspaceItems.append(url)
+              } else {
+                batch.urls.append(url)
+              }
             }
 
             if values.isDirectory == true && (values.isPackage == true || url.pathExtension.lowercased() == "textbundle") {

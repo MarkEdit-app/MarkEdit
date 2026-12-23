@@ -156,7 +156,7 @@ final class QuickSearchResultTests: XCTestCase {
     let bundle = folder.appending(path: "Notes.textbundle")
     let outside = root.appending(path: "Outside")
 
-    for directory in [nested, bundle, outside] {
+    for directory in [nested, bundle, outside, folder.appending(path: "Example.app")] {
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
@@ -192,7 +192,10 @@ final class QuickSearchResultTests: XCTestCase {
       }
 
       let batch = await collector.batch
-      var expected = Set(["Plan.md", "Ideas.txt", "Notes.textbundle", "Direct.md", "LICENSE", "README"] + markdownNames)
+      var expected = Set([
+        "Granted", "Nested", "Plan.md", "Ideas.txt", "Notes.textbundle", "Direct.md", "LICENSE", "README",
+      ] + markdownNames)
+
       if showsHiddenFiles {
         expected.insert(".hidden.md")
       }
@@ -261,7 +264,8 @@ extension QuickSearchResultTests {
 
       let batch = await collector.batch
       let batchSizes = await collector.batchSizes
-      XCTAssertEqual(batch.urls.map(\.lastPathComponent).sorted(), urls.map(\.lastPathComponent).sorted())
+      let expected = roots == [directory] ? [directory] + urls : urls
+      XCTAssertEqual(batch.urls.map(\.lastPathComponent).sorted(), expected.map(\.lastPathComponent).sorted())
       XCTAssertTrue(batch.errors.isEmpty)
       XCTAssertGreaterThanOrEqual(batchSizes.count, 3)
       XCTAssertTrue(batchSizes.allSatisfy { $0 <= 100 }, "Batch sizes: \(batchSizes)")

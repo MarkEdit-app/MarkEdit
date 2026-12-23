@@ -12,6 +12,25 @@ import XCTest
 @testable import MarkEdit
 
 extension EditorDocumentTests {
+  func testQuickSearchOpensWorkspaceFilesInPlaceAndFoldersSeparately() async throws {
+    try await withWorkspace { tab, folder in
+      let controller = try XCTUnwrap(NSDocumentController.shared as? AppDocumentController)
+      let window = try XCTUnwrap(tab.view.window)
+      let file = folder.appending(path: "Notes.md")
+      XCTAssertTrue(window.makeFirstResponder(tab.outline))
+
+      try await controller.openQuickSearchResult(at: file, relativeTo: window)
+      XCTAssertEqual(tab.visibleURL, file)
+      XCTAssertIdentical(window.firstResponder, tab.currentEditor?.webView)
+
+      try await controller.openQuickSearchResult(at: folder, relativeTo: window)
+      let nested = try XCTUnwrap(controller.document(for: folder) as? WorkspaceDocument)
+      defer { nested.close() }
+      XCTAssertNotIdentical(nested, tab.document)
+      XCTAssertEqual(tab.visibleURL, file)
+    }
+  }
+
   func testWorkspaceLinkSavesAndClosesPreviousFile() async throws {
     try await withWorkspace { tab, folder in
       let first = folder.appending(path: "Notes.md")
@@ -129,8 +148,12 @@ extension EditorDocumentTests {
       let edited = try await editCurrentFile(in: other)
 
       group.selectedWindow = window
-      try await tab.openMember(at: second)
+      XCTAssertTrue(window.makeFirstResponder(tab.outline))
+
+      let controller = try XCTUnwrap(NSDocumentController.shared as? AppDocumentController)
+      try await controller.openQuickSearchResult(at: second, relativeTo: window)
       try await waitForWorkspace { group.selectedWindow === sibling }
+      XCTAssertIdentical(window.firstResponder, tab.outline)
       XCTAssertIdentical(sibling.activeEditor, edited)
 
       sibling.performClose(nil)

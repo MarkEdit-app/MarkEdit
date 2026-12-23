@@ -229,7 +229,7 @@ extension QuickSearchWindowTests {
         let items = (0...1).map {
           QuickSearchItem(
             id: "\($0)",
-            title: "LibreMac.md",
+            title: $0 == 0 ? "LibreMac.md" : "LibreMac.md/",
             subtitle: path,
             iconName: "bookmark",
             subtitleHighlightedRanges: [NSRange(location: focus.location, length: length)],

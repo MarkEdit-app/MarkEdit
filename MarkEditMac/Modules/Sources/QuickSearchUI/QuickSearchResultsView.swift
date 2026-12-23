@@ -440,7 +440,8 @@ private final class ResultCell: NSTableCellView {
     }
 
     let folder = text.attributedSubstring(from: focus)
-    let filename = NSRange(location: text.length - item.title.utf16.count, length: item.title.utf16.count)
+    let length = item.title.utf16.count - (item.title.hasSuffix("/") ? 1 : 0) // "/" is an indicator
+    let filename = NSRange(location: text.length - length, length: length)
     let compact = NSMutableAttributedString(string: prefix, attributes: attributes)
     compact.append(folder)
 

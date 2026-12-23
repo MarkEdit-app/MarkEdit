@@ -23,7 +23,9 @@ public final class QuickSearchController: NSObject {
   private let openDocument: (URL) async throws -> Void
   private let breadcrumbSeparator = " \u{203A} "
   private var recentURLs: [URL] = []
-  private var discoveredURLs: [URL] = []
+  private var bookmarkedURLs: [URL] = []
+  private var workspaceRoot: URL?
+  private var workspaceItems: [URL] = []
   private var locations: (() -> QuickSearchLocations)?
   private var discoveryNeedsRefresh = false
   private var lastDiscoveryRefresh = ContinuousClock.now
@@ -74,6 +76,7 @@ public final class QuickSearchController: NSObject {
 
   public func present(
     recentURLs: [URL],
+    workspaceRoot: URL? = nil,
     locations: (() -> QuickSearchLocations)? = nil,
     document: QuickSearchDocument? = nil,
     menu: NSMenu? = nil,
@@ -94,6 +97,7 @@ public final class QuickSearchController: NSObject {
 
     cancel()
     self.recentURLs = recentURLs
+    self.workspaceRoot = workspaceRoot
     self.locations = locations
     self.document = document
 
@@ -108,7 +112,7 @@ public final class QuickSearchController: NSObject {
       )
     }
 
-    discoveredURLs = []
+    bookmarkedURLs = []
     documentSnapshot = nil
     displayedDocumentSnapshot = nil
 
@@ -157,7 +161,7 @@ public final class QuickSearchController: NSObject {
     window.appearance = appearance
     window.setFilterActive(filter != .all)
 
-    if let cachedResults, cachedResults.documentID == document?.id,
+    if let cachedResults, cachedResults.documentID == document?.id, cachedResults.workspaceRoot == workspaceRoot,
        cachedResults.query == query, cachedResults.filter == filter {
       results = cachedResults.results
       resultsQuery = cachedResults.query
@@ -302,8 +306,8 @@ private extension QuickSearchController {
     queryRevision += 1
     self.query = query.trimmingCharacters(in: .whitespacesAndNewlines)
 
-    let needsBookmarks = filter == .bookmarks || filter == .all && !self.query.isEmpty
-    if needsBookmarks, let locations {
+    let needsDiscovery = filter == .bookmarks || filter == .all && !self.query.isEmpty
+    if needsDiscovery, let locations {
       self.locations = nil
       isDiscovering = true
 
@@ -314,7 +318,7 @@ private extension QuickSearchController {
 
     if isPreparingResults {
       let needsDocument = filter == .all || filter == .headings || filter == .contents
-      guard !(needsDocument && isReadingDocument), !(needsBookmarks && isDiscovering) else {
+      guard !(needsDocument && isReadingDocument), !(needsDiscovery && isDiscovering) else {
         return
       }
 
@@ -323,7 +327,8 @@ private extension QuickSearchController {
 
     let filter = filter
     let recentURLs = recentURLs
-    let bookmarkedURLs = discoveredURLs
+    let bookmarkedURLs = bookmarkedURLs
+    let workspaceItems = workspaceItems
     let snapshot = documentSnapshot
     let actions = menuActions?.actions ?? []
 
@@ -361,6 +366,7 @@ private extension QuickSearchController {
           filter: filter,
           recentURLs: recentURLs,
           bookmarkedURLs: bookmarkedURLs,
+          workspaceItems: workspaceItems,
           snapshot: snapshot,
           menuActions: actions
         )
@@ -410,6 +416,17 @@ private extension QuickSearchController {
     let items = results.map { result in
       switch result {
       case .file(let file):
+        let name = file.url.lastPathComponent
+        let isFolder = file.url.hasDirectoryPath && file.url.pathExtension.lowercased() != "textbundle"
+        let icon: String
+        if recentFiles.contains(file.url) {
+          icon = "clock"
+        } else if resultsFilter == .all, let workspaceRoot, file.url.pathComponents.starts(with: workspaceRoot.pathComponents) {
+          icon = isFolder ? "folder" : "doc"
+        } else {
+          icon = "bookmark"
+        }
+
         var subtitleRanges: [NSRange] = []
         var subtitleFocusRange: NSRange?
 
@@ -424,9 +441,9 @@ private extension QuickSearchController {
 
         return QuickSearchItem(
           id: result.id,
-          title: file.url.lastPathComponent,
+          title: isFolder && name != "/" ? name + "/" : name,
           subtitle: breadcrumb(file.url),
-          iconName: recentFiles.contains(file.url) ? "clock" : "bookmark",
+          iconName: icon,
           highlightedRanges: file.matchedFolderIndex == nil ? file.match.ranges : [],
           subtitleHighlightedRanges: subtitleRanges,
           subtitleFocusRange: subtitleFocusRange
@@ -465,6 +482,7 @@ private extension QuickSearchController {
     window?.updateResults(items, preserveSelection: preserveSelection)
     cachedResults = CachedResults(
       documentID: document?.id,
+      workspaceRoot: workspaceRoot,
       query: resultsQuery,
       filter: resultsFilter,
       results: results,
@@ -479,9 +497,10 @@ private extension QuickSearchController {
 
   func discover(_ locations: QuickSearchLocations) {
     let invocation = invocation
+    let workspaceRoot = workspaceRoot
     discoveryTask = Task.detached(priority: .utility) { [weak self] in
       do {
-        try await FileDiscovery.scan(locations) { [weak self] batch in
+        try await FileDiscovery.scan(locations, workspaceRoot: workspaceRoot) { [weak self] batch in
           await self?.receive(batch, invocation: invocation)
         }
       } catch is CancellationError {
@@ -503,9 +522,10 @@ private extension QuickSearchController {
       return
     }
 
-    discoveredURLs.append(contentsOf: batch.urls)
+    bookmarkedURLs.append(contentsOf: batch.urls)
+    workspaceItems.append(contentsOf: batch.workspaceItems)
     batch.errors.forEach(reportError)
-    discoveryNeedsRefresh = discoveryNeedsRefresh || !batch.urls.isEmpty
+    discoveryNeedsRefresh = discoveryNeedsRefresh || !batch.urls.isEmpty || (filter == .all && !batch.workspaceItems.isEmpty)
     if isFinal {
       isDiscovering = false
     }
@@ -689,7 +709,9 @@ private extension QuickSearchController {
     locations = nil
     documentSnapshot = nil
     displayedDocumentSnapshot = nil
-    discoveredURLs = []
+    bookmarkedURLs = []
+    workspaceRoot = nil
+    workspaceItems = []
     discoveryNeedsRefresh = false
     results = []
     resultsQuery = ""
@@ -706,6 +728,7 @@ private extension QuickSearchController {
 
 private struct CachedResults {
   let documentID: UUID?
+  let workspaceRoot: URL?
   let query: String
   let filter: QuickSearchFilter
   let results: [QuickSearchResult]
