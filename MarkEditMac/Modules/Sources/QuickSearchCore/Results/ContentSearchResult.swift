@@ -74,6 +74,7 @@ package enum QuickSearchResult: Sendable {
     filter: QuickSearchFilter,
     recentURLs: [URL],
     bookmarkedURLs: [URL],
+    workspaceItems: [URL] = [],
     snapshot: QuickSearchDocumentSnapshot?,
     menuActions: [MenuActionSearchResult.Action] = []
   ) throws -> [Self] {
@@ -81,7 +82,7 @@ package enum QuickSearchResult: Sendable {
     let urls: [URL]
 
     switch filter {
-    case .all: urls = query.isEmpty ? recentURLs : recentURLs + bookmarkedURLs
+    case .all: urls = query.isEmpty ? recentURLs : recentURLs + workspaceItems + bookmarkedURLs
     case .recents: urls = recentURLs
     case .bookmarks: urls = bookmarkedURLs
     case .headings, .contents, .menuActions: urls = []

@@ -240,6 +240,19 @@ extension AppDocumentController {
 
     return (document, alreadyOpen)
   }
+
+  func openQuickSearchResult(at url: URL, relativeTo sourceWindow: NSWindow?) async throws {
+    if url.hasDirectoryPath, try documentClass(forType: typeForContents(of: url)) == WorkspaceDocument.self {
+      _ = try await openDocument(withContentsOf: url, display: true)
+    } else if let workspace = sourceWindow?.contentViewController as? WorkspaceViewController, workspace.containsFile(url) {
+      try await workspace.openMember(at: url)
+      if workspace.visibleURL == url.resolvingSymlinksInPath() {
+        workspace.currentEditor?.refreshEditFocus()
+      }
+    } else {
+      try await openDocument(at: url, target: .automatic, relativeTo: sourceWindow)
+    }
+  }
 }
 
 // MARK: - Private

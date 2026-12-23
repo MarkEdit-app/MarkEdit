@@ -13,11 +13,13 @@ import XCTest
 final class QuickSearchFilterTests: XCTestCase {
   func testPopupFiltersWithoutChangingQueryAndRemembersSelection() async throws {
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let bookmark = directory.appending(path: "Archive", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: bookmark, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory) }
 
-    let bookmarked = directory.appending(path: "Bookmark Plan.md")
+    let bookmarked = bookmark.appending(path: "Bookmark Plan.md")
     try "Saved".write(to: bookmarked, atomically: true, encoding: .utf8)
+    try "Local".write(to: directory.appending(path: "Workspace Plan.md"), atomically: true, encoding: .utf8)
 
     let document = QuickSearchDocument(
       title: "Untitled",
@@ -62,11 +64,12 @@ final class QuickSearchFilterTests: XCTestCase {
     var locationLoads = 0
     let locations = {
       locationLoads += 1
-      return QuickSearchLocations(urls: [directory], showsHiddenFiles: false) { _ in true }
+      return QuickSearchLocations(urls: [bookmark], showsHiddenFiles: false) { _ in true }
     }
 
     controller.present(
       recentURLs: recents,
+      workspaceRoot: directory,
       locations: locations,
       document: document,
       screen: screen
@@ -162,7 +165,7 @@ final class QuickSearchFilterTests: XCTestCase {
     XCTAssertEqual(locationLoads, 0)
 
     try select("Bookmarks")
-    try await waitForTitles(["Bookmark Plan.md"])
+    try await waitForTitles(["Archive/", "Bookmark Plan.md"])
     XCTAssertEqual(locationLoads, 1)
     try assertIcon("bookmark")
 
@@ -187,7 +190,9 @@ final class QuickSearchFilterTests: XCTestCase {
     XCTAssertNotNil(field.currentEditor())
 
     for (key, title, placeholder, titles) in [
-      ("0", "All", "Quick Search for files, text, and commands", ["Plan", "A plan", "Recent Plan.md", "Bookmark Plan.md"]),
+      ("0", "All", "Quick Search for files, text, and commands", [
+        "Plan", "A plan", "Recent Plan.md", "Bookmark Plan.md", "Workspace Plan.md",
+      ]),
       ("1", "Headings", "Quick Search for headings", ["Plan"]),
       ("2", "Contents", "Quick Search for text", ["# Plan", "A plan"]),
       ("3", "Recents", "Quick Search for recent files", ["Recent Plan.md", "Bookmark Plan.md"]),
@@ -222,7 +227,7 @@ final class QuickSearchFilterTests: XCTestCase {
     controller.window?.cancelOperation(nil)
     XCTAssertTrue(menu.items.allSatisfy { $0.keyEquivalent.isEmpty })
 
-    controller.present(recentURLs: recents, locations: locations, document: document, screen: screen)
+    controller.present(recentURLs: recents, workspaceRoot: directory, locations: locations, document: document, screen: screen)
     XCTAssertEqual(locationLoads, 1)
 
     let reopened = try XCTUnwrap(controller.window?.contentView as? QuickSearchView)
