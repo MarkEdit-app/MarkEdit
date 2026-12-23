@@ -129,6 +129,18 @@ extension EditorDocument {
 // MARK: - Content Synchronization
 
 extension EditorDocument {
+  func snapshotData() async throws -> Data {
+    guard isOutdated else {
+      return encodedData(stringValue)
+    }
+
+    guard let text = await hostViewController?.editorText else {
+      throw CocoaError(.fileReadUnknown)
+    }
+
+    return encodedData(text)
+  }
+
   func synchronizeText() async -> String? {
     let changeCount = contentChangeCount
     if let editorText = await hostViewController?.editorText {
@@ -214,7 +226,11 @@ extension EditorDocument {
 
     // Retain the editor before removing it from the workspace, since hostViewController is weak
     let contentVC = hostViewController ?? EditorPreloader.shared.takeViewController()
-    workspace?.removeMember(self)
+    if let workspace {
+      workspace.removeMember(self)
+      contentVC.view.layerBackgroundColor = nil
+    }
+
     windowController.contentViewController = contentVC
     windowController.restoreWindowFrame(named: "Editor")
 
@@ -372,8 +388,7 @@ extension EditorDocument {
 
 extension EditorDocument {
   override func data(ofType typeName: String) throws -> Data {
-    let encoding = suggestedTextEncoding ?? AppPreferences.General.defaultTextEncoding
-    return encoding.encode(string: stringValue) ?? stringValue.toData() ?? Data()
+    encodedData(stringValue)
   }
 
   override func fileWrapper(ofType typeName: String) throws -> FileWrapper {
@@ -720,8 +735,17 @@ extension EditorDocument {
       }
     }
   }
+}
 
-  private func requireSynchronized(implicitlyCancellable: Bool = false) throws {
+// MARK: - Private
+
+private extension EditorDocument {
+  func encodedData(_ text: String) -> Data {
+    let encoding = suggestedTextEncoding ?? AppPreferences.General.defaultTextEncoding
+    return encoding.encode(string: text) ?? Data(text.utf8)
+  }
+
+  func requireSynchronized(implicitlyCancellable: Bool = false) throws {
     // A no-op autosave does not need current editor text
     guard !isOutdated || !hasUnautosavedChanges else {
       Logger.log(.error, "Cannot autosave while editor text is still outdated")
@@ -734,7 +758,7 @@ extension EditorDocument {
   /// Verify timestamp-only drift without reloading or changing the editor's dirty state.
   /// Returns true for an unchanged timestamp or verified unchanged contents.
   @discardableResult
-  private func reconcileFileModificationDate() -> Bool {
+  func reconcileFileModificationDate() -> Bool {
     guard let fileURL, let fileType, !fileType.isTextBundle,
           let documentDate = fileModificationDate,
           fileData != nil, !hasDifferentAutosavedFile else {
@@ -785,7 +809,7 @@ extension EditorDocument {
     }
   }
 
-  private func writeSafelyBeforeTermination() throws -> Bool {
+  func writeSafelyBeforeTermination() throws -> Bool {
     guard !hasBeenReverted, isTerminating, hasUnautosavedChanges, let fileURL, let fileType else {
       return false
     }

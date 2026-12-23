@@ -66,7 +66,7 @@ enum Localized {
     static let openInApp = LocalizedStringResource("Open in %@", comment: "Open a previewed file in the named default application")
     static let moveToTrash = String(localized: "Move to Trash", bundle: .appStrings, comment: "Move the selected sidebar items to the Trash")
     static let duplicate = String(localized: "Duplicate", bundle: .appStrings, comment: "Duplicate the selected sidebar items")
-    static let newFile = String(localized: "New File", bundle: .appStrings, comment: "Create a Markdown file in the sidebar")
+    static let newFile = String(localized: "New File", bundle: .appStrings, comment: "Create a file in the sidebar")
     static let newFolder = String(localized: "New Folder", bundle: .appStrings, comment: "Create a folder in the sidebar")
     static let untitledFolder = String(localized: "untitled folder", bundle: .appStrings, comment: "Default name for a new folder")
   }

@@ -219,15 +219,18 @@ private extension WorkspaceViewController {
         throw CancellationError()
       }
 
-      reveal(visibleURL)
-      document.showWindows()
-      return
+      if inNewTab, document.isRetainedWorkspaceMember, let editor = document.hostViewController {
+        takeEditor(editor, for: document)
+      } else {
+        reveal(visibleURL)
+        document.showWindows()
+        return
+      }
     }
 
     if !alreadyOpen {
       let editor = EditorPreloader.shared.takeViewController()
-      editors.append(editor)
-      document.workspace = self
+      takeEditor(editor, for: document)
       document.bindEditor(editor)
     }
 
@@ -242,12 +245,21 @@ private extension WorkspaceViewController {
       }
     }
 
-    await editor.waitUntilEditorReset()
-    guard !isClosing, request == selectionID, document.workspace === self else {
-      throw CancellationError()
-    }
+    // The presentation timeout isn't a failed reset.
+    // Recheck ownership while WebKit loads.
+    repeat {
+      await editor.waitUntilEditorReset()
+      try Task.checkCancellation()
+      guard !isClosing, request == selectionID, document.workspace === self else {
+        throw CancellationError()
+      }
 
-    guard editor.pendingResetCount == 0, editor.lastResetSucceeded else {
+      if editor.pendingResetCount > 0, let error = editor.loadingError {
+        throw error
+      }
+    } while editor.pendingResetCount > 0
+
+    guard editor.lastResetSucceeded else {
       throw CocoaError(.fileReadUnknown)
     }
 
@@ -258,9 +270,7 @@ private extension WorkspaceViewController {
         }
 
         return try await workspace.openTab(relativeTo: window) { tab in
-          editors.removeAll { $0 === editor }
-          tab.editors.append(editor)
-          document.workspace = tab
+          tab.takeEditor(editor, for: document)
           tab.activate(editor)
         }
       }
@@ -278,6 +288,12 @@ private extension WorkspaceViewController {
     if shouldFocus, view.window?.firstResponder === outline {
       editor.refreshEditFocus()
     }
+  }
+
+  func takeEditor(_ editor: EditorViewController, for document: EditorDocument) {
+    document.workspace?.removeMember(document)
+    editors.append(editor)
+    document.workspace = self
   }
 
   func closeIfInactive(_ member: EditorDocument) {

@@ -51,12 +51,7 @@ extension EditorDocumentTests {
   }
 
   func testWorkspaceRetainsUnsavedFileUntilSaveAll() async throws {
-    let preferences = ApplicationEnvironment.preferences
-    let original = preferences.persistentDomain(forName: ApplicationEnvironment.testIdentifier)?[NSCloseAlwaysConfirmsChanges]
-    preferences.set(true, forKey: NSCloseAlwaysConfirmsChanges)
-    defer { preferences.set(original, forKey: NSCloseAlwaysConfirmsChanges) }
-
-    try await withWorkspace { tab, folder in
+    try await withWorkspace(confirmChanges: true) { tab, folder in
       let first = folder.appending(path: "Notes.md")
       let second = folder.appending(path: "Second.md")
       let window = try XCTUnwrap(tab.view.window)
@@ -96,6 +91,7 @@ extension EditorDocumentTests {
       try await waitForWorkspace { document.workspace == nil && document.windowForSheet?.isVisible == true }
 
       XCTAssertIdentical(document.windowForSheet?.activeEditor, editor)
+      XCTAssertNil(editor.view.layerBackgroundColor)
       XCTAssertNil(tab.currentEditor)
       XCTAssertEqual(try String(contentsOf: destination, encoding: .utf8), "!Notes.md")
       let canUndo = await document.canUndo
@@ -199,6 +195,39 @@ extension EditorDocumentTests {
       XCTAssertEqual(menu.items.map(\.title), [Localized.Workspace.bringWindowToFront])
     }
   }
+
+  func testWorkspaceTransfersHiddenEditorForExplicitTargets() async throws {
+    try await withWorkspace(confirmChanges: true) { tab, folder in
+      let node = WorkspaceNode(url: folder.appending(path: "Notes.md"), kind: .document)
+      let second = folder.appending(path: "Second.md")
+      try await tab.openMember(at: node.url)
+      let editor = try await editCurrentFile(in: tab)
+      try await tab.openMember(at: second)
+
+      let workspace = try XCTUnwrap(tab.document)
+      try await workspace.openTab(relativeTo: XCTUnwrap(tab.view.window))
+      let other = try XCTUnwrap(workspace.tabs.first { $0 !== tab })
+      try await other.openItem(node, target: .tab)
+      XCTAssertIdentical(other.currentEditor, editor)
+      XCTAssertEqual(tab.visibleURL, second)
+
+      other.activate(nil)
+      let third = folder.appending(path: "Third.md")
+      try Data("Third".utf8).write(to: third)
+      other.selectFile(third)
+
+      try await tab.openItem(node, target: .window)
+      let document = try XCTUnwrap(editor.document)
+      defer { document.close() }
+      try await waitForWorkspace {
+        other.visibleURL == third
+      }
+
+      XCTAssertNil(document.workspace)
+      XCTAssertIdentical(document.windowForSheet?.activeEditor, editor)
+      XCTAssertTrue(document.isDocumentEdited)
+    }
+  }
 }
 
 // MARK: - Sidebar
@@ -229,6 +258,17 @@ extension EditorDocumentTests {
       outline.selectRowIndexes(IndexSet(integer: 3), byExtendingSelection: false)
       try await waitForWorkspace { tab.visibleURL == folder.appending(path: "Second.md") }
       XCTAssertIdentical(window.firstResponder, outline)
+    }
+  }
+
+  func testWorkspaceNewFileUsesPreferredExtension() async throws {
+    let original = AppPreferences.General.newFilenameExtension
+    AppPreferences.General.newFilenameExtension = .txt
+    defer { AppPreferences.General.newFilenameExtension = original }
+
+    try await withWorkspace { tab, folder in
+      let url = try await tab.createItem(in: folder, isFolder: false)
+      XCTAssertEqual(url.pathExtension, "txt")
     }
   }
 
@@ -316,6 +356,56 @@ extension EditorDocumentTests {
     }
   }
 
+  func testWorkspaceRenameDoesNotReplaceAnotherOpenFile() async throws {
+    try await withWorkspace { tab, folder in
+      let source = folder.appending(path: "Notes.md")
+      let existing = folder.appending(path: "Second.md")
+      try await tab.openMember(at: source)
+      let original = try XCTUnwrap(tab.currentEditor?.document)
+      try await tab.openMember(at: existing, inNewTab: true)
+
+      do {
+        _ = try await tab.renameItem(source, to: existing.lastPathComponent)
+        XCTFail("Rename replaced a different document")
+      } catch let error as CocoaError {
+        XCTAssertEqual(error.code, .fileWriteFileExists)
+      }
+
+      XCTAssertEqual(original.fileURL, source)
+      XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "Notes.md")
+      XCTAssertEqual(try String(contentsOf: existing, encoding: .utf8), "Second.md")
+      XCTAssertNotNil(NSDocumentController.shared.document(for: existing))
+    }
+  }
+
+  func testWorkspaceMoveWaitsForOutstandingFileAccess() async throws {
+    try await withWorkspace { tab, folder in
+      let source = folder.appending(path: "Notes.md")
+      try await tab.openMember(at: source)
+      let member = try XCTUnwrap(tab.currentEditor?.document)
+      let finished = expectation(description: "Outstanding write")
+
+      member.performAsynchronousFileAccess { finish in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+          do {
+            try Data("Latest".utf8).write(to: source, options: .atomic)
+          } catch {
+            XCTFail("Write failed: \(error)")
+          }
+
+          finish()
+          finished.fulfill()
+        }
+      }
+
+      let destination = try await tab.renameItem(source, to: "Moved.md")
+      await fulfillment(of: [finished], timeout: 3)
+      XCTAssertEqual(member.fileURL?.resolvingSymlinksInPath(), destination.resolvingSymlinksInPath())
+      XCTAssertFalse(FileManager.default.fileExists(atPath: source.path))
+      XCTAssertEqual(try String(contentsOf: destination, encoding: .utf8), "Latest")
+    }
+  }
+
   func testWorkspaceMoveKeepsLiveEditsWithoutReplacingExistingFile() async throws {
     try await withWorkspace { tab, folder in
       let source = folder.appending(path: "Notes.md")
@@ -339,7 +429,7 @@ extension EditorDocumentTests {
   }
 
   func testWorkspaceCopyIncludesPendingEditsWithoutReplacingExistingFile() async throws {
-    try await withWorkspace { source, folder in
+    try await withWorkspace(confirmChanges: true) { source, folder in
       try await withWorkspace { destination, target in
         let file = folder.appending(path: "Notes.md")
         try await source.openMember(at: file)
@@ -351,6 +441,8 @@ extension EditorDocumentTests {
 
         try await destination.transferItems(drop)
         XCTAssertIdentical(source.currentEditor, editor)
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "Notes.md")
+        XCTAssertEqual(editor.document?.isDocumentEdited, true)
         XCTAssertEqual(try String(contentsOf: target.appending(path: "Notes.md"), encoding: .utf8), "Notes.md")
         XCTAssertEqual(try String(contentsOf: target.appending(path: "Notes 2.md"), encoding: .utf8), "!Notes.md")
       }
@@ -358,7 +450,7 @@ extension EditorDocumentTests {
   }
 
   func testWorkspaceFolderDuplicateIncludesLiveEditsButNotTemporaryBackups() async throws {
-    try await withWorkspace { tab, folder in
+    try await withWorkspace(confirmChanges: true) { tab, folder in
       try await tab.openMember(at: folder.appending(path: "Notes.md"))
       _ = try await editCurrentFile(in: tab)
       try await tab.openMember(at: folder.appending(path: "Second.md"), inNewTab: true)
@@ -368,6 +460,7 @@ extension EditorDocumentTests {
 
       let copies = try await tab.duplicateItems([folder])
       let copy = try XCTUnwrap(copies[folder])
+      XCTAssertEqual(try String(contentsOf: folder.appending(path: "Notes.md"), encoding: .utf8), "Notes.md")
       XCTAssertEqual(
         try FileManager.default.contentsOfDirectory(atPath: copy.path).sorted(),
         ["Notes.md", "Notes~.md", "Second.md"]
@@ -401,7 +494,23 @@ extension EditorDocumentTests {
 // MARK: - Private
 
 private extension EditorDocumentTests {
-  func withWorkspace(_ action: (WorkspaceViewController, URL) async throws -> Void) async throws {
+  func withWorkspace(
+    confirmChanges: Bool = false,
+    _ action: (WorkspaceViewController, URL) async throws -> Void
+  ) async throws {
+    let preferences = ApplicationEnvironment.preferences
+    let original = preferences.persistentDomain(forName: ApplicationEnvironment.testIdentifier)?[NSCloseAlwaysConfirmsChanges]
+
+    if confirmChanges {
+      preferences.set(true, forKey: NSCloseAlwaysConfirmsChanges)
+    }
+
+    defer {
+      if confirmChanges {
+        preferences.set(original, forKey: NSCloseAlwaysConfirmsChanges)
+      }
+    }
+
     let root = ApplicationEnvironment.documentsDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
     let folder = root.appending(path: "Docs/Chapter", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

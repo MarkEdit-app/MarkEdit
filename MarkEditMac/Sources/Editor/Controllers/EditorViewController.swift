@@ -14,6 +14,7 @@ import Statistics
 import TextCompletion
 
 final class EditorViewController: NSViewController {
+  var loadingError: Error?
   var hasFinishedNavigation = false {
     didSet {
       navigationContinuations.forEach { $0.resume() }

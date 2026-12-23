@@ -61,7 +61,7 @@ extension WorkspaceViewController {
     parts.append(url.lastPathComponent)
 
     for (index, part) in parts.enumerated() {
-      guard let child = node.children.first(where: { $0.url.lastPathComponent == part }) else {
+      guard let child = (node.children.first { $0.url.lastPathComponent == part }) else {
         return
       }
 
@@ -110,13 +110,13 @@ extension WorkspaceViewController {
           return
         }
 
-        // Match siblings by name so a moved root keeps expanded nodes across path aliases
+        // Match exact name bytes: some volumes allow canonically equivalent sibling names
         let previous = Dictionary(uniqueKeysWithValues: node.children.map {
-          ($0.url.lastPathComponent, $0)
+          (Array($0.url.lastPathComponent.utf8), $0)
         })
 
         let children = items.map { entry in
-          if let child = previous[entry.url.lastPathComponent], child.kind == entry.kind {
+          if let child = previous[Array(entry.url.lastPathComponent.utf8)], child.kind == entry.kind {
             return child
           }
 

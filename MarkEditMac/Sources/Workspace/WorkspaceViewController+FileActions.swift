@@ -44,17 +44,20 @@ extension WorkspaceViewController {
       (document, alreadyOpen) = try await controller.openEditorDocument(at: url)
     }
 
-    if alreadyOpen && (document as? EditorDocument)?.workspace !== self {
+    let member = document as? EditorDocument
+    let canDetach = member?.workspace === self || member?.isRetainedWorkspaceMember == true
+    if alreadyOpen && !canDetach {
       document.showWindows()
       return
     }
 
     try await document.makeAndShowEditorWindow(target: target, relativeTo: view.window)
-    (document as? EditorDocument)?.hostViewController?.refreshEditFocus()
+    member?.hostViewController?.refreshEditFocus()
   }
 
   func createItem(in parent: URL, isFolder: Bool) async throws -> URL {
     cancelPendingSelection()
+
     // A cancelled save sheet must not leave an untitled file on disk
     if !isFolder {
       try await prepareToSwitch(request: selectionID)
@@ -68,7 +71,7 @@ extension WorkspaceViewController {
     let url = try availableURL(
       in: parent,
       name: name,
-      pathExtension: isFolder ? "" : "md",
+      pathExtension: isFolder ? "" : AppPreferences.General.newFilenameExtension.rawValue,
       isDirectory: isFolder
     )
 
@@ -94,6 +97,7 @@ extension WorkspaceViewController {
 
   func transferItems(_ drop: WorkspaceDrop) async throws {
     cancelPendingSelection()
+
     for url in drop.sources {
       let accessed = drop.operation != .move && url.startAccessingSecurityScopedResource()
       defer {
@@ -102,31 +106,41 @@ extension WorkspaceViewController {
         }
       }
 
-      if drop.operation == .copy {
-        _ = try await prepareDocuments(at: url)
-      }
-
       let destination = try availableURL(for: url, in: drop.destination)
-      if drop.operation == .move {
+      switch drop.operation {
+      case .move:
         try await moveItem(url, to: destination)
-      } else {
-        try await copyItem(url, to: destination)
+      case .copy:
+        let snapshots = try await copySnapshots(at: url)
+        try await Self.copyItem(url, to: destination, snapshots: snapshots)
+      case .importFiles:
+        try await Self.copyItem(url, to: destination, snapshots: [])
       }
     }
   }
 
   @discardableResult
   func duplicateItems(_ urls: [URL]) async throws -> [URL: URL] {
+    var snapshots = [URL: [CopySnapshot]]()
     for url in urls {
-      _ = try await prepareDocuments(at: url)
+      snapshots[url] = try await copySnapshots(at: url)
     }
 
-    return try await NSWorkspace.shared.duplicate(urls)
+    let copies = try await NSWorkspace.shared.duplicate(urls)
+    for (source, files) in snapshots where !files.isEmpty {
+      guard let copy = copies[source] else {
+        throw CocoaError(.fileWriteUnknown)
+      }
+
+      try await Self.applySnapshots(files, to: copy)
+    }
+
+    return copies
   }
 
   func trashItem(_ url: URL) async throws {
     cancelPendingSelection()
-    let documents = try await prepareDocuments(at: url)
+    let documents = try await prepareForTrash(at: url)
     try FileManager.default.trashItem(at: url, resultingItemURL: nil)
     updatePreviews(at: url, movingTo: nil)
 
@@ -137,7 +151,7 @@ extension WorkspaceViewController {
   }
 }
 
-// MARK: - Private
+// MARK: - Moving
 
 private extension WorkspaceViewController {
   func moveItem(_ url: URL, to destination: URL) async throws {
@@ -152,11 +166,12 @@ private extension WorkspaceViewController {
       return (document, original, suffix.reduce(destination) { $0.appending(path: $1) })
     }
 
-    // Unlike NSDocument.move, FileManager refuses to overwrite an existing destination
-    try await Task.detached(priority: .userInitiated) {
-      try FileManager.default.moveItem(at: url, to: destination)
-    }.value
+    try await Self.coordinatedMove(
+      from: url,
+      to: destination
+    )
 
+    // AppKit may deliver its move notifications after the next save starts
     for (document, original, moved) in documents where document.fileURL == original {
       document.fileURL = moved.resolvingSymlinksInPath()
     }
@@ -164,33 +179,32 @@ private extension WorkspaceViewController {
     updatePreviews(at: url, movingTo: destination)
   }
 
-  func copyItem(_ url: URL, to destination: URL) async throws {
-    try await Task.detached(priority: .userInitiated) {
-      let manager = FileManager.default
-      guard url.hasDirectoryPath else {
-        return try manager.copyItem(at: url, to: destination)
+  @concurrent
+  static func coordinatedMove(from source: URL, to destination: URL) async throws {
+    // Relinquishing the source waits for writes to the document or any files inside a moved folder.
+    // Don't announce a replacement: an existing destination must remain untouched.
+    let coordinator = NSFileCoordinator()
+    var error: NSError?
+    var result: Result<Void, Error> = .failure(CocoaError(.fileWriteUnknown))
+    coordinator.coordinate(
+      writingItemAt: source,
+      options: .forMoving,
+      writingItemAt: destination,
+      options: [],
+      error: &error
+    ) { from, to in
+      result = Result {
+        coordinator.item(at: from, willMoveTo: to)
+        try FileManager.default.moveItem(at: from, to: to)
+        coordinator.item(at: from, didMoveTo: to)
       }
+    }
 
-      // Publish only a complete directory, on the destination's volume
-      let staging = try manager.url(
-        for: .itemReplacementDirectory,
-        in: .userDomainMask,
-        appropriateFor: destination,
-        create: true
-      )
+    if let error {
+      throw error
+    }
 
-      defer {
-        do {
-          try manager.removeItem(at: staging)
-        } catch {
-          Logger.log(.error, "Failed to remove temporary copy directory: \(error.localizedDescription)")
-        }
-      }
-
-      let copy = staging.appending(path: destination.lastPathComponent)
-      try manager.copyItem(at: url, to: copy)
-      try manager.moveItem(at: copy, to: destination)
-    }.value
+    try result.get()
   }
 
   func updatePreviews(at url: URL, movingTo destination: URL?) {
@@ -204,7 +218,94 @@ private extension WorkspaceViewController {
       tab.updateDetail()
     }
   }
+}
 
+// MARK: - Copying
+
+private extension WorkspaceViewController {
+  struct CopySnapshot: Sendable {
+    let relativePath: [String]
+    let data: Data
+  }
+
+  @concurrent
+  static func copyItem(_ url: URL, to destination: URL, snapshots: [CopySnapshot]) async throws {
+    let manager = FileManager.default
+    guard url.hasDirectoryPath || !snapshots.isEmpty else {
+      return try manager.copyItem(at: url, to: destination)
+    }
+
+    // Publish only a complete copy, on the destination's volume
+    let staging = try manager.url(
+      for: .itemReplacementDirectory,
+      in: .userDomainMask,
+      appropriateFor: destination,
+      create: true
+    )
+
+    defer {
+      do {
+        try manager.removeItem(at: staging)
+      } catch {
+        Logger.log(.error, "Failed to remove temporary copy directory: \(error.localizedDescription)")
+      }
+    }
+
+    let copy = staging.appending(path: destination.lastPathComponent)
+    try manager.copyItem(at: url, to: copy)
+    try await applySnapshots(snapshots, to: copy)
+    try manager.moveItem(at: copy, to: destination)
+  }
+
+  @concurrent
+  static func applySnapshots(_ snapshots: [CopySnapshot], to copy: URL) async throws {
+    guard !snapshots.isEmpty else {
+      return
+    }
+
+    // Resolve aliases above the copy, but never follow a symlink inside it
+    let parent = copy.deletingLastPathComponent().resolvingSymlinksInPath()
+    let root = parent.appending(path: copy.lastPathComponent)
+    for snapshot in snapshots {
+      let file = snapshot.relativePath.reduce(root) { $0.appending(path: $1) }
+      guard file.resolvingSymlinksInPath() == file,
+            try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+        throw CocoaError(.fileWriteUnknown)
+      }
+
+      try snapshot.data.write(to: file, options: .atomic)
+    }
+  }
+
+  func copySnapshots(at url: URL) async throws -> [CopySnapshot] {
+    let files = try openDocuments(at: url).compactMap { $0 as? EditorDocument }
+    await waitForFileAccess(files)
+
+    // Capture the editor text without saving the source or changing its Undo baseline
+    let root = url.resolvingSymlinksInPath().standardizedFileURL.pathComponents
+    var snapshots = [CopySnapshot]()
+    for file in files where file.hasPendingWorkspaceChanges {
+      guard let textURL = file.textFileURL else {
+        throw CocoaError(.fileReadUnknown)
+      }
+
+      let data = try await file.snapshotData()
+      let path = textURL.resolvingSymlinksInPath().standardizedFileURL.pathComponents
+      guard file.textFileURL == textURL, path.starts(with: root) else {
+        throw CocoaError(.fileReadUnknown)
+      }
+
+      let relativePath = Array(path.dropFirst(root.count))
+      snapshots.append(CopySnapshot(relativePath: relativePath, data: data))
+    }
+
+    return snapshots
+  }
+}
+
+// MARK: - Private
+
+private extension WorkspaceViewController {
   func openDocuments(at url: URL) throws -> [NSDocument] {
     // File actions on a link must not affect the document it points to
     if try url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true {
@@ -218,7 +319,7 @@ private extension WorkspaceViewController {
     }
   }
 
-  func prepareDocuments(at url: URL) async throws -> [NSDocument] {
+  func prepareForTrash(at url: URL) async throws -> [NSDocument] {
     let documents = try openDocuments(at: url)
     let files = documents.compactMap { $0 as? EditorDocument }
     for file in files where file.hasPendingWorkspaceChanges {
@@ -226,6 +327,16 @@ private extension WorkspaceViewController {
       try await file.autosave(withImplicitCancellability: false)
     }
 
+    await waitForFileAccess(files)
+    guard !(files.contains { $0.isOutdated || $0.hasUnautosavedChanges || $0.hasDifferentAutosavedFile }) else {
+      throw CocoaError(.fileWriteUnknown)
+    }
+
+    // Close individual files before a nested workspace that owns them
+    return files + documents.compactMap { $0 as? WorkspaceDocument }
+  }
+
+  func waitForFileAccess(_ files: [EditorDocument]) async {
     // Autosave completion can precede the removal of AppKit's temporary version backups
     for file in files {
       await withCheckedContinuation { continuation in
@@ -235,13 +346,6 @@ private extension WorkspaceViewController {
         }
       }
     }
-
-    guard !files.contains(where: { $0.isOutdated || $0.hasUnautosavedChanges || $0.hasDifferentAutosavedFile }) else {
-      throw CocoaError(.fileWriteUnknown)
-    }
-
-    // Close individual files before a nested workspace that owns them
-    return files + documents.compactMap { $0 as? WorkspaceDocument }
   }
 
   func itemURL(in parent: URL, name: String, isDirectory: Bool) throws -> URL {

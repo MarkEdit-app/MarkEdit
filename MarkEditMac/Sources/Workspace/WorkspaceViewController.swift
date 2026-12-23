@@ -192,7 +192,7 @@ extension WorkspaceViewController {
 
     let tint = tinted ? color.withAlphaComponent(0.2).resolvedColor() : nil
     let ancestors = sequence(first: outline as NSView) { $0.superview }
-    if let glass = ancestors.first(where: { $0 is NSGlassEffectView }) as? NSGlassEffectView {
+    if let glass = (ancestors.first { $0 is NSGlassEffectView }) as? NSGlassEffectView {
       glass.tintColor = tint
     } else {
       outline.backgroundColor = tint ?? .clear

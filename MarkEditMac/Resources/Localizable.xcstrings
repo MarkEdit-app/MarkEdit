@@ -1931,7 +1931,7 @@
       }
     },
     "New File" : {
-      "comment" : "Create a Markdown file in the sidebar",
+      "comment" : "Create a file in the sidebar",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

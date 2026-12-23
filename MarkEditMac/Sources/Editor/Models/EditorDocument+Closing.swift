@@ -22,6 +22,14 @@ extension EditorDocument {
     isOutdated || needsWorkspaceReview
   }
 
+  var isRetainedWorkspaceMember: Bool {
+    guard let workspace, !workspace.isClosing, workspace.pendingURL != fileURL else {
+      return false
+    }
+
+    return workspace.currentEditor?.document !== self && needsWorkspaceReview
+  }
+
   func handleCloseRequest(
     withDelegate delegate: Any,
     shouldClose shouldCloseSelector: Selector?,

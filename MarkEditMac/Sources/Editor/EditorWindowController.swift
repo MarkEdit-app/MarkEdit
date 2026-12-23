@@ -222,7 +222,10 @@ extension NSDocument {
     relativeTo sourceWindow: NSWindow?
   ) async throws {
     if let member = self as? EditorDocument, let workspace = member.workspace {
-      workspace.cancelPendingSelection()
+      if !member.isRetainedWorkspaceMember {
+        workspace.cancelPendingSelection()
+      }
+
       member.makeStandaloneWindow()
     } else {
       makeWindowControllers()
