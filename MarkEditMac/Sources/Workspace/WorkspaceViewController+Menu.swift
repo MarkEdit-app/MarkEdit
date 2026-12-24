@@ -18,13 +18,7 @@ extension WorkspaceViewController: NSMenuDelegate {
     let items: [WorkspaceNode]
 
     if let clicked {
-      if outline.isRowSelected(row) {
-        items = outline.selectedRowIndexes.compactMap {
-          outline.item(atRow: $0) as? WorkspaceNode
-        }
-      } else {
-        items = [clicked]
-      }
+      items = outline.isRowSelected(row) ? outline.selectedNodes : [clicked]
     } else {
       items = []
     }
@@ -39,13 +33,12 @@ extension WorkspaceViewController: NSMenuDelegate {
       }
 
       menu.addItem(.separator())
-      menu.addItem(withTitle: Localized.Workspace.moveToTrash) { [weak self] in
-        self?.performAction { workspace in
-          for url in WorkspaceNode.topLevelURLs(items.map(\.url)) {
-            try await workspace.trashItem(url)
-          }
-        }
+      let trashItem = menu.addItem(withTitle: Localized.Workspace.moveToTrash) { [weak self] in
+        self?.moveToTrash(items)
       }
+
+      trashItem.keyEquivalent = "\u{08}"
+      trashItem.keyEquivalentModifierMask = .command
 
       menu.addItem(withTitle: Localized.Workspace.duplicate) { [weak self] in
         self?.performAction { workspace in
@@ -149,6 +142,14 @@ extension WorkspaceViewController {
       } catch {
         workspace.outline.reloadItem(node)
         throw error
+      }
+    }
+  }
+
+  func moveToTrash(_ items: [WorkspaceNode]) {
+    performAction { workspace in
+      for url in WorkspaceNode.topLevelURLs(items.map(\.url)) {
+        try await workspace.trashItem(url)
       }
     }
   }

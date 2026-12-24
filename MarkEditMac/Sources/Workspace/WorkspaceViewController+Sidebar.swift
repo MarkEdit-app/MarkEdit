@@ -26,6 +26,10 @@ extension WorkspaceViewController {
     outline.target = self
     outline.doubleAction = #selector(activateRow)
     outline.allowsMultipleSelection = true
+    outline.onMoveToTrash = { [weak self] items in
+      self?.moveToTrash(items)
+    }
+
     outline.registerForDraggedTypes([.fileURL])
     outline.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
     outline.setDraggingSourceOperationMask([], forLocal: false)
