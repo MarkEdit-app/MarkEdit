@@ -227,14 +227,7 @@ extension WorkspaceViewController {
         }
       }
 
-      // A sidebar refresh can cancel and replace the initial listing
-      while let load = tab.root.load {
-        await load.value
-        if load == tab.root.load {
-          break
-        }
-      }
-
+      await tab.root.waitForLoad()
       guard tab.selectionID == 0, !tab.isClosing else {
         return
       }

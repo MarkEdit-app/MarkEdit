@@ -39,11 +39,9 @@ extension WorkspaceViewController: NSMenuDelegate {
       }
 
       menu.addItem(.separator())
-
-      let targets = WorkspaceNode.topLevelURLs(items.map(\.url))
       menu.addItem(withTitle: Localized.Workspace.moveToTrash) { [weak self] in
         self?.performAction { workspace in
-          for url in targets {
+          for url in WorkspaceNode.topLevelURLs(items.map(\.url)) {
             try await workspace.trashItem(url)
           }
         }
@@ -51,7 +49,7 @@ extension WorkspaceViewController: NSMenuDelegate {
 
       menu.addItem(withTitle: Localized.Workspace.duplicate) { [weak self] in
         self?.performAction { workspace in
-          try await workspace.duplicateItems(targets)
+          try await workspace.duplicateItems(items)
         }
       }
 
