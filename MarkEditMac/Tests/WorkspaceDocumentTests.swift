@@ -163,6 +163,17 @@ extension EditorDocumentTests {
     }
   }
 
+  func testWorkspaceLinkIgnoresFragmentButKeepsEncodedHash() async throws {
+    try await withWorkspace { tab, folder in
+      let file = tab.root.url.appending(path: "Setup #1.md")
+      try Data().write(to: file)
+      try await tab.openMember(at: folder.appending(path: "Notes.md"))
+      let editor = try XCTUnwrap(tab.currentEditor)
+      EditorModuleCore(delegate: editor).notifyLinkClicked(link: "../Setup%20%231.md#install")
+      try await waitForWorkspace { tab.visibleURL?.standardizedFileURL == file.standardizedFileURL }
+    }
+  }
+
   func testWorkspaceRapidSelectionReleasesSupersededEditors() async throws {
     try await withWorkspace { tab, folder in
       let first = folder.appending(path: "Notes.md")
