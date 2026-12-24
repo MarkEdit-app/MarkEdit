@@ -79,6 +79,12 @@ final class EditorDocument: NSDocument {
   private var revertedDate: Date = .distantPast
   private var autosaveDelayedTask: Task<Void, Never>?
   private var workspaceSaveTask: Task<Void, Never>?
+  private var detachedFileAccess: URL? {
+    willSet {
+      detachedFileAccess?.stopAccessingSecurityScopedResource()
+    }
+  }
+
   private var contentChangeCount: UInt64 = 0
   private var pendingPresenterSaves: Int = 0
   private var suggestedFilename: String?
@@ -200,6 +206,7 @@ extension EditorDocument {
     }
 
     super.close()
+    detachedFileAccess = nil
   }
 }
 
@@ -244,6 +251,28 @@ extension EditorDocument {
     }
   #endif
   }
+
+  func retainDetachedFileAccess() throws {
+    guard let fileURL else {
+      throw CocoaError(.fileNoSuchFile)
+    }
+
+    // The folder's grant ends when its window closes. Keep only this file's
+    // temporary scope, without persisting a bookmark or reopening the editor.
+    var stale = false
+    let url = try URL(
+      resolvingBookmarkData: fileURL.bookmarkData(),
+      options: [.withoutUI, .withoutMounting, .withoutImplicitStartAccessing],
+      relativeTo: nil,
+      bookmarkDataIsStale: &stale
+    )
+
+    guard url.startAccessingSecurityScopedResource() else {
+      throw CocoaError(.fileReadNoPermission, userInfo: [NSURLErrorKey: fileURL])
+    }
+
+    detachedFileAccess = url
+  }
 }
 
 // MARK: - File Properties
@@ -287,8 +316,25 @@ extension EditorDocument {
       let previous = super.fileURL
       super.fileURL = newValue
 
-      guard let newValue, previous != newValue else {
+      guard let newValue else {
+        detachedFileAccess = nil
         return
+      }
+
+      guard previous != newValue else {
+        return
+      }
+
+      // A workspace move can rename the detached file or one of its parents.
+      if detachedFileAccess != nil {
+        do {
+          try retainDetachedFileAccess()
+        } catch {
+          detachedFileAccess = nil
+          Task { @MainActor in
+            self.presentError(error)
+          }
+        }
       }
 
       Task { @MainActor in

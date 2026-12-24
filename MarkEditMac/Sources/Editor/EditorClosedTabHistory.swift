@@ -67,7 +67,13 @@ final class EditorClosedTabHistory {
 
     var current = EditorHistory.closedTabs
     current.removeAll {
-      let options: URL.BookmarkResolutionOptions = [.withoutUI, .withoutMounting]
+      // Comparing paths must not renew access to a closed workspace
+      let options: URL.BookmarkResolutionOptions = [
+        .withoutUI,
+        .withoutMounting,
+        .withoutImplicitStartAccessing,
+      ]
+
       guard $0.resolvedURL(options: options)?.standardizedFileURL.path(percentEncoded: false) == path else {
         return false
       }

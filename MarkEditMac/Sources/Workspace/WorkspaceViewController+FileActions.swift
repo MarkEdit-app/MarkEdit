@@ -51,6 +51,17 @@ extension WorkspaceViewController {
       return
     }
 
+    do {
+      try member?.retainDetachedFileAccess()
+    } catch {
+      if !alreadyOpen {
+        member?.isTerminating = true
+        document.close()
+      }
+
+      throw error
+    }
+
     try await document.makeAndShowEditorWindow(target: target, relativeTo: view.window)
     member?.hostViewController?.refreshEditFocus()
   }
