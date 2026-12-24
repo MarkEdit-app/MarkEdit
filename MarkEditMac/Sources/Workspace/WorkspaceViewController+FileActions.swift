@@ -117,8 +117,10 @@ extension WorkspaceViewController {
     }
   }
 
-  @discardableResult
-  func duplicateItems(_ urls: [URL]) async throws -> [URL: URL] {
+  func duplicateItems(_ items: [WorkspaceNode]) async throws {
+    let request = selectionID
+    let parents = Set(items.map { outline.parent(forItem: $0) as? WorkspaceNode ?? root })
+    let urls = WorkspaceNode.topLevelURLs(items.map(\.url))
     var snapshots = [URL: [CopySnapshot]]()
     for url in urls {
       snapshots[url] = try await copySnapshots(at: url)
@@ -133,7 +135,33 @@ extension WorkspaceViewController {
       try await Self.applySnapshots(files, to: copy)
     }
 
-    return copies
+    guard request == selectionID, !isClosing else {
+      return
+    }
+
+    for parent in parents {
+      loadChildren(of: parent)
+    }
+
+    for parent in parents {
+      await parent.waitForLoad()
+    }
+
+    guard request == selectionID, !isClosing else {
+      return
+    }
+
+    // NSWorkspace returns folder copies without a trailing slash
+    let destinations = Set(copies.values.map { Array($0.path.utf8) })
+    let rows = IndexSet(parents.flatMap(\.children)
+      .filter { destinations.contains(Array($0.url.path.utf8)) }
+      .map { outline.row(forItem: $0) }
+      .filter { $0 >= 0 })
+
+    if rows.count == destinations.count, let first = rows.first {
+      outline.selectRowIndexes(rows, byExtendingSelection: false)
+      outline.scrollRowToVisible(first)
+    }
   }
 
   func trashItem(_ url: URL) async throws {

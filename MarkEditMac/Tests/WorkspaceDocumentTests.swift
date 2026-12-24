@@ -410,8 +410,12 @@ extension EditorDocumentTests {
       try await tab.openMember(at: source)
       _ = try await editCurrentFile(in: tab)
 
-      let copies = try await tab.duplicateItems([folder])
-      let copy = try XCTUnwrap(copies[folder])
+      await tab.root.waitForLoad()
+      let node = try XCTUnwrap(tab.root.children.first)
+      try await tab.duplicateItems([node])
+
+      let copy = try XCTUnwrap((tab.outline.item(atRow: tab.outline.selectedRow) as? WorkspaceNode)?.url)
+      XCTAssertEqual(tab.visibleURL, source)
       XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "Notes.md")
       XCTAssertEqual(try String(contentsOf: copy.appending(path: "Notes.md"), encoding: .utf8), "!Notes.md")
     }

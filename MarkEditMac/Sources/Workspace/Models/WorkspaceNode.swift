@@ -33,6 +33,17 @@ final class WorkspaceNode: NSObject {
     load?.cancel()
   }
 
+  @MainActor
+  func waitForLoad() async {
+    // A sidebar refresh can cancel and replace the listing
+    while let load {
+      await load.value
+      if load == self.load {
+        break
+      }
+    }
+  }
+
   func move(to url: URL, previewURL: inout URL?) {
     load?.cancel()
     if previewURL == self.url {
