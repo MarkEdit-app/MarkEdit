@@ -63,6 +63,7 @@ enum Localized {
     static let switchToTab = String(localized: "Switch to Tab", bundle: .appStrings, comment: "Select the tab already showing the sidebar item")
     static let bringWindowToFront = String(localized: "Bring Window to Front", bundle: .appStrings, comment: "Activate the window already showing the sidebar item")
     static let openExternally = String(localized: "Open Externally", bundle: .appStrings, comment: "Open a previewed file in its default application")
+    static let openApp = LocalizedStringResource("Open %@", comment: "Open the selected application by filename")
     static let openInApp = LocalizedStringResource("Open in %@", comment: "Open a previewed file in the named default application")
     static let moveToTrash = String(localized: "Move to Trash", bundle: .appStrings, comment: "Move the selected sidebar items to the Trash")
     static let duplicate = String(localized: "Duplicate", bundle: .appStrings, comment: "Duplicate the selected sidebar items")

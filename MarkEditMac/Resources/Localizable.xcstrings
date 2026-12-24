@@ -2117,6 +2117,17 @@
         }
       }
     },
+    "Open %@" : {
+      "comment" : "Open the selected application by filename",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 %@"
+          }
+        }
+      }
+    },
     "Open Document" : {
       "comment" : "Menu item: open an existing document",
       "localizations" : {
