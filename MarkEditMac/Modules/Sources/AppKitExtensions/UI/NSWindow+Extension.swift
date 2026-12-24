@@ -50,6 +50,22 @@ public extension NSWindow {
     }
   }
 
+  /// The rounded background behind the native tab buttons.
+  var tabBarTrackView: NSView? {
+    // AppKit moves the shared tab bar to the selected window's titlebar accessory
+    for accessory in titlebarAccessoryViewControllers {
+      let scroll = accessory.viewIfLoaded?.firstDescendant { (view: NSView) in
+        view.className == "NSTabBarScrollView"
+      }
+
+      if let track = scroll?.superview {
+        return track
+      }
+    }
+
+    return nil
+  }
+
   // MARK: - Convenience
 
   /// Change the frame size, treat the top-left corner as the anchor point.

@@ -184,11 +184,12 @@ final class RuntimeTests: XCTestCase {
   func testPrivateAppKitClasses() {
     testExistenceOfClass(named: "_NSKeyboardFocusClipView")
     testExistenceOfClass(named: "_NSTitlebarDecorationView")
+    testExistenceOfClass(named: "NSToolbarButton")
     testExistenceOfClass(named: "NSToolbarFullScreenWindow")
     testExistenceOfClass(named: "NSTitlebarContainerView")
     testExistenceOfClass(named: "NSTitlebarBackgroundView")
     testExistenceOfClass(named: "NSTitlebarView")
-    testExistenceOfClass(named: "NSToolbarButton")
+    testExistenceOfClass(named: "NSTabBarScrollView")
     testExistenceOfClass(named: "NSThemeDocumentButton")
 
     Bundle(path: "/System/Library/PrivateFrameworks/WritingToolsUI.framework")?.load()

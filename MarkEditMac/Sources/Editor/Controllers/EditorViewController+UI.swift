@@ -128,7 +128,7 @@ extension EditorViewController {
     }
 
     let prefersTintedToolbar = theme.prefersTintedColors || backgroundColor.isTintedColor
-    (view.window as? EditorWindow)?.prefersTintedToolbar = prefersTintedToolbar
+    (view.window as? EditorWindow)?.toolbarTintColor = prefersTintedToolbar ? backgroundColor : nil
 
     let isMainWindow = view.window?.isMainWindow ?? false
     let isFullscreen = view.window?.styleMask.contains(.fullScreen) ?? false
