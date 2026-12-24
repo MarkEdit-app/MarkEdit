@@ -162,7 +162,7 @@ final class QuickSearchResultTests: XCTestCase {
 
     for path in [
       "Granted/Plan.md", "Granted/.hidden.md", "Granted/Nested/Ideas.txt",
-      "Granted/Notes.textbundle/text.md", "Outside/Secret.md", "Direct.md",
+      "Granted/Notes.textbundle/text.md", "Granted/Example.app/Private.md", "Outside/Secret.md", "Direct.md",
       "Granted/LICENSE", "README", "Granted/Unknown.quicksearchtest",
     ] {
       try "text".write(to: root.appending(path: path), atomically: true, encoding: .utf8)
@@ -193,7 +193,7 @@ final class QuickSearchResultTests: XCTestCase {
 
       let batch = await collector.batch
       var expected = Set([
-        "Granted", "Nested", "Plan.md", "Ideas.txt", "Notes.textbundle", "Direct.md", "LICENSE", "README",
+        "Granted", "Nested", "Plan.md", "Ideas.txt", "Notes.textbundle", "text.md", "Direct.md", "LICENSE", "README",
       ] + markdownNames)
 
       if showsHiddenFiles {

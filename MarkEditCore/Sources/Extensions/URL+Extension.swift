@@ -24,6 +24,18 @@ public extension URL {
     FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.app.cyan.markedit")
   }
 
+  var hasTextBundleExtension: Bool {
+    pathExtension.lowercased() == "textbundle"
+  }
+
+  var isTextBundleBody: Bool {
+    // TextBundle permits different text extensions
+    let name = lastPathComponent.lowercased()
+    return name.hasPrefix("text.")
+      && name != "text.html" // Ignore generated HTML previews.
+      && deletingLastPathComponent().hasTextBundleExtension
+  }
+
   /// Files in this directory whose extension is in `types`, sorted by localized filename order.
   func sortedFiles(types: Set<String>) -> [URL] {
     let files = (try? FileManager.default.contentsOfDirectory(

@@ -28,7 +28,7 @@ extension EditorViewController: WKUIDelegate {
       return nil
     }
 
-    let basePath = document?.baseURL?.absoluteString ?? ""
+    let basePath = document?.folderURL?.absoluteString ?? ""
     let localPath = url.absoluteString
       // E.g., http://localhost/
       .replacingOccurrences(
@@ -99,11 +99,7 @@ extension EditorViewController: EditorWebViewActionDelegate {
           return text
         }
 
-        return FileDropHandler.handle(
-          fileURL: fileURL,
-          documentURL: document?.fileURL,
-          documentType: document?.fileType
-        )
+        return FileDropHandler.handle(fileURL: fileURL, documentURL: document?.fileURL)
       }
 
       return parts.isEmpty ? nil : parts.joined(separator: lineBreak)
@@ -299,7 +295,7 @@ extension EditorViewController: EditorModuleCoreDelegate {
       }
 
       // Fallback to local files relative to the document, e.g., file:///Users/cyan/...
-      return (document?.baseURL?.appending(path: path), true)
+      return (document?.folderURL?.appending(path: path), true)
     }()
 
     // Open or reveal the url
@@ -308,7 +304,7 @@ extension EditorViewController: EditorModuleCoreDelegate {
     }
 
     // Failed, fallback to opening the document folder
-    if isFile, let baseURL = document?.baseURL {
+    if isFile, let baseURL = document?.folderURL {
       NSWorkspace.shared.activateFileViewerSelecting([baseURL])
       return
     }

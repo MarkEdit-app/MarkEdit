@@ -7,6 +7,7 @@
 
 import AppKit
 import AppKitExtensions
+import MarkEditCore
 import MarkEditKit
 
 extension WorkspaceViewController {
@@ -285,13 +286,13 @@ private extension WorkspaceViewController {
     let root = url.resolvingSymlinksInPath().standardizedFileURL.pathComponents
     var snapshots = [CopySnapshot]()
     for file in files where file.hasPendingWorkspaceChanges {
-      guard let textURL = file.textFileURL else {
+      guard let textURL = file.fileURL else {
         throw CocoaError(.fileReadUnknown)
       }
 
       let data = try await file.snapshotData()
       let path = textURL.resolvingSymlinksInPath().standardizedFileURL.pathComponents
-      guard file.textFileURL == textURL, path.starts(with: root) else {
+      guard file.fileURL == textURL, path.starts(with: root) else {
         throw CocoaError(.fileReadUnknown)
       }
 
@@ -359,7 +360,7 @@ private extension WorkspaceViewController {
   func availableURL(for url: URL, in parent: URL) throws -> URL {
     let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey])
     let isDirectory = values.isDirectory == true && values.isSymbolicLink != true
-    let folder = isDirectory && values.isPackage != true && url.pathExtension.lowercased() != "textbundle"
+    let folder = isDirectory && values.isPackage != true && !url.hasTextBundleExtension
 
     return try availableURL(
       in: parent,

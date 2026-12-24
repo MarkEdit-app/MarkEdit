@@ -13,7 +13,7 @@ import XCTest
 final class QuickSearchFilterTests: XCTestCase {
   func testPopupFiltersWithoutChangingQueryAndRemembersSelection() async throws {
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-    let bookmark = directory.appending(path: "Archive", directoryHint: .isDirectory)
+    let bookmark = directory.appending(path: "Archive.textbundle", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: bookmark, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory) }
 
@@ -165,7 +165,7 @@ final class QuickSearchFilterTests: XCTestCase {
     XCTAssertEqual(locationLoads, 0)
 
     try select("Bookmarks")
-    try await waitForTitles(["Archive/", "Bookmark Plan.md"])
+    try await waitForTitles(["Archive.textbundle/", "Bookmark Plan.md"])
     XCTAssertEqual(locationLoads, 1)
     try assertIcon("bookmark")
 

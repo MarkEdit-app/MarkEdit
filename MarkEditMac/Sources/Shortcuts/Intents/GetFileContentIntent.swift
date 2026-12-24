@@ -13,7 +13,7 @@ struct GetFileContentIntent: AppIntent {
 
   @MainActor
   func perform() async throws -> some ReturnsValue<IntentFile> {
-    guard let fileURL = currentEditor?.document?.textFileURL else {
+    guard let fileURL = currentEditor?.document?.fileURL else {
       throw IntentError.missingDocument
     }
 

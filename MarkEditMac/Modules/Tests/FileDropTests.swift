@@ -57,12 +57,7 @@ final class FileDropTests: XCTestCase {
     let imageURL = dir.appending(path: "photo.png")
     try Data().write(to: imageURL)
 
-    let result = FileDropHandler.handle(
-      fileURL: imageURL,
-      documentURL: docURL,
-      documentType: nil
-    )
-
+    let result = FileDropHandler.handle(fileURL: imageURL, documentURL: docURL)
     XCTAssertEqual(result, "![photo.png](photo.png)")
   }
 
@@ -79,12 +74,7 @@ final class FileDropTests: XCTestCase {
     let imageURL = images.appending(path: "photo.png")
     try Data().write(to: imageURL)
 
-    let result = FileDropHandler.handle(
-      fileURL: imageURL,
-      documentURL: docURL,
-      documentType: nil
-    )
-
+    let result = FileDropHandler.handle(fileURL: imageURL, documentURL: docURL)
     XCTAssertEqual(result, "![photo.png](../images/photo.png)")
   }
 
@@ -95,12 +85,7 @@ final class FileDropTests: XCTestCase {
     let imageURL = dir.appending(path: "photo.png")
     try Data().write(to: imageURL)
 
-    let result = FileDropHandler.handle(
-      fileURL: imageURL,
-      documentURL: nil,
-      documentType: nil
-    )
-
+    let result = FileDropHandler.handle(fileURL: imageURL, documentURL: nil)
     let expected = "![photo.png](\(MarkdownLink.encode(path: imageURL.resolvingSymlinksInPath().path(percentEncoded: false))))"
     XCTAssertEqual(result, expected)
   }
@@ -115,16 +100,14 @@ final class FileDropTests: XCTestCase {
     let imageURL = dir.appending(path: "photo.png")
     try Data([0x89, 0x50, 0x4E, 0x47]).write(to: imageURL)
 
-    let result = FileDropHandler.handle(
-      fileURL: imageURL,
-      documentURL: bundleURL,
-      documentType: "org.textbundle.package"
-    )
-
+    let body = bundleURL.appending(path: "text.markdown")
+    let result = FileDropHandler.handle(fileURL: imageURL, documentURL: body)
     XCTAssertEqual(result, "![photo.png](assets/photo.png)")
 
     let copiedURL = bundleURL.appending(path: "assets/photo.png")
-    XCTAssertTrue(FileManager.default.fileExists(atPath: copiedURL.path(percentEncoded: false)))
+    XCTAssertEqual(try Data(contentsOf: copiedURL), try Data(contentsOf: imageURL))
+    XCTAssertEqual(FileDropHandler.handle(fileURL: copiedURL, documentURL: body), result)
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: copiedURL.deletingLastPathComponent().path), ["photo.png"])
   }
 
   func testFileDropHandlerTextBundleNamesCollidingFilesUniquely() throws {
@@ -139,13 +122,24 @@ final class FileDropTests: XCTestCase {
     let imageURL = dir.appending(path: "photo.png")
     try Data().write(to: imageURL)
 
-    let result = FileDropHandler.handle(
-      fileURL: imageURL,
-      documentURL: bundleURL,
-      documentType: "org.textbundle.package"
-    )
-
+    let result = FileDropHandler.handle(fileURL: imageURL, documentURL: bundleURL.appending(path: "text.md"))
     XCTAssertEqual(result, "![photo.png](assets/photo-1.png)")
+  }
+
+  func testTextBundleDoesNotImportImageLinkToDirectory() throws {
+    let dir = try makeTempDir()
+    defer { try? FileManager.default.removeItem(at: dir) }
+
+    let bundle = dir.appending(path: "doc.textbundle")
+    let folder = dir.appending(path: "photos.png")
+    let link = dir.appending(path: "photo.png", directoryHint: .notDirectory)
+    try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: false)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+    try FileManager.default.createSymbolicLink(at: link, withDestinationURL: folder)
+
+    let result = FileDropHandler.handle(fileURL: link, documentURL: bundle.appending(path: "text.md"))
+    XCTAssertEqual(result, "![photo.png](../photos.png)")
+    XCTAssertFalse(FileManager.default.fileExists(atPath: bundle.appending(path: "assets").path))
   }
 
   // MARK: - URL.relativePath(from:)

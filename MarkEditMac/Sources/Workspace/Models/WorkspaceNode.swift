@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import MarkEditCore
 import MarkEditKit
 
 final class WorkspaceNode: NSObject {
@@ -99,11 +100,7 @@ final class WorkspaceNode: NSObject {
       }
 
       if values.isDirectory == true {
-        if url.pathExtension.lowercased() == "textbundle" {
-          return (url, .document)
-        }
-
-        return (url, values.isPackage == true ? .asset : .folder)
+        return (url, values.isPackage == true && !url.hasTextBundleExtension ? .asset : .folder)
       }
 
       return (

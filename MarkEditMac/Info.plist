@@ -113,7 +113,7 @@
 				<string>org.textbundle.package</string>
 			</array>
 			<key>NSDocumentClass</key>
-			<string>$(PRODUCT_MODULE_NAME).EditorDocument</string>
+			<string>$(PRODUCT_MODULE_NAME).WorkspaceDocument</string>
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>

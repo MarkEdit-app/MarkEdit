@@ -753,7 +753,7 @@ extension EditorDocumentTests {
     let dynamicType = try XCTUnwrap(UTType(filenameExtension: "markedit-test-\(UUID().uuidString)"))
     XCTAssertTrue(dynamicType.isDynamic)
 
-    let fallbackTypes = ["public.plain-text", "com.mdxjs.mdx", dynamicType.identifier, "unknown", ""]
+    let fallbackTypes = ["public.plain-text", "com.mdxjs.mdx", "org.textbundle.package", dynamicType.identifier, "unknown", ""]
     let locations: [(URL?, String?)] = [
       (nil, nil),
       (ApplicationEnvironment.documentsDirectory.appending(path: "existing.MDX"), "MDX"),
@@ -770,7 +770,6 @@ extension EditorDocumentTests {
       for (url, existingExtension) in locations {
         document.fileURL = url
         let expectedExtensions = NewFilenameExtension.allCases.map { ($0.exportedType, $0.rawValue) }
-          + [("org.textbundle.package", "textbundle")]
           + fallbackTypes.map { ($0, existingExtension ?? defaultExtension.rawValue) }
 
         for (typeName, expectedExtension) in expectedExtensions {

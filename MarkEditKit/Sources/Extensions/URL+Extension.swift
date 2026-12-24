@@ -36,8 +36,8 @@ public extension URL {
       return false
     }
 
-    let isTypeless = pathExtension.isEmpty && (type == nil || type == .data || type?.isDynamic == true)
-    if isTypeless, let binarySample {
+    let isTypeless = type == nil || type == .data || type?.isDynamic == true
+    if isTypeless, pathExtension.isEmpty || isTextBundleBody, let binarySample {
       return binarySample.isProbablyBinary
     }
 
@@ -149,8 +149,6 @@ private let textFileExtensions = Set(
     // Quarto and R Markdown
     "qmd",
     "rmd",
-    // TextBundle
-    "textbundle",
     // Plain Text
     "txt",
     "text",

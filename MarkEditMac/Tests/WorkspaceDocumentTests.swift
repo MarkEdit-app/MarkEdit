@@ -12,6 +12,59 @@ import XCTest
 @testable import MarkEdit
 
 extension EditorDocumentTests {
+  func testTextBundleOpensBodyAndPreservesOtherFiles() async throws {
+    try await withWorkspace { parent, folder in
+      let bundle = folder.appending(path: "Article.textbundle", directoryHint: .isDirectory)
+      let body = bundle.appending(path: "text.md")
+      try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: false)
+      try Data().write(to: body)
+
+      let source = folder.appending(path: "photo.tiff")
+      let bytes = try XCTUnwrap(NSApp.applicationIconImage.tiffRepresentation)
+      try bytes.write(to: source)
+      let extras = ["info.json", "text.html", "custom.data"]
+      for name in extras {
+        try Data(name.utf8).write(to: bundle.appending(path: name))
+      }
+
+      let link = folder.appending(path: "article.txt")
+      try FileManager.default.createSymbolicLink(at: link, withDestinationURL: bundle)
+      let controller = try XCTUnwrap(NSDocumentController.shared as? AppDocumentController)
+      try await controller.openDocument(at: URL(filePath: link.path), target: .window, relativeTo: nil)
+      let workspace = try XCTUnwrap(controller.document(for: bundle) as? WorkspaceDocument)
+      defer { workspace.close() }
+      workspace.makeWindowControllers()
+      workspace.showWindows()
+
+      let tab = try XCTUnwrap(workspace.tabs.first)
+      XCTAssertNotIdentical(tab.view.window?.firstResponder, tab.outline)
+      try await waitForWorkspace { tab.visibleURL == body && tab.currentEditor?.pendingResetCount == 0 }
+
+      let editor = try XCTUnwrap(tab.currentEditor)
+      XCTAssertIdentical(tab.view.window?.firstResponder, editor.webView)
+      editor.editorWebView(try XCTUnwrap(editor.webView as? EditorWebView), didDrop: [source])
+      try await waitForWorkspace { editor.document?.isOutdated == true }
+
+      let image = bundle.appending(path: "assets/photo.tiff")
+      tab.selectFile(image, preview: true)
+
+      try await waitForWorkspace { tab.previewView?.previewItem?.previewItemURL == image }
+      XCTAssertEqual(try String(contentsOf: body, encoding: .utf8), "![photo.tiff](assets/photo.tiff)")
+      XCTAssertEqual(try Data(contentsOf: image), bytes)
+
+      for name in extras {
+        XCTAssertEqual(try Data(contentsOf: bundle.appending(path: name)), Data(name.utf8))
+      }
+
+      let items = try await WorkspaceNode.contents(at: folder, showHidden: false)
+      XCTAssertEqual(items.first { $0.url.standardizedFileURL == bundle }?.kind, .folder)
+      XCTAssertNil(parent.visibleURL)
+
+      try await parent.openMember(at: body)
+      XCTAssertEqual(parent.visibleURL, body)
+    }
+  }
+
   func testReopenClosedWorkspaceTabAndFolder() async throws {
     try await withWorkspace { tab, folder in
       let workspace = try XCTUnwrap(tab.document)

@@ -8,10 +8,9 @@ import AppKit
 import AppKitExtensions
 import MarkEditKit
 import Synchronization
-import TextBundle
 
 /**
- Main document used to deal with markdown files and text bundles.
+ Main document for Markdown and plain text files.
 
  https://developer.apple.com/documentation/appkit/nsdocument
  */
@@ -69,18 +68,6 @@ final class EditorDocument: NSDocument {
     Date.now.timeIntervalSince(revertedDate) < 1
   }
 
-  var hasTextBundle: Bool {
-    textBundle != nil
-  }
-
-  var baseURL: URL? {
-    textBundle != nil ? fileURL : folderURL
-  }
-
-  var textFileURL: URL? {
-    fileURL?.appending(path: textBundle?.textFileName ?? "", directoryHint: .notDirectory)
-  }
-
   var shouldSaveWhenIdle: Bool {
     // Saving documents without a fileURL would bring up the dialog
     AppRuntimeConfig.autoSaveWhenIdle && fileURL != nil
@@ -88,7 +75,6 @@ final class EditorDocument: NSDocument {
 
   private let fileSnapshots = Mutex(EditorFileSnapshots())
   private let pendingFileReads = DispatchGroup()
-  private var textBundle: TextBundleWrapper?
   private var suggestedTextEncoding: EditorTextEncoding?
   private var revertedDate: Date = .distantPast
   private var autosaveDelayedTask: Task<Void, Never>?
@@ -339,24 +325,17 @@ extension EditorDocument {
 
   override func writableTypes(for saveOperation: NSDocument.SaveOperationType) -> [String] {
     // Include all markdown and plaintext types, but prioritize the configured default
-    let exportedTypes = NewFilenameExtension.allCases
+    NewFilenameExtension.allCases
       .sorted { lhs, _ in
         lhs.rawValue == newFilenameExtension
       }
       .map { $0.exportedType }
-
-    // Enable *.textbundle only when we have the bundle, typically for a duplicated draft
-    return textBundle == nil ? exportedTypes : ["org.textbundle.package"] + exportedTypes
   }
 
   override func fileNameExtension(
     forType typeName: String,
     saveOperation: NSDocument.SaveOperationType
   ) -> String? {
-    if typeName.isTextBundle {
-      return "textbundle"
-    }
-
     if let preferredExtension = NewFilenameExtension.preferredExtension(for: typeName) {
       return preferredExtension.rawValue
     }
@@ -370,19 +349,15 @@ extension EditorDocument {
       NSDocumentController.shared.setOpenPanelDirectory(defaultDirectory)
     }
 
-    if textBundle == nil {
-      savePanel.accessoryView = EditorSaveOptionsView.wrapper(for: .savePanel) { [weak self, weak savePanel] result in
-        switch result {
-        case .fileExtension(let value):
-          savePanel?.enforceUniformType(value.uniformType)
-        case .textEncoding(let value):
-          self?.suggestedTextEncoding = value
-        default:
-          Logger.assertFail("Invalid change: \(result)")
-        }
+    savePanel.accessoryView = EditorSaveOptionsView.wrapper(for: .savePanel) { [weak self, weak savePanel] result in
+      switch result {
+      case .fileExtension(let value):
+        savePanel?.enforceUniformType(value.uniformType)
+      case .textEncoding(let value):
+        self?.suggestedTextEncoding = value
+      default:
+        Logger.assertFail("Invalid change: \(result)")
       }
-    } else {
-      savePanel.accessoryView = nil
     }
 
     suggestedTextEncoding = nil
@@ -470,7 +445,7 @@ extension EditorDocument {
     let autosaveText = workspace != nil && saveOperation == .autosaveInPlaceOperation ? stringValue : nil
 
     super.save(to: url, ofType: typeName, for: saveOperation) { error in
-      if !typeName.isTextBundle, saveOperation.updatesDocumentFile {
+      if saveOperation.updatesDocumentFile {
         // AppKit has now updated the URL and date, so the saved bytes belong to that file
         self.fileSnapshots.withLock {
           $0.saveDidFinish(succeeded: error == nil)
@@ -531,7 +506,7 @@ extension EditorDocument {
     ofType typeName: String,
     for saveOperation: NSDocument.SaveOperationType
   ) throws {
-    guard !typeName.isTextBundle, saveOperation.updatesDocumentFile else {
+    guard saveOperation.updatesDocumentFile else {
       return try super.writeSafely(to: url, ofType: typeName, for: saveOperation)
     }
 
@@ -613,47 +588,6 @@ extension EditorDocument {
   }
 }
 
-// MARK: - Text Bundle
-
-extension EditorDocument {
-  override func read(from fileWrapper: FileWrapper, ofType typeName: String) throws {
-    guard typeName.isTextBundle else {
-      return try super.read(from: fileWrapper, ofType: typeName)
-    }
-
-    textBundle = try TextBundleWrapper(fileWrapper: fileWrapper)
-    try read(from: textBundle?.data ?? Data(), ofType: typeName)
-  }
-
-  override func write(to url: URL, ofType typeName: String) throws {
-    guard typeName.isTextBundle else {
-      return try super.write(to: url, ofType: typeName)
-    }
-
-    guard let textBundle else {
-      Logger.assertFail("Missing textBundle for document: \(self)")
-      throw CocoaError(.fileWriteUnknown, userInfo: [
-        NSLocalizedDescriptionKey: "Unable to save as TextBundle, file wrapper is missing."
-      ])
-    }
-
-    let fileWrapper = try textBundle.fileWrapper(with: try data(ofType: typeName))
-    try fileWrapper.write(to: url, originalContentsURL: nil)
-  }
-
-  override func duplicate() throws -> NSDocument {
-    guard textBundle != nil, let fileURL else {
-      return try super.duplicate()
-    }
-
-    return try NSDocumentController.shared.duplicateDocument(
-      withContentsOf: fileURL,
-      copying: true,
-      displayName: fileURL.deletingPathExtension().lastPathComponent
-    )
-  }
-}
-
 // MARK: - File State
 
 extension EditorDocument {
@@ -670,36 +604,28 @@ extension EditorDocument {
         return
       }
 
-      guard let fileURL = self.fileURL, let fileType = self.fileType else {
+      guard let fileURL = self.fileURL, let fileType = self.fileType, !self.hasDifferentAutosavedFile else {
         return
       }
 
-      if !fileType.isTextBundle {
-        guard !self.hasDifferentAutosavedFile else {
-          return
-        }
+      let documentDate = self.fileModificationDate
+      if self.reconcileFileModificationDate() {
+        return
+      }
 
-        let documentDate = self.fileModificationDate
-        if self.reconcileFileModificationDate() {
-          return
-        }
-
-        guard self.fileURL == fileURL, self.fileType == fileType,
-              self.fileModificationDate == documentDate else {
-          return
-        }
+      guard self.fileURL == fileURL, self.fileType == fileType,
+            self.fileModificationDate == documentDate else {
+        return
       }
 
       do {
-        // For text bundles, use the text.markdown file inside it
-        let filePath = self.textBundle?.textFilePath(baseURL: fileURL) ?? fileURL.path
-        let modificationDate = try FileManager.default.attributesOfItem(atPath: filePath)[.modificationDate] as? Date
+        let modificationDate = try FileManager.default.attributesOfItem(atPath: fileURL.path)[.modificationDate] as? Date
         guard let modificationDate, modificationDate > (self.fileModificationDate ?? .distantPast) else {
           return
         }
 
         self.fileModificationDate = modificationDate
-        if !fileType.isTextBundle && !self.isOutdated {
+        if !self.isOutdated {
           do {
             if let matchingData = try self.matchingFileData {
               self.fileData = matchingData
@@ -790,7 +716,7 @@ private extension EditorDocument {
   /// Returns true for an unchanged timestamp or verified unchanged contents.
   @discardableResult
   func reconcileFileModificationDate() -> Bool {
-    guard let fileURL, let fileType, !fileType.isTextBundle,
+    guard let fileURL, let fileType,
           let documentDate = fileModificationDate,
           fileData != nil, !hasDifferentAutosavedFile else {
       return false
@@ -849,10 +775,8 @@ private extension EditorDocument {
     try writeSafely(to: fileURL, ofType: fileType, for: .autosaveAsOperation)
 
     // This direct write has no save completion callback
-    if !fileType.isTextBundle {
-      fileSnapshots.withLock {
-        $0.saveDidFinish(succeeded: true)
-      }
+    fileSnapshots.withLock {
+      $0.saveDidFinish(succeeded: true)
     }
 
     // Prevent immediate presentedItemDidChange calls

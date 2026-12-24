@@ -5,23 +5,28 @@
 //
 
 import Foundation
+import MarkEditKit
 
-public enum TextBundleAssets {
-  /// Copy a file into the textbundle's `assets/` folder under a non-colliding name,
-  /// and return the bundle-relative path (e.g. `assets/photo.png`).
-  public static func copy(from source: URL, into bundleURL: URL) throws -> String {
-    let assetsFolder = FileNames.assetsFolder
-    let assetsURL = bundleURL.appending(path: assetsFolder, directoryHint: .isDirectory)
+enum TextBundleAssets {
+  static func copy(from source: URL, into bundleURL: URL) throws -> String {
+    let resolved = source.resolvingSymlinksInPath()
+    guard resolved.isImageFile, try resolved.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+      throw CocoaError(.fileReadCorruptFile, userInfo: [NSURLErrorKey: resolved])
+    }
 
+    let assetsURL = bundleURL.appending(path: "assets", directoryHint: .isDirectory)
     let fileManager = FileManager.default
     try fileManager.createDirectory(at: assetsURL, withIntermediateDirectories: true)
+    guard try assetsURL.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else {
+      throw CocoaError(.fileWriteNoPermission)
+    }
 
-    let existing = (try? fileManager.contentsOfDirectory(atPath: assetsURL.path(percentEncoded: false))) ?? []
+    let existing = try fileManager.contentsOfDirectory(atPath: assetsURL.path)
     let fileName = uniqueFileName(for: source, existing: Set(existing))
     let destination = assetsURL.appending(path: fileName)
 
-    try fileManager.copyItem(at: source, to: destination)
-    return "\(assetsFolder)/\(fileName)"
+    try fileManager.copyItem(at: resolved, to: destination)
+    return "assets/\(fileName)"
   }
 }
 

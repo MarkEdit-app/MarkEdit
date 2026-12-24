@@ -155,7 +155,7 @@ extension EditorDocument {
 
     let isValidExtension = NewFilenameExtension.allCases.contains {
       $0.rawValue == inputExtension
-    } || (hasTextBundle && inputExtension == "textbundle")
+    }
 
     guard isValidExtension else {
       let scriptError = ScriptingError.invalidDestination(fileURL, document: self)

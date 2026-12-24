@@ -267,9 +267,6 @@
           "product-name": "Statistics",
           "build-phase": { "build-phase": "frameworks" },
         }, {
-          "product-name": "TextBundle",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
           "product-name": "TextCompletion",
           "build-phase": { "build-phase": "frameworks" },
         },

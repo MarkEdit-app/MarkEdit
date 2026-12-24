@@ -73,9 +73,6 @@
       <enumerator name="MarkdownFull" code="mkdn" description="Markdown format using the &quot;.markdown&quot; extension">
         <cocoa string-value="app.markedit.markdown"/>
       </enumerator>
-      <enumerator name="TextBundle" code="txtb" description="Text Bundle format using the &quot;.textbundle&quot; extension.">
-        <cocoa string-value="org.textbundle.package"/>
-      </enumerator>
     </enumeration>
     
     <command name="evaluate" code="mkedevjs" description="Evaluate JavaScript on a document and get the result. Throws an error if no such document exists.">

@@ -45,6 +45,7 @@ final class WorkspaceViewController: NSSplitViewController {
   }
 
   private(set) weak var document: WorkspaceDocument?
+  private var isOpeningDefaultFile = false
 
   private let placeholder = NSHostingView(rootView: EmptyStateView(
     message: Localized.Workspace.noDocumentSelected,
@@ -104,8 +105,10 @@ final class WorkspaceViewController: NSSplitViewController {
 
   override func viewDidAppear() {
     super.viewDidAppear()
-    view.window?.makeFirstResponder(outline)
     updateColors(.current, backgroundColor: currentEditor?.webBackgroundColor)
+
+    // Keep focus on the window until the initial editor can take it
+    view.window?.makeFirstResponder(isOpeningDefaultFile ? nil : outline)
   }
 
   override func supplementalTarget(forAction action: Selector, sender: Any?) -> Any? {
@@ -207,6 +210,50 @@ extension WorkspaceViewController {
     toolbar.displayMode = .iconOnly
     toolbar.delegate = self
     return toolbar
+  }
+
+  func openDefaultFile(matching matches: @escaping (URL) -> Bool, encoding: EditorTextEncoding?) {
+    isOpeningDefaultFile = true
+    placeholder.isHidden = true
+
+    performAction(refreshSidebar: false) { tab in
+      defer {
+        tab.isOpeningDefaultFile = false
+        tab.placeholder.isHidden = tab.visibleURL != nil
+
+        if !tab.isClosing, tab.visibleURL == nil,
+           let window = tab.view.window, window.firstResponder === window {
+          window.makeFirstResponder(tab.outline)
+        }
+      }
+
+      // A sidebar refresh can cancel and replace the initial listing
+      while let load = tab.root.load {
+        await load.value
+        if load == tab.root.load {
+          break
+        }
+      }
+
+      guard tab.selectionID == 0, !tab.isClosing else {
+        return
+      }
+
+      guard let file = (tab.root.children.first { $0.kind == .document && matches($0.url) }) else {
+        return
+      }
+
+      let controller = NSDocumentController.shared as? AppDocumentController
+      let registered = controller?.registerOpenEncoding(encoding, for: file.url) == true
+      defer {
+        // A cancelled or failed open may never reach the document's read method
+        if registered {
+          _ = AppDocumentController.takeEncoding(for: file.url)
+        }
+      }
+
+      try await tab.openMember(at: file.url)
+    }
   }
 }
 
