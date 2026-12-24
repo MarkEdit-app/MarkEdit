@@ -275,6 +275,13 @@ extension EditorViewController: EditorModuleCoreDelegate {
   }
 
   func editorCoreLinkClicked(_ sender: EditorModuleCore, link: String) {
+    // Ignore local file fragments before decoding so %23 stays part of the filename
+    var link = link
+    if let hash = link.firstIndex(of: "#"), hash != link.startIndex,
+       let url = URL(string: link), url.scheme == nil || url.isFileURL {
+      link = String(link[..<hash])
+    }
+
     if let document, let workspace = document.workspace,
        let url = workspace.memberURL(for: link, from: document) {
       workspace.selectFile(url)
