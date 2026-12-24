@@ -120,6 +120,10 @@ export async function resetEditor(
   (MarkEdit.editorAPI as TextEditor).setView(editor);
 
   const ensureLineHeight = () => {
+    if (tryGetEditor() !== editor) {
+      return;
+    }
+
     // coordsAtPos ensures the line number height
     const caretPos = editor.state.selection.main.to;
     const coords = editor.coordsAtPos(caretPos);
