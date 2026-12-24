@@ -75,6 +75,10 @@ extension WorkspaceViewController {
   }
 
   func externalOpenTitle(for url: URL) -> String {
+    if url.pathExtension.lowercased() == "app" {
+      return Localized.Workspace.openApp.formatted(url.lastPathComponent)
+    }
+
     guard let appURL = NSWorkspace.shared.urlForApplication(toOpen: url),
           let app = Bundle(url: appURL), app.bundleIdentifier != Bundle.main.bundleIdentifier else {
       return Localized.Workspace.openExternally
