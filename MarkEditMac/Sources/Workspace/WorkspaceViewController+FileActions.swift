@@ -7,7 +7,6 @@
 
 import AppKit
 import AppKitExtensions
-import MarkEditCore
 import MarkEditKit
 
 extension WorkspaceViewController {
@@ -69,8 +68,7 @@ extension WorkspaceViewController {
     }
 
     let name = isFolder ? Localized.Workspace.untitledFolder : document.defaultDraftName()
-    let url = try availableURL(
-      in: parent,
+    let url = try parent.availableURL(
       name: name,
       pathExtension: isFolder ? "" : AppPreferences.General.newFilenameExtension.rawValue,
       isDirectory: isFolder
@@ -86,9 +84,8 @@ extension WorkspaceViewController {
   }
 
   func renameItem(_ url: URL, to name: String) async throws -> URL {
-    let destination = try itemURL(
-      in: url.deletingLastPathComponent(),
-      name: name,
+    let destination = try url.deletingLastPathComponent().itemURL(
+      named: name,
       isDirectory: url.hasDirectoryPath
     )
 
@@ -107,7 +104,7 @@ extension WorkspaceViewController {
         }
       }
 
-      let destination = try availableURL(for: url, in: drop.destination)
+      let destination = try drop.destination.availableURL(for: url)
       switch drop.operation {
       case .move:
         try await moveItem(url, to: destination)
@@ -346,42 +343,6 @@ private extension WorkspaceViewController {
           continuation.resume()
         }
       }
-    }
-  }
-
-  func itemURL(in parent: URL, name: String, isDirectory: Bool) throws -> URL {
-    guard !name.isEmpty, !name.contains("/"), !name.contains("\0"), name != ".", name != ".." else {
-      throw CocoaError(.fileWriteInvalidFileName)
-    }
-
-    return parent.appending(path: name, directoryHint: isDirectory ? .isDirectory : .notDirectory)
-  }
-
-  func availableURL(for url: URL, in parent: URL) throws -> URL {
-    let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey])
-    let isDirectory = values.isDirectory == true && values.isSymbolicLink != true
-    let folder = isDirectory && values.isPackage != true && !url.hasTextBundleExtension
-
-    return try availableURL(
-      in: parent,
-      name: folder ? url.lastPathComponent : url.deletingPathExtension().lastPathComponent,
-      pathExtension: folder ? "" : url.pathExtension,
-      isDirectory: isDirectory
-    )
-  }
-
-  func availableURL(in parent: URL, name: String, pathExtension: String, isDirectory: Bool) throws -> URL {
-    let suffix = pathExtension.isEmpty ? "" : ".\(pathExtension)"
-    var index = 1
-    while true {
-      let filename = (index == 1 ? name : "\(name) \(index)") + suffix
-      let url = try itemURL(in: parent, name: filename, isDirectory: isDirectory)
-      if !FileManager.default.fileExists(atPath: url.path),
-         (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink != true {
-        return url
-      }
-
-      index += 1
     }
   }
 }

@@ -117,13 +117,19 @@ final class FileDropTests: XCTestCase {
     let bundleURL = dir.appending(path: "doc.textbundle")
     let assetsURL = bundleURL.appending(path: "assets")
     try FileManager.default.createDirectory(at: assetsURL, withIntermediateDirectories: true)
-    try Data().write(to: assetsURL.appending(path: "photo.png"))
+    let original = assetsURL.appending(path: "photo.png")
+    try Data([1]).write(to: original)
 
     let imageURL = dir.appending(path: "photo.png")
-    try Data().write(to: imageURL)
+    try Data([2]).write(to: imageURL)
+    let body = bundleURL.appending(path: "text.md")
+    for index in 2...3 {
+      let result = FileDropHandler.handle(fileURL: imageURL, documentURL: body)
+      XCTAssertEqual(result, "![photo.png](assets/photo%20\(index).png)")
+      XCTAssertEqual(try Data(contentsOf: assetsURL.appending(path: "photo \(index).png")), Data([2]))
+    }
 
-    let result = FileDropHandler.handle(fileURL: imageURL, documentURL: bundleURL.appending(path: "text.md"))
-    XCTAssertEqual(result, "![photo.png](assets/photo-1.png)")
+    XCTAssertEqual(try Data(contentsOf: original), Data([1]))
   }
 
   func testTextBundleDoesNotImportImageLinkToDirectory() throws {

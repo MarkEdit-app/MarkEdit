@@ -79,6 +79,45 @@ public extension URL {
     deletingPathExtension().appendingPathExtension(pathExtension)
   }
 
+  /// Returns a destination in this directory, preserving file and package extensions.
+  func availableURL(for source: URL) throws -> URL {
+    let values = try source.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey])
+    let isDirectory = values.isDirectory == true && values.isSymbolicLink != true
+    let folder = isDirectory
+      && values.isPackage != true
+      && !source.hasTextBundleExtension
+
+    return try availableURL(
+      name: folder ? source.lastPathComponent : source.deletingPathExtension().lastPathComponent,
+      pathExtension: folder ? "" : source.pathExtension,
+      isDirectory: isDirectory
+    )
+  }
+
+  /// Append a number starting at 2 if the requested name is already taken.
+  func availableURL(name: String, pathExtension: String, isDirectory: Bool) throws -> URL {
+    let suffix = pathExtension.isEmpty ? "" : ".\(pathExtension)"
+    var index = 1
+    while true {
+      let filename = (index == 1 ? name : "\(name) \(index)") + suffix
+      let url = try itemURL(named: filename, isDirectory: isDirectory)
+      if !FileManager.default.fileExists(atPath: url.path), !url.isSymbolicLink {
+        return url
+      }
+
+      index += 1
+    }
+  }
+
+  /// Returns a child URL, rejecting names that aren't a single valid path component.
+  func itemURL(named name: String, isDirectory: Bool) throws -> URL {
+    guard !name.isEmpty, !name.contains("/"), !name.contains("\0"), name != ".", name != ".." else {
+      throw CocoaError(.fileWriteInvalidFileName)
+    }
+
+    return appending(path: name, directoryHint: isDirectory ? .isDirectory : .notDirectory)
+  }
+
   /// A compact filename, disambiguated with parent components when needed.
   func displayTitle(among urls: [URL]) -> String {
     let name = lastPathComponent
