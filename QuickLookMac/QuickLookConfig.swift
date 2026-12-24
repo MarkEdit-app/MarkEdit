@@ -12,11 +12,8 @@ import MarkEditCore
 extension QuickLookViewController {
   nonisolated static func textFileURL(of url: URL) -> URL {
     // The text.* file inside a text bundle
-    if url.pathExtension.lowercased() == "textbundle", let contents = try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil) {
-      return contents.first {
-        let filename = $0.lastPathComponent.lowercased()
-        return filename.hasPrefix("text.") && filename != "text.html"
-      } ?? url
+    if url.hasTextBundleExtension, let contents = try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil) {
+      return contents.first(where: \.isTextBundleBody) ?? url
     }
 
     // Markdown file

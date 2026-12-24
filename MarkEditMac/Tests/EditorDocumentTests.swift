@@ -810,27 +810,6 @@ extension EditorDocumentTests {
     XCTAssertEqual(document.fileData, data)
   }
 
-  func testTextBundleRoundTrip() async throws {
-    let document = EditorDocument()
-    let directory = ApplicationEnvironment.documentsDirectory.appending(path: UUID().uuidString)
-    defer { try? FileManager.default.removeItem(at: directory) }
-
-    let data = Data("Bundle text\n".utf8)
-    let wrapper = Self.textBundle(contents: data)
-    try document.read(from: wrapper, ofType: "org.textbundle.package")
-    try await Self.waitUntilLoaded(document, data: data)
-    try document.write(to: directory, ofType: "org.textbundle.package")
-
-    XCTAssertEqual(document.stringValue, "Bundle text\n")
-    XCTAssertEqual(try Data(contentsOf: directory.appending(path: "assets/image.png")), Data([1, 2, 3]))
-    XCTAssertEqual(
-      try Data(contentsOf: directory.appending(path: "text.markdown")),
-      try document.data(ofType: "org.textbundle.package")
-    )
-
-    XCTAssertTrue(document.writableTypes(for: .saveOperation).contains("org.textbundle.package"))
-  }
-
   @MainActor
   private final class PrintDelegate: NSObject {
     let completion: (NSDocument, Bool, UnsafeMutableRawPointer?) -> Void
@@ -888,38 +867,6 @@ extension EditorDocumentTests {
     XCTAssertEqual(document.fileURL, url)
   }
 
-  func testAsynchronousTextBundleSaveThroughAppKit() async throws {
-    let directory = ApplicationEnvironment.documentsDirectory.appending(path: UUID().uuidString)
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    defer { try? FileManager.default.removeItem(at: directory) }
-
-    let url = directory.appending(path: "saved.textbundle")
-    let controller = NSDocumentController.shared
-    let document = try EditorDocument(type: "org.textbundle.package")
-    controller.addDocument(document)
-    defer {
-      document.isTerminating = true
-      document.close()
-      controller.removeDocument(document)
-    }
-
-    let data = Data("Original text\n".utf8)
-    try document.read(from: Self.textBundle(contents: data), ofType: "org.textbundle.package")
-    try await Self.waitUntilLoaded(document, data: data)
-    document.stringValue = "Updated bundle\n"
-
-    XCTAssertTrue(document.canAsynchronouslyWrite(to: url, ofType: "org.textbundle.package", for: .saveAsOperation))
-    try await document.save(to: url, ofType: "org.textbundle.package", for: .saveAsOperation)
-
-    XCTAssertEqual(
-      try Data(contentsOf: url.appending(path: "text.markdown")),
-      try document.data(ofType: "org.textbundle.package")
-    )
-
-    XCTAssertEqual(try Data(contentsOf: url.appending(path: "assets/image.png")), Data([1, 2, 3]))
-    XCTAssertEqual(document.fileURL, url)
-  }
-
   private static func openAndVerify(controller: NSDocumentController, url: URL, text: String) async throws {
     let (openedDocument, _) = try await controller.openDocument(withContentsOf: url, display: false)
     let document = try XCTUnwrap(openedDocument as? EditorDocument)
@@ -932,15 +879,5 @@ extension EditorDocumentTests {
     try await waitUntilLoaded(document, data: Data(text.utf8))
     XCTAssertEqual(document.stringValue, text)
     XCTAssertEqual(document.fileURL, url)
-  }
-
-  private static func textBundle(contents: Data) -> FileWrapper {
-    FileWrapper(directoryWithFileWrappers: [
-      "info.json": FileWrapper(regularFileWithContents: Data(#"{"version":2,"type":"net.daringfireball.markdown"}"#.utf8)),
-      "text.markdown": FileWrapper(regularFileWithContents: contents),
-      "assets": FileWrapper(directoryWithFileWrappers: [
-        "image.png": FileWrapper(regularFileWithContents: Data([1, 2, 3])),
-      ]),
-    ])
   }
 }

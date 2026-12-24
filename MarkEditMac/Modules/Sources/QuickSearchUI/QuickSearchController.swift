@@ -417,7 +417,7 @@ private extension QuickSearchController {
       switch result {
       case .file(let file):
         let name = file.url.lastPathComponent
-        let isFolder = file.url.hasDirectoryPath && file.url.pathExtension.lowercased() != "textbundle"
+        let isFolder = file.url.hasDirectoryPath
         let icon: String
         if recentFiles.contains(file.url) {
           icon = "clock"

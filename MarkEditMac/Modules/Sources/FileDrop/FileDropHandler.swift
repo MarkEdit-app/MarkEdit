@@ -5,50 +5,34 @@
 //
 
 import Foundation
+import MarkEditCore
 import MarkEditKit
-import TextBundle
 
 public enum FileDropHandler {
   /// Build the Markdown snippet to insert for a single file dropped onto the editor.
   ///
-  /// For `.textbundle` documents, the dropped file is copied into the bundle's `assets/`
-  /// folder as a side effect; otherwise the file on disk is not touched.
-  ///
-  /// Returns a `![]()` or `[]()` link.
-  public static func handle(
-    fileURL: URL,
-    documentURL: URL?,
-    documentType: String?
-  ) -> String {
-    let isTextBundle = documentType?.isTextBundle == true
-    return handle(fileURL: fileURL, documentURL: documentURL, isTextBundle: isTextBundle)
-  }
-}
+  /// Only external images dropped onto a TextBundle's primary text file are imported.
+  public static func handle(fileURL: URL, documentURL: URL?) -> String {
+    let isImage = fileURL.isImageFile
+    var target = fileURL.path(percentEncoded: false)
 
-// MARK: - Private
+    if let documentURL {
+      let folder = documentURL.deletingLastPathComponent()
+      target = fileURL.relativePath(from: folder)
 
-private extension FileDropHandler {
-  static func handle(fileURL: URL, documentURL: URL?, isTextBundle: Bool) -> String {
-    // textbundle: copy into assets/. Saved doc: relative path. Untitled: absolute path.
-    let target: String = {
-      if isTextBundle, let bundleURL = documentURL {
+      if isImage, !fileURL.hasDirectoryPath, documentURL.isTextBundleBody, target.hasPrefix("../") {
         do {
-          return try TextBundleAssets.copy(from: fileURL, into: bundleURL)
+          target = try TextBundleAssets.copy(from: fileURL, into: folder)
         } catch {
-          Logger.log(.error, "Failed to copy dropped file into textbundle: \(error)")
-          return fileURL.relativePath(from: bundleURL)
+          Logger.log(.error, "Failed to import image into TextBundle: \(error)")
         }
-      } else if let parentURL = documentURL?.deletingLastPathComponent() {
-        return fileURL.relativePath(from: parentURL)
-      } else {
-        return fileURL.path(percentEncoded: false)
       }
-    }()
+    }
 
     return MarkdownLink.formatted(
       label: fileURL.lastPathComponent,
       target: target,
-      isImage: fileURL.isImageFile
+      isImage: isImage
     )
   }
 }

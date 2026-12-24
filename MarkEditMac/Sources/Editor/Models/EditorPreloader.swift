@@ -32,6 +32,9 @@ final class EditorPreloader {
     // Deliberately synchronous, AppKit doesn't drain the main queue until the app finishes launching
     if preloadedController == nil {
       preloadedController = EditorViewController()
+    } else {
+      // A new document may need the editor before its delayed preload fires
+      _ = preloadedController?.webView
     }
   }
 

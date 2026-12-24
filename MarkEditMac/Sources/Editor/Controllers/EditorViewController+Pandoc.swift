@@ -11,7 +11,7 @@ import MarkEditKit
 extension EditorViewController {
   /// https://pandoc.org/
   func copyPandocCommand(document: EditorDocument, format: String) {
-    guard let inputURL = document.textFileURL else {
+    guard let inputURL = document.fileURL else {
       Logger.log(.error, "Failed to copy pandoc command")
       return
     }

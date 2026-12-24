@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import MarkEditCore
 import MarkEditKit
 
 final class WorkspaceDocument: NSDocument {
@@ -14,6 +15,7 @@ final class WorkspaceDocument: NSDocument {
     windowControllers.compactMap { $0.contentViewController as? WorkspaceViewController }
   }
 
+  private var defaultFileEncoding: EditorTextEncoding?
   private var selectionObservation: NSKeyValueObservation?
   private var reviewingTermination = false {
     didSet {
@@ -53,14 +55,28 @@ final class WorkspaceDocument: NSDocument {
 
   override func read(from url: URL, ofType typeName: String) throws {
     let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
-    guard values.isDirectory == true, values.isPackage != true else {
+    guard values.isDirectory == true, values.isPackage != true || url.hasTextBundleExtension else {
       throw CocoaError(.fileReadUnsupportedScheme)
     }
+
+    // The Open panel targets the package, but the text file is opened later
+    defaultFileEncoding = AppDocumentController.takeEncoding(for: url)
   }
 
   override func makeWindowControllers() {
     do {
-      _ = try makeWorkspaceWindow()
+      let shouldOpenDefaultFile = windowControllers.isEmpty && fileURL?.hasTextBundleExtension == true
+
+      // Start WebKit while AppKit builds the window and loads the sidebar
+      if shouldOpenDefaultFile, !ApplicationEnvironment.isRunningTests {
+        EditorPreloader.shared.warmUp()
+      }
+
+      let (_, tab) = try makeWorkspaceWindow()
+      if shouldOpenDefaultFile {
+        tab.openDefaultFile(matching: \.isTextBundleBody, encoding: defaultFileEncoding)
+        defaultFileEncoding = nil
+      }
     } catch {
       presentError(error)
     }

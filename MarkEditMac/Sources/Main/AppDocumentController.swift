@@ -26,6 +26,11 @@ final class AppDocumentController: NSDocumentController {
       return
     }
 
+    // Opening a TextBundle also opens its body, but only the bundle belongs in Recents
+    if !url.hasDirectoryPath, url.isTextBundleBody {
+      return
+    }
+
     super.noteNewRecentDocumentURL(url)
   }
 
@@ -113,19 +118,8 @@ final class AppDocumentController: NSDocumentController {
     }
 
     if result.response == NSApplication.ModalResponse.OK.rawValue, let selectedEncoding {
-      // AppKit activates open documents without reading them, leaving the override for a later Revert
-      let newURLs = openPanel.urls.filter {
-        document(for: $0) == nil
-      }
-
-      var encodings = [URL: EditorTextEncoding]()
-      for url in newURLs where !url.hasDirectoryPath || url.pathExtension.lowercased() == "textbundle" {
-        encodings[url.standardizedFileURL] = selectedEncoding
-      }
-
-      // Earlier opens may still be waiting for the editor preloader
-      Self.openEncodings.withLock {
-        $0.merge(encodings) { pending, _ in pending }
+      for url in openPanel.urls {
+        registerOpenEncoding(selectedEncoding, for: url)
       }
     }
 
@@ -157,7 +151,8 @@ final class AppDocumentController: NSDocumentController {
       return completionHandler(nil, false, nil)
     }
 
-    if url.hasDirectoryPath && !NSWorkspace.shared.isFilePackage(atPath: url.path) {
+    // Package URLs from Finder and path strings can lack a trailing slash
+    if url.hasTextBundleExtension || (url.hasDirectoryPath && !NSWorkspace.shared.isFilePackage(atPath: url.path)) {
       super.openDocument(withContentsOf: url, display: displayDocument, completionHandler: completionHandler)
       return
     }
@@ -195,13 +190,32 @@ final class AppDocumentController: NSDocumentController {
 // MARK: - Document Opening
 
 extension AppDocumentController {
+  @discardableResult
+  func registerOpenEncoding(_ encoding: EditorTextEncoding?, for url: URL) -> Bool {
+    // AppKit activates open documents without reading them, leaving the override for a later Revert
+    guard let encoding, !url.hasDirectoryPath || url.hasTextBundleExtension, document(for: url) == nil else {
+      return false
+    }
+
+    let key = url.openEncodingKey
+    return Self.openEncodings.withLock { encodings in
+      // Earlier opens may still be waiting for the editor preloader
+      guard encodings[key] == nil else {
+        return false
+      }
+
+      encodings[key] = encoding
+      return true
+    }
+  }
+
   static func takeEncoding(for url: URL?) -> EditorTextEncoding? {
     guard let url else {
       return nil
     }
 
     return openEncodings.withLock {
-      $0.removeValue(forKey: url.standardizedFileURL)
+      $0.removeValue(forKey: url.openEncodingKey)
     }
   }
 
@@ -210,7 +224,14 @@ extension AppDocumentController {
     target: OpenDocumentTarget,
     relativeTo sourceWindow: NSWindow?
   ) async throws {
-    let (document, alreadyOpen) = try await openEditorDocument(at: url)
+    let url = url.resolvingSymlinksInPath()
+    let (document, alreadyOpen): (NSDocument, Bool)
+    if url.hasTextBundleExtension {
+      (document, alreadyOpen) = try await openDocument(withContentsOf: url, display: false)
+    } else {
+      (document, alreadyOpen) = try await openEditorDocument(at: url)
+    }
+
     guard !ApplicationEnvironment.isRunningTests else {
       return
     }
@@ -285,11 +306,16 @@ private extension NSOpenPanel {
 }
 
 private extension URL {
-  /// Rejects binary files and directories other than TextBundles.
+  var openEncodingKey: URL {
+    // AppKit can add a trailing slash when opening a package selected in the panel
+    let url = standardizedFileURL
+    return url.hasTextBundleExtension ? URL(filePath: url.path, directoryHint: .isDirectory) : url
+  }
+
+  /// Only regular text files can be opened as editor documents.
   func ensureCanOpenInternally() throws {
-    let values = try resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey])
-    let isTextBundle = values.isDirectory == true && pathExtension.lowercased() == "textbundle"
-    guard values.isRegularFile == true || isTextBundle, !isBinaryFile else {
+    let values = try resourceValues(forKeys: [.isRegularFileKey])
+    guard values.isRegularFile == true, !isBinaryFile else {
       throw CocoaError(.fileReadCorruptFile)
     }
   }

@@ -6,6 +6,8 @@
 //
 
 import AppKit
+import AppKitExtensions
+import MarkEditCore
 import MarkEditKit
 
 extension WorkspaceViewController {
@@ -68,26 +70,26 @@ extension WorkspaceViewController {
     let file = url.resolvingSymlinksInPath().standardizedFileURL
     guard file.pathComponents.starts(with: root.pathComponents),
           file.pathComponents.count > root.pathComponents.count,
-          FileManager.default.fileExists(atPath: file.path),
+          !file.hasDirectoryPath, FileManager.default.fileExists(atPath: file.path),
           !file.isBinaryFile else {
       return false
     }
 
     var parent = file.deletingLastPathComponent()
     while parent.pathComponents.count > root.pathComponents.count {
-      if parent.pathExtension.lowercased() == "textbundle" || NSWorkspace.shared.isFilePackage(atPath: parent.path) {
+      if !parent.hasTextBundleExtension && NSWorkspace.shared.isFilePackage(atPath: parent.path) {
         return false
       }
 
       parent.deleteLastPathComponent()
     }
 
-    return !file.hasDirectoryPath || file.pathExtension.lowercased() == "textbundle"
+    return true
   }
 
   func memberURL(for link: String, from document: EditorDocument) -> URL? {
     guard currentEditor?.document === document,
-          let base = document.baseURL,
+          let base = document.folderURL,
           let url = URL(string: link, relativeTo: base)?.absoluteURL,
           url.fragment == nil, url.query == nil, containsFile(url) else {
       return nil

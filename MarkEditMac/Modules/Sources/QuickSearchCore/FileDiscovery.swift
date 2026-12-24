@@ -5,6 +5,7 @@
 //
 
 import Foundation
+import MarkEditCore
 
 package enum FileDiscovery {
   package struct Batch: Sendable {
@@ -27,8 +28,10 @@ package enum FileDiscovery {
       .isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .isHiddenKey, .isPackageKey, .contentTypeKey,
     ]
 
+    // Skip packages explicitly below so TextBundle folders remain searchable
     let options: FileManager.DirectoryEnumerationOptions = locations.showsHiddenFiles
-      ? [.skipsPackageDescendants] : [.skipsPackageDescendants, .skipsHiddenFiles]
+      ? []
+      : [.skipsHiddenFiles]
 
     var seen = Set<URL>()
     var batch = Batch()
@@ -46,7 +49,7 @@ package enum FileDiscovery {
 
     func include(_ url: URL, values: URLResourceValues) -> Bool {
       if values.isDirectory == true {
-        return values.isPackage != true || url.pathExtension.lowercased() == "textbundle"
+        return values.isPackage != true || url.hasTextBundleExtension
       }
 
       return values.isRegularFile == true && locations.isFileEligible(url)
@@ -71,18 +74,17 @@ package enum FileDiscovery {
 
       do {
         let values = try root.resourceValues(forKeys: keys)
-        guard values.isSymbolicLink != true, locations.showsHiddenFiles || values.isHidden != true else {
+        guard values.isSymbolicLink != true, locations.showsHiddenFiles || values.isHidden != true,
+              include(root, values: values) else {
           continue
         }
 
-        if !isWorkspace && include(root, values: values) {
+        if !isWorkspace {
           batch.urls.append(root)
           await flushIfNeeded()
         }
 
-        guard values.isDirectory == true,
-              values.isPackage != true,
-              root.pathExtension.lowercased() != "textbundle" else {
+        guard values.isDirectory == true else {
           continue
         }
 
@@ -120,12 +122,11 @@ package enum FileDiscovery {
               } else {
                 batch.urls.append(url)
               }
-            }
-
-            if values.isDirectory == true && (values.isPackage == true || url.pathExtension.lowercased() == "textbundle") {
+            } else if values.isDirectory == true {
               enumerator.skipDescendants()
             }
           } catch {
+            enumerator.skipDescendants()
             batch.errors.append("\(url.path): \(error.localizedDescription)")
           }
 

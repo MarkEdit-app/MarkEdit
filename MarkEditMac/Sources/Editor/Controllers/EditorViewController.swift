@@ -5,6 +5,7 @@
 //  Created by cyan on 12/12/22.
 
 import AppKit
+import AppKitExtensions
 import SharedUI
 import WebKit
 import ExtensionCore
@@ -126,7 +127,7 @@ final class EditorViewController: NSViewController {
     config.allowsInlinePredictions = NSSpellChecker.InlineCompletion.webKitEnabled
 
     let imageLoader = EditorImageLoader { [weak self] in
-      self?.document?.baseURL
+      self?.document?.folderURL
     }
 
     config.setURLSchemeHandler(

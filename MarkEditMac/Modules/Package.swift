@@ -54,10 +54,6 @@ let package = Package(
       targets: ["Statistics"]
     ),
     .library(
-      name: "TextBundle",
-      targets: ["TextBundle"]
-    ),
-    .library(
       name: "TextCompletion",
       targets: ["TextCompletion"]
     ),
@@ -78,6 +74,7 @@ let package = Package(
     ),
     .target(
       name: "QuickSearchCore",
+      dependencies: ["MarkEditCore"],
       path: "Sources/QuickSearchCore",
       plugins: [
         .plugin(name: "SwiftLint", package: "MarkEditTools"),
@@ -118,7 +115,7 @@ let package = Package(
     ),
     .target(
       name: "FileDrop",
-      dependencies: ["AppKitExtensions", "MarkEditKit", "TextBundle"],
+      dependencies: ["AppKitExtensions", "MarkEditCore", "MarkEditKit"],
       path: "Sources/FileDrop",
       plugins: [
         .plugin(name: "SwiftLint", package: "MarkEditTools"),
@@ -157,13 +154,6 @@ let package = Package(
       ]
     ),
     .target(
-      name: "TextBundle",
-      path: "Sources/TextBundle",
-      plugins: [
-        .plugin(name: "SwiftLint", package: "MarkEditTools"),
-      ]
-    ),
-    .target(
       name: "TextCompletion",
       dependencies: ["AppKitExtensions"],
       path: "Sources/TextCompletion",
@@ -182,7 +172,6 @@ let package = Package(
         "ExtensionCore",
         "FileDrop",
         "Statistics",
-        "TextBundle",
         "MarkEditKit",
       ],
       path: "Tests",
