@@ -186,7 +186,7 @@ extension WorkspaceViewController {
     let tinted = theme.prefersTintedColors || color.isTintedColor
     if currentEditor == nil {
       view.window?.appearance = theme.resolvedAppearance
-      (view.window as? EditorWindow)?.prefersTintedToolbar = tinted
+      (view.window as? EditorWindow)?.toolbarTintColor = tinted ? color : nil
       detail.view.layerBackgroundColor = color
     }
 

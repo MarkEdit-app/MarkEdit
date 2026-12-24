@@ -31,7 +31,7 @@ final class EditorWindow: NSWindow {
     }
   }
 
-  var prefersTintedToolbar: Bool = false {
+  var toolbarTintColor: NSColor? {
     didSet {
       updateTitleBarAppearance()
     }
@@ -73,12 +73,18 @@ final class EditorWindow: NSWindow {
   }
 
   /// Applies all custom title-bar tweaks derived from current state:
-  /// `(isFullscreen, toolbarMode, reduceTransparency, prefersTintedToolbar)`.
+  /// `(isFullscreen, toolbarMode, reduceTransparency, toolbarTintColor)`.
   /// Safe to call repeatedly; also runs implicitly after each layout pass.
   func updateTitleBarAppearance(clearCaches: Bool = true) {
     if clearCaches {
       cachedTitlebarBackgroundView = nil
       cachedTitlebarDecorationView = nil
+    }
+
+    let prefersTintedToolbar = toolbarTintColor != nil
+    if let track = tabBarTrackView {
+      track.layerBackgroundColor = toolbarTintColor?.withAlphaComponent(0.3)
+      track.layer?.cornerRadius = prefersTintedToolbar ? (track.bounds.height * 0.5) : 0
     }
 
     // The titlebar background view also backs the auto-hiding titlebar overlay in
