@@ -63,8 +63,9 @@ extension WorkspaceViewController {
       let rootPath = root.url.resolvingSymlinksInPath().standardizedFileURL.pathComponents
       self.previewURL = moved.pathComponents.starts(with: rootPath) ? moved : nil
     } else if FileManager.default.fileExists(atPath: previewURL.path) {
-      // An atomic replacement keeps the path but changes the file identity
-      updatePreview(previewURL)
+      // An atomic replacement keeps the path but invalidates the URL's cached file identity
+      self.previewURL?.removeAllCachedResourceValues()
+      updatePreview(self.previewURL)
       previewView?.refreshPreviewItem()
       return
     } else {

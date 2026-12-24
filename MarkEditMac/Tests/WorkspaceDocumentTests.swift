@@ -296,6 +296,27 @@ extension EditorDocumentTests {
     }
   }
 
+  func testWorkspacePreviewFollowsMoveAfterAtomicReplacement() async throws {
+    try await withWorkspace { tab, folder in
+      let image = folder.appending(path: "Photo.tiff")
+      let moved = folder.appending(path: "Renamed.tiff")
+      let data = try XCTUnwrap(NSApp.applicationIconImage.tiffRepresentation)
+      try data.write(to: image)
+      tab.activate(nil, preview: image)
+
+      try data.write(to: image, options: .atomic)
+      tab.reconcilePreview()
+
+      try FileManager.default.moveItem(at: image, to: moved)
+      tab.reconcilePreview()
+
+      XCTAssertEqual(
+        tab.previewView?.previewItem?.previewItemURL?.standardizedFileURL,
+        moved.standardizedFileURL
+      )
+    }
+  }
+
   func testWorkspaceSidebarDoesNotForwardUndoOrRedoToEditor() async throws {
     try await withWorkspace { tab, folder in
       try await tab.openMember(at: folder.appending(path: "Notes.md"))
