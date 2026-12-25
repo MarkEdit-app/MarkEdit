@@ -51,7 +51,7 @@ export default function toggleListStyle(
     // We are doing two passes, the first one detects the existing structure
     literate((match, empty) => {
       if (match) {
-        suggestedMark = match[0].substring(0, 1);
+        suggestedMark = match[0].trimStart().substring(0, 1);
       } else if (!empty) {
         removeMarks = false;
       }
@@ -81,8 +81,10 @@ export default function toggleListStyle(
           updates.push(text);
         }
       } else if (text.length > 0 || lines.length === 1) {
-        // Insert list markers to the front
-        const markedText = `${createMark(index, suggestedMark)} ${removeListMarkers(text)}`;
+        // Insert list markers to the front, after the indentation of nested items
+        const indentation = /^[ \t]*/.exec(text)?.[0] ?? '';
+        const content = removeListMarkers(text.substring(indentation.length));
+        const markedText = `${indentation}${createMark(index, suggestedMark)} ${content}`;
         updates.push(markedText);
         movedBy.push(markedText.length - text.length);
       } else {

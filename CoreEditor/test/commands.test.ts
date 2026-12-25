@@ -110,6 +110,30 @@ describe('Commands module', () => {
     commands.toggleTodo();
     expect(editor.getText()).toBe('Hello');
   });
+
+  test('test changing the list style of nested items', () => {
+    editor.setUp('- One\n  - Two');
+    editor.selectRange(11, 11);
+    commands.toggleTodo();
+    expect(editor.getText()).toBe('- One\n  - [ ] Two');
+
+    editor.setText('1. One\n\t- Two');
+    editor.selectRange(11, 11);
+    commands.toggleNumbering();
+    expect(editor.getText()).toBe('1. One\n\t1. Two');
+
+    editor.setText('- [ ] One\n  - [x] Two');
+    editor.selectAll();
+    commands.toggleBullet();
+    expect(editor.getText()).toBe('- One\n  - Two');
+  });
+
+  test('test reusing the mark of a nested item', () => {
+    editor.setUp('  * One\n  Two');
+    editor.selectAll();
+    commands.toggleBullet();
+    expect(editor.getText()).toBe('  * One\n  * Two');
+  });
 });
 
 describe('emoji backward deletion', () => {
