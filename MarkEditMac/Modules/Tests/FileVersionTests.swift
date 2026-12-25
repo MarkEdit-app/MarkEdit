@@ -163,6 +163,7 @@ private final class EditorModuleAPIDelegateStub: EditorModuleAPIDelegate {
   func editorAPI(_ sender: EditorModuleAPI, openDocument fileURL: URL, target: OpenDocumentTarget) async -> Bool { false }
   func editorAPISaveDocument(_ sender: EditorModuleAPI) async -> Bool { true }
   func editorAPICloseDocument(_ sender: EditorModuleAPI) -> Bool { true }
+  func editorAPIGetWorkspaceInfo(_ sender: EditorModuleAPI) -> [String: Any]? { nil }
   func editorAPI(_ sender: EditorModuleAPI, addMainMenuItems items: [(String, WebMenuItem)]) {}
   func editorAPI(_ sender: EditorModuleAPI, addToolbarItems items: [WebToolbarItem]) {}
   func editorAPI(_ sender: EditorModuleAPI, invalidateToolbarItem id: String) {}

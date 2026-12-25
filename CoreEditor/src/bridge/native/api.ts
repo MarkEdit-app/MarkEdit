@@ -14,6 +14,7 @@ export interface NativeModuleAPI extends NativeModule {
   saveDocument(): Promise<boolean>;
   closeDocument(): Promise<boolean>;
   recentDocumentPaths(): Promise<string[]>;
+  getWorkspaceInfo(): Promise<CodeGen_Dict | undefined>;
   addMainMenuItems({ items }: { items: WebMenuItem[] }): void;
   addToolbarItems({ items }: { items: WebToolbarItem[] }): void;
   invalidateToolbarItem({ id }: { id: string }): void;

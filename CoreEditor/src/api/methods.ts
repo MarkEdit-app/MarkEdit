@@ -2,7 +2,7 @@ import { EditorView } from '@codemirror/view';
 import { Extension } from '@codemirror/state';
 import { LanguageDescription, LanguageSupport } from '@codemirror/language';
 import { MarkdownConfig } from '@lezer/markdown';
-import { EditorConfigChange, MarkEdit, RuntimeInfo } from 'markedit-api';
+import { EditorConfigChange, MarkEdit, RuntimeInfo, WorkspaceInfo } from 'markedit-api';
 import { markdownConfigurations } from '../extensions';
 import { flushPendingUpdate } from '../modules/input';
 import { playSystemBeep as beep } from '../common/utils';
@@ -50,6 +50,10 @@ export async function closeDocument(): Promise<boolean> {
 
 export async function recentDocumentPaths(): Promise<string[]> {
   return window.nativeModules.api.recentDocumentPaths();
+}
+
+export async function getWorkspaceInfo(): Promise<WorkspaceInfo | undefined> {
+  return window.nativeModules.api.getWorkspaceInfo();
 }
 
 export function runtimeInfo(): RuntimeInfo {

@@ -429,6 +429,19 @@ extension EditorViewController: EditorModuleAPIDelegate {
     return true
   }
 
+  func editorAPIGetWorkspaceInfo(_ sender: EditorModuleAPI) -> [String: Any]? {
+    guard let document, let file = document.fileURL,
+          let workspace = document.workspace?.document, let root = workspace.fileURL else {
+      return nil
+    }
+
+    return [
+      "rootPath": root.path,
+      "currentFilePath": file.path,
+      "openFilePaths": workspace.tabs.compactMap { $0.visibleURL?.path },
+    ]
+  }
+
   func editorAPI(_ sender: EditorModuleAPI, addMainMenuItems items: [(String, WebMenuItem)]) {
     addMainMenuItems(items: items)
   }

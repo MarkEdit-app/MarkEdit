@@ -20,6 +20,7 @@ public protocol EditorModuleAPIDelegate: AnyObject {
   func editorAPI(_ sender: EditorModuleAPI, openDocument fileURL: URL, target: OpenDocumentTarget) async -> Bool
   func editorAPISaveDocument(_ sender: EditorModuleAPI) async -> Bool
   func editorAPICloseDocument(_ sender: EditorModuleAPI) -> Bool
+  func editorAPIGetWorkspaceInfo(_ sender: EditorModuleAPI) -> [String: Any]?
   func editorAPI(_ sender: EditorModuleAPI, addMainMenuItems items: [(String, WebMenuItem)])
   func editorAPI(_ sender: EditorModuleAPI, addToolbarItems items: [WebToolbarItem])
   func editorAPI(_ sender: EditorModuleAPI, invalidateToolbarItem id: String)
@@ -74,6 +75,10 @@ public final class EditorModuleAPI: NativeModuleAPI {
     Logger.log(.error, "Recent documents are only supported on macOS")
     return []
   #endif
+  }
+
+  public func getWorkspaceInfo() async -> [String: Any]? {
+    delegate?.editorAPIGetWorkspaceInfo(self)
   }
 
   public func addMainMenuItems(items: [WebMenuItem]) {

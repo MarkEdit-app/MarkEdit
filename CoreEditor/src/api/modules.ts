@@ -16,7 +16,7 @@ import { Translator } from './translation';
 import { languageModel } from './languageModel';
 import { secretStorage } from './secretStorage';
 
-import { onAppReady, onEditorReady, onEditorConfigChange, openDocument, saveDocument, closeDocument, recentDocumentPaths, addExtension, addMarkdownConfig, addCodeLanguage, overrideHTMLLanguage, runtimeInfo, terminateApp, relaunchApp, playSystemBeep } from './methods';
+import { onAppReady, onEditorReady, onEditorConfigChange, openDocument, saveDocument, closeDocument, recentDocumentPaths, getWorkspaceInfo, addExtension, addMarkdownConfig, addCodeLanguage, overrideHTMLLanguage, runtimeInfo, terminateApp, relaunchApp, playSystemBeep } from './methods';
 import { addMainMenuItem, addToolbarItem, invalidateToolbarItem, showContextMenu, showAlert, showTextBox, showOpenPanel, showSavePanel, showPrintPanel, runService } from './ui';
 import { openFile, createFile, deleteFile, moveFile, revealFile, listFiles, getFileContent, getFileObject, getFileInfo, getDirectoryPath } from './files';
 import { getFileVersions, getFileVersionContent, restoreFileVersion, deleteLocalFileVersions } from './fileVersion';
@@ -58,6 +58,7 @@ export function initMarkEditModules() {
   MarkEdit.saveDocument = saveDocument;
   MarkEdit.closeDocument = closeDocument;
   MarkEdit.recentDocumentPaths = recentDocumentPaths;
+  MarkEdit.getWorkspaceInfo = getWorkspaceInfo;
   MarkEdit.addExtension = addExtension;
   MarkEdit.addMarkdownConfig = addMarkdownConfig;
   MarkEdit.addCodeLanguage = addCodeLanguage;
