@@ -382,6 +382,31 @@ extension QuickSearchResultTests {
 }
 
 extension QuickSearchResultTests {
+  func testTrailingSlashMatchesOnlyFolderNamesWithinScope() throws {
+    let notes = URL(filePath: "/Notes/")
+    let nested = URL(filePath: "/Notes/Drafts/")
+    let archived = URL(filePath: "/Archive/Notes/")
+    let file = URL(filePath: "/Notes.md")
+    let workspace = URL(filePath: "/Project/Notes/")
+
+    func search(_ query: String, filter: QuickSearchFilter) throws -> [String] {
+      try QuickSearchResult.search(
+        query,
+        filter: filter,
+        recentURLs: [file, notes],
+        bookmarkedURLs: [archived, notes, file],
+        workspaceItems: [workspace, nested],
+        snapshot: .init(text: "Notes/")
+      )
+      .map(\.id)
+    }
+
+    XCTAssertEqual(try search("Notes/", filter: .all), [notes, workspace, archived].map { "file:\($0.absoluteString)" })
+    XCTAssertEqual(try search("nts/", filter: .recents), ["file:\(notes.absoluteString)"])
+    XCTAssertEqual(try search("/", filter: .bookmarks), [archived, notes].map { "file:\($0.absoluteString)" })
+    XCTAssertEqual(try search("Notes/", filter: .contents), ["line:1"])
+  }
+
   func testFolderMatchesIncludeAncestorsButPreferFilenamesAndRespectSources() throws {
     let paths = [
       "/editor/a.md", "/editor/b.md", "/editor/subfolder/c.md",

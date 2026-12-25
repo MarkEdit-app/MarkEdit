@@ -88,6 +88,11 @@ package enum QuickSearchResult: Sendable {
     case .headings, .contents, .menuActions: urls = []
     }
 
+    if query.hasSuffix("/"), !query.dropLast().contains("/"),
+       filter == .all || filter == .recents || filter == .bookmarks {
+      return try FileSearchResult.search(String(query.dropLast()), urls: urls, foldersOnly: true).map(Self.file)
+    }
+
     var files = try FileSearchResult.search(query, urls: urls)
     if query.isEmpty && (filter == .all || filter == .recents) {
       files = Array(files.prefix(5))
