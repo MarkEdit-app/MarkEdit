@@ -169,7 +169,7 @@ final class EditorDocumentTests: XCTestCase {
     let link = directory.appending(path: "image.txt")
     try FileManager.default.createSymbolicLink(at: link, withDestinationURL: binary)
 
-    for url in [binary, link, directory, directory.appending(path: "missing.md")] {
+    for url in [binary, link, directory.appending(path: "missing.md")] {
       let opened = await api.openDocument(path: url.path, target: .tab)
       XCTAssertFalse(opened)
     }

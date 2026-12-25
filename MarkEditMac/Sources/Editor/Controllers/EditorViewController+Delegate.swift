@@ -412,8 +412,7 @@ extension EditorViewController: EditorModuleAPIDelegate {
       return false
     }
 
-    await document.waitUntilSaveCompleted(userInitiated: true)
-    return true
+    return await document.waitUntilSaveCompleted(userInitiated: true)
   }
 
   func editorAPICloseDocument(_ sender: EditorModuleAPI) -> Bool {
@@ -494,8 +493,7 @@ extension EditorViewController: EditorModuleAPIDelegate {
     document.stringValue = content
     resetEditor(resetSelection: true)
     await waitUntilEditorReset()
-    await document.waitUntilSaveCompleted()
-    return true
+    return await document.waitUntilSaveCompleted()
   }
 
   func editorAPITerminateApp(_ sender: EditorModuleAPI) {

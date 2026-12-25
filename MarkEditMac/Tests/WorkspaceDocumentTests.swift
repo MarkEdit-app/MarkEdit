@@ -136,11 +136,11 @@ extension EditorDocumentTests {
       let file = folder.appending(path: "Notes.md")
       XCTAssertTrue(window.makeFirstResponder(tab.outline))
 
-      try await controller.openQuickSearchResult(at: file, relativeTo: window)
+      try await controller.openDocument(at: file, target: .automatic, relativeTo: window)
       XCTAssertEqual(tab.visibleURL, file)
       XCTAssertIdentical(window.firstResponder, tab.currentEditor?.webView)
 
-      try await controller.openQuickSearchResult(at: folder, relativeTo: window)
+      try await controller.openDocument(at: folder, target: .automatic, relativeTo: window)
       let nested = try XCTUnwrap(controller.document(for: folder) as? WorkspaceDocument)
       defer { nested.close() }
       XCTAssertNotIdentical(nested, tab.document)
@@ -280,7 +280,7 @@ extension EditorDocumentTests {
       XCTAssertTrue(window.makeFirstResponder(tab.outline))
 
       let controller = try XCTUnwrap(NSDocumentController.shared as? AppDocumentController)
-      try await controller.openQuickSearchResult(at: second, relativeTo: window)
+      try await controller.openDocument(at: second, target: .automatic, relativeTo: window)
       try await waitForWorkspace { group.selectedWindow === sibling }
       XCTAssertIdentical(window.firstResponder, tab.outline)
       XCTAssertIdentical(sibling.activeEditor, edited)

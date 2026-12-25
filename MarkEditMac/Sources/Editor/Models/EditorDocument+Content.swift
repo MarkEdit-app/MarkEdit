@@ -43,16 +43,52 @@ extension EditorDocument {
     return AppPreferences.Assistant.insertFinalNewline || AppPreferences.Assistant.trimTrailingWhitespace
   }
 
-  func waitUntilSaveCompleted(userInitiated: Bool = false, delay: TimeInterval = 0.6) async {
-    await withCheckedContinuation { continuation in
-      saveContent(userInitiated: userInitiated) {
-        continuation.resume()
+  @discardableResult
+  func waitUntilSaveCompleted(userInitiated: Bool = false) async -> Bool {
+    if isOutdated || needsFormatting {
+      await updateContent(userInitiated: userInitiated)
+      guard !isOutdated else {
+        Logger.log(.error, "Cannot save outdated editor text")
+        return false
       }
     }
 
-    // It takes sometime to actually save the document
+    let savedText = stringValue
+    let delegate = SaveCompletion()
+    defer {
+      withExtendedLifetime(delegate) {}
+    }
+
+    let saved = await withCheckedContinuation { continuation in
+      delegate.continuation = continuation
+      save(
+        withDelegate: delegate,
+        didSave: #selector(SaveCompletion.document(_:didSave:contextInfo:)),
+        contextInfo: nil
+      )
+    }
+
+    guard saved else {
+      return false
+    }
+
+    await waitForFileAccess()
+    await waitForWorkspaceSave()
+
+    // WebKit can delay edit notifications past the save completion
+    if userInitiated, workspace == nil, let currentText = await hostViewController?.editorText,
+       !isOutdated, currentText.utf8.elementsEqual(savedText.utf8) {
+      markContentClean()
+    }
+
+    return true
+  }
+
+  func waitForFileAccess() async {
+    // Save completion can precede the removal of AppKit's temporary version backups
     await withCheckedContinuation { continuation in
-      DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+      performAsynchronousFileAccess { finish in
+        finish()
         continuation.resume()
       }
     }
@@ -81,6 +117,10 @@ extension EditorDocument {
   func updateContent(userInitiated: Bool = false, saveAction: @escaping (() -> Void) = {}) {
     Task { @MainActor in
       await updateContent(userInitiated: userInitiated)
+      if userInitiated {
+        markContentClean()
+      }
+
       saveAction()
     }
   }
@@ -106,9 +146,6 @@ private extension EditorDocument {
 
     await updateSuggestedFilename()
     unblockUserInteraction()
-    if userInitiated {
-      markContentClean()
-    }
   }
 
   func formatContent(userInitiated: Bool) async {
@@ -134,5 +171,19 @@ private extension EditorDocument {
       let directory = AppCustomization.debugDirectory.fileURL
       try? fileData.write(to: directory.appending(path: "last-edited.md"))
     }
+  }
+}
+
+@MainActor
+private final class SaveCompletion: NSObject {
+  var continuation: CheckedContinuation<Bool, Never>?
+
+  @objc func document(
+    _ document: NSDocument,
+    didSave success: Bool,
+    contextInfo: UnsafeMutableRawPointer?
+  ) {
+    continuation?.resume(returning: success)
+    continuation = nil
   }
 }
