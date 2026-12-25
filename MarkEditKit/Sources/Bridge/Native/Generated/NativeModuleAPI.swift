@@ -16,6 +16,7 @@ public protocol NativeModuleAPI: NativeModule {
   func saveDocument() async -> Bool
   func closeDocument() async -> Bool
   func recentDocumentPaths() async -> [String]
+  func getWorkspaceInfo() async -> [String: Any]?
   func addMainMenuItems(items: [WebMenuItem])
   func addToolbarItems(items: [WebToolbarItem])
   func invalidateToolbarItem(id: String)
@@ -71,6 +72,8 @@ final class NativeBridgeAPI: NativeBridge {
       return await closeDocument(parameters: parameters)
     case "recentDocumentPaths":
       return await recentDocumentPaths(parameters: parameters)
+    case "getWorkspaceInfo":
+      return await getWorkspaceInfo(parameters: parameters)
     case "addMainMenuItems":
       return addMainMenuItems(parameters: parameters)
     case "addToolbarItems":
@@ -161,6 +164,11 @@ final class NativeBridgeAPI: NativeBridge {
 
   private func recentDocumentPaths(parameters: Data) async -> Result<Any?, Error>? {
     let result = await module.recentDocumentPaths()
+    return .success(result)
+  }
+
+  private func getWorkspaceInfo(parameters: Data) async -> Result<Any?, Error>? {
+    let result = await module.getWorkspaceInfo()
     return .success(result)
   }
 
