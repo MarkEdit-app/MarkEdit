@@ -15,19 +15,26 @@ package struct FileSearchResult: Sendable {
     (matchedFolderIndex == nil ? 0 : 1, match.rank, match.penalty)
   }
 
-  static func search(_ query: String, urls: [URL]) throws -> [Self] {
+  static func search(_ query: String, urls: [URL], foldersOnly: Bool = false) throws -> [Self] {
     var seen = Set<URL>()
 
     let matches = try urls.compactMap { url -> Self? in
       try Task.checkCancellation()
+      guard !foldersOnly || url.hasDirectoryPath else {
+        return nil
+      }
 
       let url = url.standardizedFileURL
       guard seen.insert(url).inserted else {
         return nil
       }
 
-      if let match = try FuzzyMatcher.match(query, text: url.lastPathComponent, matchFileStem: true) {
+      if let match = try FuzzyMatcher.match(query, text: url.lastPathComponent, matchFileStem: !foldersOnly) {
         return Self(url: url, match: match, matchedFolderIndex: nil)
+      }
+
+      guard !foldersOnly else {
+        return nil
       }
 
       let folders = url.pathComponents.filter { $0 != "/" }.dropLast()
