@@ -83,6 +83,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     AppDesign.migrateMainMenuIcons(delegate: self)
+    NSApp.registerServicesMenuSendTypes([.fileURL], returnTypes: [])
+
     appearanceObservation = NSApp.observe(\.effectiveAppearance) { _, _ in
       Task { @MainActor in
         AppTheme.current.updateAppearance()

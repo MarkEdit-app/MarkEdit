@@ -10,6 +10,7 @@ import AppKitExtensions
 
 final class WorkspaceOutlineView: NSOutlineView {
   var onMoveToTrash: (([WorkspaceNode]) -> Void)?
+  var contextMenuNodes: [WorkspaceNode]?
 
   var selectedNodes: [WorkspaceNode] {
     selectedRowIndexes.compactMap { item(atRow: $0) as? WorkspaceNode }
@@ -40,5 +41,39 @@ final class WorkspaceOutlineView: NSOutlineView {
     }
 
     return true
+  }
+}
+
+// MARK: - Services
+
+extension WorkspaceOutlineView: @MainActor NSServicesMenuRequestor {
+  override func didCloseMenu(_ menu: NSMenu, with event: NSEvent?) {
+    super.didCloseMenu(menu, with: event)
+
+    // AppKit dismisses the menu before dispatching the chosen service
+    DispatchQueue.main.async {
+      self.contextMenuNodes = nil
+    }
+  }
+
+  override func validRequestor(
+    forSendType sendType: NSPasteboard.PasteboardType?,
+    returnType: NSPasteboard.PasteboardType?
+  ) -> Any? {
+    if sendType == .fileURL, returnType == nil, (contextMenuNodes?.count ?? numberOfSelectedRows) > 0 {
+      return self
+    }
+
+    return super.validRequestor(forSendType: sendType, returnType: returnType)
+  }
+
+  func writeSelection(to pasteboard: NSPasteboard, types: [NSPasteboard.PasteboardType]) -> Bool {
+    let nodes = contextMenuNodes ?? selectedNodes
+    guard types.contains(.fileURL), !nodes.isEmpty else {
+      return false
+    }
+
+    pasteboard.clearContents()
+    return pasteboard.writeObjects(nodes.map { $0.url as NSURL })
   }
 }
