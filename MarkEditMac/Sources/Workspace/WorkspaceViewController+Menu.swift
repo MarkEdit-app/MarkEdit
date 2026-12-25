@@ -23,6 +23,9 @@ extension WorkspaceViewController: NSMenuDelegate {
       items = []
     }
 
+    // Services can request the selection after AppKit clears clickedRow
+    outline.contextMenuNodes = items
+
     if !items.isEmpty {
       menu.addItem(withTitle: Localized.Workspace.showInFinder) {
         NSWorkspace.shared.activateFileViewerSelecting(items.map(\.url))
