@@ -15,6 +15,7 @@ final class WorkspaceDocument: NSDocument {
     windowControllers.compactMap { $0.contentViewController as? WorkspaceViewController }
   }
 
+  var detachedFileAccess: DetachedFileAccess?
   private var defaultFileEncoding: EditorTextEncoding?
   private var selectionObservation: NSKeyValueObservation?
   private var reviewingTermination = false {
@@ -46,6 +47,11 @@ final class WorkspaceDocument: NSDocument {
       guard oldValue != nil, let fileURL, oldValue != fileURL else {
         return
       }
+
+      detachedFileAccess = detachedFileAccess?.renewed(
+        at: fileURL,
+        for: self
+      )
 
       Task { @MainActor [weak self] in
         self?.tabs.forEach { $0.rootDidMove(to: fileURL) }
@@ -136,6 +142,7 @@ final class WorkspaceDocument: NSDocument {
   override func close() {
     tabs.forEach { $0.workspaceDidClose() }
     super.close()
+    detachedFileAccess = nil
   }
 }
 

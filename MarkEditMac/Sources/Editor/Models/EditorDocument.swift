@@ -79,11 +79,7 @@ final class EditorDocument: NSDocument {
   private var revertedDate: Date = .distantPast
   private var autosaveDelayedTask: Task<Void, Never>?
   private var workspaceSaveTask: Task<Void, Never>?
-  private var detachedFileAccess: URL? {
-    willSet {
-      detachedFileAccess?.stopAccessingSecurityScopedResource()
-    }
-  }
+  private var detachedFileAccess: DetachedFileAccess?
 
   private var contentChangeCount: UInt64 = 0
   private var pendingPresenterSaves: Int = 0
@@ -257,21 +253,7 @@ extension EditorDocument {
       throw CocoaError(.fileNoSuchFile)
     }
 
-    // The folder's grant ends when its window closes. Keep only this file's
-    // temporary scope, without persisting a bookmark or reopening the editor.
-    var stale = false
-    let url = try URL(
-      resolvingBookmarkData: fileURL.bookmarkData(),
-      options: [.withoutUI, .withoutMounting, .withoutImplicitStartAccessing],
-      relativeTo: nil,
-      bookmarkDataIsStale: &stale
-    )
-
-    guard url.startAccessingSecurityScopedResource() else {
-      throw CocoaError(.fileReadNoPermission, userInfo: [NSURLErrorKey: fileURL])
-    }
-
-    detachedFileAccess = url
+    detachedFileAccess = try DetachedFileAccess(fileURL)
   }
 }
 
@@ -325,17 +307,10 @@ extension EditorDocument {
         return
       }
 
-      // A workspace move can rename the detached file or one of its parents.
-      if detachedFileAccess != nil {
-        do {
-          try retainDetachedFileAccess()
-        } catch {
-          detachedFileAccess = nil
-          Task { @MainActor in
-            self.presentError(error)
-          }
-        }
-      }
+      detachedFileAccess = detachedFileAccess?.renewed(
+        at: newValue,
+        for: self
+      )
 
       Task { @MainActor in
         if previous == nil {
@@ -488,7 +463,7 @@ extension EditorDocument {
     }
 
     let changeCount = contentChangeCount
-    let autosaveText = workspace != nil && saveOperation == .autosaveInPlaceOperation ? stringValue : nil
+    let savedText = workspace != nil && saveOperation.isInPlace ? stringValue : nil
 
     super.save(to: url, ofType: typeName, for: saveOperation) { error in
       if saveOperation.updatesDocumentFile {
@@ -503,7 +478,7 @@ extension EditorDocument {
           // Finish AppKit's save callback before querying WebKit or closing an inactive editor
           self.workspaceSaveTask?.cancel()
           self.workspaceSaveTask = Task { @MainActor in
-            await self.finishWorkspaceSave(autosaveText: autosaveText, changeCount: changeCount)
+            await self.finishWorkspaceSave(savedText: savedText, changeCount: changeCount)
           }
         } else {
           workspace.updateEditedState()
@@ -718,8 +693,8 @@ extension EditorDocument {
 // MARK: - Private
 
 private extension EditorDocument {
-  func finishWorkspaceSave(autosaveText: String?, changeCount: UInt64) async {
-    let liveText = autosaveText == nil ? nil : await hostViewController?.editorText
+  func finishWorkspaceSave(savedText: String?, changeCount: UInt64) async {
+    let liveText = savedText == nil ? nil : await hostViewController?.editorText
     guard !Task.isCancelled else {
       return
     }
@@ -729,10 +704,10 @@ private extension EditorDocument {
       return
     }
 
-    if let autosaveText {
+    if let savedText {
       // WebKit can delay edit notifications past the save completion.
       // If the live text differs or can't be read, keep the editor for review.
-      if liveText?.utf8.elementsEqual(autosaveText.utf8) != true {
+      if liveText?.utf8.elementsEqual(savedText.utf8) != true {
         isOutdated = true
         super.updateChangeCount(.changeDone)
       } else if !isOutdated, contentChangeCount == changeCount {

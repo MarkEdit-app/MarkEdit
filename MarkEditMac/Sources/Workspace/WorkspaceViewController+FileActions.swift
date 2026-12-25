@@ -29,41 +29,44 @@ extension WorkspaceViewController {
       return
     }
 
-    if !node.isFolder, target == .tab {
-      return try await openMember(at: url, inNewTab: true)
-    }
+    if node.isFolder {
+      guard let controller = NSDocumentController.shared as? AppDocumentController else {
+        throw CocoaError(.fileReadUnknown)
+      }
 
+      try await controller.openDocument(at: url, target: target, relativeTo: view.window)
+    } else if target == .tab {
+      try await openMember(at: url, inNewTab: true)
+    } else {
+      try await openStandaloneFile(at: url, detach: true)
+    }
+  }
+
+  func openStandaloneFile(at url: URL, detach: Bool) async throws {
     guard let controller = NSDocumentController.shared as? AppDocumentController else {
       throw CocoaError(.fileReadUnknown)
     }
 
-    let (document, alreadyOpen): (NSDocument, Bool)
-    if node.isFolder {
-      (document, alreadyOpen) = try await controller.openDocument(withContentsOf: url, display: false)
-    } else {
-      (document, alreadyOpen) = try await controller.openEditorDocument(at: url)
-    }
-
-    let member = document as? EditorDocument
-    let canDetach = member?.workspace === self || member?.isRetainedWorkspaceMember == true
+    let (member, alreadyOpen) = try await controller.openEditorDocument(at: url)
+    let canDetach = detach && (member.workspace === self || member.isRetainedWorkspaceMember)
     if alreadyOpen && !canDetach {
-      document.showWindows()
+      member.showWindows()
       return
     }
 
     do {
-      try member?.retainDetachedFileAccess()
+      try member.retainDetachedFileAccess()
     } catch {
       if !alreadyOpen {
-        member?.isTerminating = true
-        document.close()
+        member.isTerminating = true
+        member.close()
       }
 
       throw error
     }
 
-    try await document.makeAndShowEditorWindow(target: target, relativeTo: view.window)
-    member?.hostViewController?.refreshEditFocus()
+    try await member.makeAndShowEditorWindow(target: .window, relativeTo: view.window)
+    member.hostViewController?.refreshEditFocus()
   }
 
   func createItem(in parent: URL, isFolder: Bool) async throws -> URL {
@@ -374,14 +377,8 @@ private extension WorkspaceViewController {
   }
 
   func waitForFileAccess(_ files: [EditorDocument]) async {
-    // Autosave completion can precede the removal of AppKit's temporary version backups
     for file in files {
-      await withCheckedContinuation { continuation in
-        file.performAsynchronousFileAccess { finish in
-          finish()
-          continuation.resume()
-        }
-      }
+      await file.waitForFileAccess()
     }
   }
 }

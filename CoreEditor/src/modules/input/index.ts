@@ -210,14 +210,16 @@ export function observeChanges() {
         contentEditedPending = false;
       };
 
-      if (storage.lineColumnUpdater !== undefined) {
-        clearTimeout(storage.lineColumnUpdater);
-        storage.lineColumnUpdater = undefined;
-      }
+      clearTimeout(storage.pendingUpdate?.timer);
 
       if (lineColumnState.isLargePayload) {
-        storage.lineColumnUpdater = setTimeout(notifyViewDidUpdate, 150);
+        storage.pendingUpdate = {
+          timer: setTimeout(flushPendingUpdate, 150),
+          view: update.view,
+          notify: notifyViewDidUpdate,
+        };
       } else {
+        storage.pendingUpdate = undefined;
         notifyViewDidUpdate();
       }
 
@@ -274,12 +276,25 @@ export function observeChanges() {
   return [contentUpdates, listener];
 }
 
+// Document commands must not reach the native editor before the edit that triggered them
+export function flushPendingUpdate() {
+  const pending = storage.pendingUpdate;
+  if (pending === undefined) {
+    return;
+  }
+
+  clearTimeout(pending.timer);
+  storage.pendingUpdate = undefined;
+  if (pending.view === window.editor) {
+    pending.notify();
+  }
+}
+
 const storage: {
   caretOffsetY: number | undefined;
   gutterUpdater: ReturnType<typeof setTimeout> | undefined;
-  lineColumnUpdater: ReturnType<typeof setTimeout> | undefined;
+  pendingUpdate?: { timer: ReturnType<typeof setTimeout>; view: EditorView; notify: () => void };
 } = {
   caretOffsetY: undefined,
   gutterUpdater: undefined,
-  lineColumnUpdater: undefined,
 };

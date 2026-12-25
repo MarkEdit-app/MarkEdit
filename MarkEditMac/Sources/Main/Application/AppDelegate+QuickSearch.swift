@@ -100,8 +100,9 @@ extension AppDelegate {
             throw CocoaError(.fileReadUnknown)
           }
 
-          try await controller.openQuickSearchResult(
+          try await controller.openDocument(
             at: url,
+            target: .automatic,
             relativeTo: self.quickSearchSourceWindow
           )
         }

@@ -225,14 +225,40 @@ extension AppDocumentController {
     relativeTo sourceWindow: NSWindow?
   ) async throws {
     let url = url.resolvingSymlinksInPath()
+    let workspace = sourceWindow?.contentViewController as? WorkspaceViewController
     let (document, alreadyOpen): (NSDocument, Bool)
-    if url.hasTextBundleExtension {
-      (document, alreadyOpen) = try await openDocument(withContentsOf: url, display: false)
+
+    // File paths from extensions and Recents need not end with a slash
+    if try url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true {
+      guard try documentClass(forType: typeForContents(of: url)) == WorkspaceDocument.self else {
+        throw CocoaError(.fileReadUnsupportedScheme)
+      }
+
+      let access = workspace == nil ? nil : try DetachedFileAccess(url)
+      (document, alreadyOpen) = try await super.openDocument(
+        withContentsOf: url,
+        display: false
+      )
+
+      if !alreadyOpen, let folder = document as? WorkspaceDocument {
+        folder.detachedFileAccess = access
+      }
+    } else if let workspace, workspace.containsFile(url) {
+      if target == .window {
+        try await workspace.openStandaloneFile(at: url, detach: false)
+      } else {
+        try await workspace.openMember(at: url, inNewTab: target == .tab)
+        if workspace.visibleURL == url {
+          workspace.currentEditor?.refreshEditFocus()
+        }
+      }
+
+      return
     } else {
       (document, alreadyOpen) = try await openEditorDocument(at: url)
     }
 
-    guard !ApplicationEnvironment.isRunningTests else {
+    guard sourceWindow != nil || !ApplicationEnvironment.isRunningTests else {
       return
     }
 
@@ -260,19 +286,6 @@ extension AppDocumentController {
     }
 
     return (document, alreadyOpen)
-  }
-
-  func openQuickSearchResult(at url: URL, relativeTo sourceWindow: NSWindow?) async throws {
-    if url.hasDirectoryPath, try documentClass(forType: typeForContents(of: url)) == WorkspaceDocument.self {
-      _ = try await openDocument(withContentsOf: url, display: true)
-    } else if let workspace = sourceWindow?.contentViewController as? WorkspaceViewController, workspace.containsFile(url) {
-      try await workspace.openMember(at: url)
-      if workspace.visibleURL == url.resolvingSymlinksInPath() {
-        workspace.currentEditor?.refreshEditFocus()
-      }
-    } else {
-      try await openDocument(at: url, target: .automatic, relativeTo: sourceWindow)
-    }
   }
 }
 
