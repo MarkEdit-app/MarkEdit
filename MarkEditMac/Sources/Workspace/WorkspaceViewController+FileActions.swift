@@ -70,6 +70,7 @@ extension WorkspaceViewController {
   }
 
   func createItem(in parent: URL, isFolder: Bool) async throws -> URL {
+    clearSearch()
     cancelPendingSelection()
 
     // A cancelled save sheet must not leave an untitled file on disk
@@ -134,6 +135,8 @@ extension WorkspaceViewController {
   func duplicateItems(_ items: [WorkspaceNode]) async throws {
     let request = selectionID
     let parents = Set(items.map { outline.parent(forItem: $0) as? WorkspaceNode ?? root })
+    clearSearch(keepingVisible: items)
+
     let urls = WorkspaceNode.topLevelURLs(items.map(\.url))
     var snapshots = [URL: [CopySnapshot]]()
     for url in urls {

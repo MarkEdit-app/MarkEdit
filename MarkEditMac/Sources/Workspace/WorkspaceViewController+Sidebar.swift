@@ -10,33 +10,41 @@ import AppKitExtensions
 import MarkEditKit
 
 extension WorkspaceViewController {
-  func configureSidebar() {
-    let column = NSTableColumn(identifier: .init("File"))
-    column.resizingMask = .autoresizingMask
-    outline.addTableColumn(column)
-    outline.outlineTableColumn = column
-    outline.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
-    outline.autoresizingMask = [.width]
-    outline.headerView = nil
-    outline.style = .sourceList
-    outline.backgroundColor = .clear
-    outline.rowSizeStyle = .custom
-    outline.rowHeight = 24
-    outline.setAccessibilityLabel(root.url.lastPathComponent)
-    outline.target = self
-    outline.doubleAction = #selector(activateRow)
-    outline.allowsMultipleSelection = true
-    outline.onMoveToTrash = { [weak self] items in
-      self?.moveToTrash(items)
+  func makeSidebarItem() -> NSSplitViewItem {
+    configureOutline()
+
+    let scroll = NSScrollView(frame: CGRect(
+      x: 0,
+      y: 0,
+      width: 230,
+      height: view.bounds.height
+    ))
+
+    scroll.hasVerticalScroller = true
+    scroll.drawsBackground = false
+    scroll.documentView = outline
+    outline.sizeLastColumnToFit()
+
+    let sidebar = NSViewController()
+    sidebar.view = scroll
+
+    let item = NSSplitViewItem(sidebarWithViewController: sidebar)
+    item.minimumThickness = 150
+    item.maximumThickness = 420
+    item.preferredThicknessFraction = 0.24
+    item.canCollapseFromWindowResize = false
+
+    searchField.controlSize = .large
+    searchField.delegate = self
+
+    let accessory = NSSplitViewItemAccessoryViewController()
+    accessory.view = searchField
+    if #available(macOS 26.1, *) {
+      accessory.preferredScrollEdgeEffectStyle = .soft
     }
 
-    outline.registerForDraggedTypes([.fileURL])
-    outline.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
-    outline.setDraggingSourceOperationMask([], forLocal: false)
-    outline.menu = NSMenu()
-    outline.menu?.delegate = self
-    outline.dataSource = self
-    outline.delegate = self
+    item.addTopAlignedAccessoryViewController(accessory)
+    return item
   }
 
   func reveal(_ url: URL?, rename: Bool = false, expand: Bool = false) {
@@ -66,6 +74,11 @@ extension WorkspaceViewController {
 
     for (index, part) in parts.enumerated() {
       guard let child = (node.children.first { $0.url.lastPathComponent == part }) else {
+        return
+      }
+
+      if let searchMatches, searchMatches[child.url] == nil {
+        outline.deselectAll(nil)
         return
       }
 
@@ -100,6 +113,16 @@ extension WorkspaceViewController {
 
       reconcilePreview()
       loadChildren(of: root, refreshExpanded: true)
+
+      // Frequent disk changes shouldn't keep restarting a slow search
+      guard let search = searchTask else {
+        return
+      }
+
+      await search.value
+      if !Task.isCancelled, search == searchTask {
+        updateSearch()
+      }
     }
   }
 
@@ -127,11 +150,19 @@ extension WorkspaceViewController {
           return WorkspaceNode(url: entry.url, kind: entry.kind)
         }
 
-        updateChildren(children, of: node, animated: animated)
+        updateChildren(
+          children,
+          of: node,
+          animated: animated
+        )
+
+        if searchMatches != nil, node === root || outline.isItemExpanded(node) {
+          updateSearchExpansion(in: node)
+        }
 
         // Reconcile parents first so expanded folders aren't scanned at their old paths after a move
         if refreshExpanded {
-          for child in children where child.isFolder && outline.isItemExpanded(child) {
+          for child in node.displayedChildren where child.isFolder && outline.isItemExpanded(child) {
             loadChildren(of: child, refreshExpanded: true)
           }
         }
@@ -153,11 +184,11 @@ extension WorkspaceViewController {
 
 extension WorkspaceViewController: NSOutlineViewDataSource, NSOutlineViewDelegate {
   func outlineView(_ outlineView: NSOutlineView, numberOfChildrenOfItem item: Any?) -> Int {
-    ((item as? WorkspaceNode) ?? root).children.count
+    ((item as? WorkspaceNode) ?? root).displayedChildren.count
   }
 
   func outlineView(_ outlineView: NSOutlineView, child index: Int, ofItem item: Any?) -> Any {
-    ((item as? WorkspaceNode) ?? root).children[index]
+    ((item as? WorkspaceNode) ?? root).displayedChildren[index]
   }
 
   func outlineView(_ outlineView: NSOutlineView, isItemExpandable item: Any) -> Bool {
@@ -165,14 +196,24 @@ extension WorkspaceViewController: NSOutlineViewDataSource, NSOutlineViewDelegat
   }
 
   func outlineViewItemWillExpand(_ notification: Notification) {
-    if let node = notification.userInfo?["NSObject"] as? WorkspaceNode {
-      loadChildren(of: node)
+    guard let node = notification.workspaceNode else {
+      return
     }
+
+    if searchMatches != nil, !isUpdatingOutline {
+      node.searchExpansion = .expanded
+    }
+
+    loadChildren(of: node)
   }
 
   func outlineViewItemWillCollapse(_ notification: Notification) {
     guard !isUpdatingOutline else {
       return
+    }
+
+    if searchMatches != nil, let node = notification.workspaceNode {
+      node.searchExpansion = .collapsed
     }
 
     pendingReveal = nil
@@ -218,7 +259,44 @@ extension WorkspaceViewController: NSOutlineViewDataSource, NSOutlineViewDelegat
 
 // MARK: - Private
 
+private extension Notification {
+  /// The item being expanded or collapsed, stored under AppKit's documented "NSObject" key.
+  var workspaceNode: WorkspaceNode? {
+    userInfo?["NSObject"] as? WorkspaceNode
+  }
+}
+
 private extension WorkspaceViewController {
+  func configureOutline() {
+    let column = NSTableColumn(identifier: .init("File"))
+    column.resizingMask = .autoresizingMask
+
+    outline.addTableColumn(column)
+    outline.outlineTableColumn = column
+    outline.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
+    outline.autoresizingMask = [.width]
+    outline.headerView = nil
+    outline.style = .sourceList
+    outline.backgroundColor = .clear
+    outline.rowSizeStyle = .custom
+    outline.rowHeight = 24
+    outline.setAccessibilityLabel(root.url.lastPathComponent)
+    outline.target = self
+    outline.doubleAction = #selector(activateRow)
+    outline.allowsMultipleSelection = true
+    outline.onMoveToTrash = { [weak self] items in
+      self?.moveToTrash(items)
+    }
+
+    outline.registerForDraggedTypes([.fileURL])
+    outline.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
+    outline.setDraggingSourceOperationMask([], forLocal: false)
+    outline.menu = NSMenu()
+    outline.menu?.delegate = self
+    outline.dataSource = self
+    outline.delegate = self
+  }
+
   @objc func activateRow() {
     guard outline.numberOfSelectedRows == 1,
           let node = outline.item(atRow: outline.selectedRow) as? WorkspaceNode else {
@@ -242,8 +320,16 @@ private extension WorkspaceViewController {
   }
 
   func updateChildren(_ children: [WorkspaceNode], of node: WorkspaceNode, animated: Bool) {
+    let previous = node.displayedChildren
+    node.children = children
+    node.applyFilter(searchMatches)
+
+    guard node === root || outline.isItemExpanded(node) else {
+      return
+    }
+
     // Reloading an expanded parent can collapse and re-expand its descendants, triggering another load
-    let changes = children.difference(from: node.children)
+    let changes = node.displayedChildren.difference(from: previous)
     guard !changes.isEmpty else {
       return
     }
@@ -267,7 +353,7 @@ private extension WorkspaceViewController {
     // Animate additions and removals, but not the initial listing or a rename's paired changes
     let parent = node === root ? nil : node
     let animate = animated && !AppDesign.reduceMotion && (removed.isEmpty || inserted.isEmpty)
-    node.children = children
+
     outline.performBatchUpdates {
       if !removed.isEmpty {
         outline.removeItems(
