@@ -328,6 +328,107 @@ extension EditorDocumentTests {
     }
   }
 
+  func testWorkspaceFilterKeepsHierarchyAndSearchesDiskOnly() async throws {
+    try await withWorkspace(confirmChanges: true) { tab, folder in
+      let notes = folder.appending(path: "Notes.md")
+      let second = folder.appending(path: "Second.md")
+      try Data("A garden of ORCHIDS".utf8).write(to: second)
+
+      try await tab.openMember(at: notes)
+      let editor = try XCTUnwrap(tab.currentEditor)
+      editor.prependTextContent("Orchid")
+      try await waitForWorkspace { editor.document?.isOutdated == true }
+
+      let parent = try XCTUnwrap(tab.root.children.first)
+      try await waitForWorkspace { tab.outline.selectedRow >= 0 }
+      XCTAssertTrue(try XCTUnwrap(tab.view.window).makeFirstResponder(tab.searchField))
+
+      await tab.filterTree("orchid")
+      XCTAssertEqual(tab.displayedNames, ["Docs", "Second.md"])
+      XCTAssertIdentical(tab.outline.parent(forItem: tab.outline.item(atRow: 1)) as? WorkspaceNode, parent)
+      XCTAssertIdentical(tab.currentEditor, editor)
+      XCTAssertNotNil(tab.searchField.currentEditor())
+      XCTAssertEqual(try String(contentsOf: notes, encoding: .utf8), "Notes.md")
+
+      await tab.filterTree("docs")
+      XCTAssertEqual(tab.displayedNames, ["Docs", "Notes.md", "Second.md"])
+
+      await tab.filterTree("docs/Se")
+      XCTAssertEqual(tab.displayedNames, ["Docs", "Second.md"])
+
+      await tab.filterTree(tab.root.url.lastPathComponent)
+      XCTAssertEqual(tab.outline.numberOfRows, 0)
+
+      tab.clearSearch()
+      XCTAssertEqual(tab.displayedNames, ["Docs", "Notes.md", "Second.md"])
+      XCTAssertIdentical(tab.currentEditor, editor)
+      XCTAssertEqual(tab.outline.selectedNodes.first?.url.standardizedFileURL, notes.standardizedFileURL)
+    }
+  }
+
+  func testWorkspaceFilterExpandsAncestorsAndRestoresFolders() async throws {
+    try await withWorkspace { tab, folder in
+      let nested = folder.appending(path: "Archive", directoryHint: .isDirectory)
+      try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+      try Data("orchid".utf8).write(to: nested.appending(path: "Plan.md"))
+
+      await tab.root.waitForLoad()
+      await tab.filterTree("archive")
+      try await waitForWorkspace { tab.displayedNames == ["Docs", "Archive"] }
+      XCTAssertNil(tab.visibleURL)
+      XCTAssertEqual(tab.outline.numberOfSelectedRows, 0)
+
+      await tab.filterTree("orchid")
+      try await waitForWorkspace { tab.displayedNames == ["Docs", "Archive", "Plan.md"] }
+
+      let archive = try XCTUnwrap(tab.outline.item(atRow: 1) as? WorkspaceNode)
+      tab.outline.collapseItem(archive)
+      await tab.filterTree("no results")
+      await tab.filterTree("plan")
+      XCTAssertEqual(tab.displayedNames, ["Docs", "Archive"])
+
+      tab.clearSearch()
+      XCTAssertEqual(tab.displayedNames, ["Docs"])
+
+      await tab.filterTree("orchid")
+      try await waitForWorkspace { tab.displayedNames == ["Docs", "Archive", "Plan.md"] }
+      tab.clearSearch()
+      XCTAssertEqual(tab.displayedNames, ["Docs"])
+
+      let docs = try XCTUnwrap(tab.root.children.first)
+      tab.outline.expandItem(docs)
+      await docs.waitForLoad()
+      XCTAssertFalse(tab.outline.isItemExpanded(archive))
+
+      await tab.filterTree("archive")
+      tab.outline.collapseItem(docs)
+      tab.clearSearch()
+      XCTAssertTrue(tab.outline.isItemExpanded(docs))
+    }
+  }
+
+  func testWorkspaceFilterFindsCollapsedMatchesAndClearsForDuplicate() async throws {
+    try await withWorkspace { tab, folder in
+      let nested = folder.appending(path: "Archive", directoryHint: .isDirectory)
+      try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+      try Data("body".utf8).write(to: nested.appending(path: "Old Plan.md"))
+      try Data("plan".utf8).write(to: folder.appending(path: "image.png"))
+
+      await tab.root.waitForLoad()
+      await tab.filterTree("pLAN")
+      try await waitForWorkspace { tab.displayedNames == ["Docs", "Archive", "Old Plan.md"] }
+
+      let file = try XCTUnwrap(tab.outline.item(atRow: 2) as? WorkspaceNode)
+      try await tab.duplicateItems([file])
+      XCTAssertTrue(tab.searchField.stringValue.isEmpty)
+
+      let copy = try XCTUnwrap(tab.outline.selectedNodes.first)
+      XCTAssertNotEqual(copy.url, file.url)
+      XCTAssertEqual(copy.url.deletingLastPathComponent(), file.url.deletingLastPathComponent())
+      try await waitForWorkspace { tab.visibleURL?.standardizedFileURL == copy.url.standardizedFileURL }
+    }
+  }
+
   func testWorkspaceSidebarDoesNotForwardUndoOrRedoToEditor() async throws {
     try await withWorkspace { tab, folder in
       try await tab.openMember(at: folder.appending(path: "Notes.md"))
@@ -499,5 +600,19 @@ private extension EditorDocumentTests {
     }
 
     XCTAssertTrue(condition(), file: file, line: line)
+  }
+}
+
+private extension WorkspaceViewController {
+  var displayedNames: [String] {
+    (0..<outline.numberOfRows).compactMap { row in
+      (outline.item(atRow: row) as? WorkspaceNode)?.url.lastPathComponent
+    }
+  }
+
+  func filterTree(_ query: String) async {
+    searchField.stringValue = query
+    controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: searchField))
+    await searchTask?.value
   }
 }

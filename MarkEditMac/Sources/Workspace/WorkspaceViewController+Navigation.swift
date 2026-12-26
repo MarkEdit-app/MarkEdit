@@ -17,6 +17,7 @@ extension WorkspaceViewController {
     }
 
     cancelPendingSelection()
+    searchTask?.cancel()
     pendingReveal = nil
     root.move(to: newURL, previewURL: &previewURL)
     outline.setAccessibilityLabel(newURL.lastPathComponent)

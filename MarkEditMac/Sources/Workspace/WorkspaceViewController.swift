@@ -19,6 +19,7 @@ final class WorkspaceViewController: NSSplitViewController {
 
   let root: WorkspaceNode
   let outline = WorkspaceOutlineView()
+  let searchField = WorkspaceSearchField()
   let detail = NSViewController()
 
   weak var currentEditor: EditorViewController?
@@ -35,6 +36,10 @@ final class WorkspaceViewController: NSSplitViewController {
   var isUpdatingOutline = false
   var refreshTask: Task<Void, Never>?
   var pendingReveal: (url: URL, rename: Bool, expand: Bool)?
+
+  var searchTask: Task<Void, Never>?
+  var searchMatches: [URL: WorkspaceNode.SearchMatch]?
+  var searchOrigin: (visibleURL: URL?, hadSelection: Bool)?
 
   var previewView: QLPreviewView?
   var previewURL: URL?
@@ -68,23 +73,7 @@ final class WorkspaceViewController: NSSplitViewController {
     splitView.isVertical = true
     splitView.dividerStyle = .thin
     splitView.autosaveName = "WorkspaceSidebar"
-    configureSidebar()
-
-    let scroll = NSScrollView(frame: CGRect(x: 0, y: 0, width: 230, height: view.bounds.height))
-    scroll.hasVerticalScroller = true
-    scroll.drawsBackground = false
-    scroll.documentView = outline
-    outline.sizeLastColumnToFit()
-
-    let sidebar = NSViewController()
-    sidebar.view = scroll
-
-    let item = NSSplitViewItem(sidebarWithViewController: sidebar)
-    item.minimumThickness = 150
-    item.maximumThickness = 420
-    item.preferredThicknessFraction = 0.24
-    item.canCollapseFromWindowResize = false
-    addSplitViewItem(item)
+    addSplitViewItem(makeSidebarItem())
 
     detail.view = NSView()
     placeholder.sizingOptions = [.intrinsicContentSize]
@@ -122,6 +111,10 @@ final class WorkspaceViewController: NSSplitViewController {
       }
     }
 
+    if action == #selector(WorkspaceSearchField.startFind(_:)), view.window?.firstResponder === outline {
+      return searchField
+    }
+
     return super.supplementalTarget(forAction: action, sender: sender)
   }
 }
@@ -133,6 +126,7 @@ extension WorkspaceViewController {
     isClosing = true
     cancelPendingSelection()
     refreshTask?.cancel()
+    searchTask?.cancel()
     document = nil
 
     for document in editors.compactMap(\.document) {
@@ -143,7 +137,8 @@ extension WorkspaceViewController {
   func updateDetail() {
     let editor = currentEditor
     let previous = detail.children.first as? EditorViewController
-    let keepFocus = (view.window?.firstResponder as? NSView)?.isDescendant(of: outline) == true
+    let keepFocus = searchField.currentEditor() != nil
+      || (view.window?.firstResponder as? NSView)?.isDescendant(of: outline) == true
 
     if previous !== editor {
       previous?.removeFloatingUIElements()
