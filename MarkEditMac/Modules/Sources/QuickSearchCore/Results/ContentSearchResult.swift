@@ -27,7 +27,8 @@ package struct ContentSearchResult: Sendable {
       try Task.checkCancellation()
 
       let line = String(substring)
-      guard let range = line.range(of: query, options: [.caseInsensitive, .literal]) else {
+      let matchRange = (line as NSString).range(of: query, options: [.caseInsensitive, .literal])
+      guard let range = Range(matchRange, in: line) else {
         continue
       }
 
@@ -36,7 +37,6 @@ package struct ContentSearchResult: Sendable {
       let prefix = start == line.startIndex ? "" : "\u{2026}"
       let suffix = end == line.endIndex ? "" : "\u{2026}"
       let snippet = prefix + line[start..<end] + suffix
-      let matchRange = NSRange(range, in: line)
       let startOffset = NSRange(line.startIndex..<start, in: line).length
 
       results.append(Self(
