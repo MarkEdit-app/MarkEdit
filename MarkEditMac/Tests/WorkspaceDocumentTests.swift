@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import AppKitExtensions
 import MarkEditKit
 import QuickLookUI
 import XCTest
@@ -145,6 +146,213 @@ extension EditorDocumentTests {
       defer { nested.close() }
       XCTAssertNotIdentical(nested, tab.document)
       XCTAssertEqual(tab.visibleURL, file)
+    }
+  }
+
+  func testWorkspaceHistoryNavigation() async throws {
+    try await withWorkspace(confirmChanges: true) { tab, folder in
+      let notes = folder.appending(path: "Notes.md")
+      let second = folder.appending(path: "Second.md")
+      let third = folder.appending(path: "Third.md")
+      try Data("Third".utf8).write(to: third)
+
+      try await tab.openMember(at: notes)
+      let editor = try await editCurrentFile(in: tab)
+      try await tab.openMember(at: second)
+      try await tab.openMember(at: third)
+
+      let back = try tab.historyButton(.goBack)
+      XCTAssertTrue(back.isEnabled)
+      XCTAssertFalse(try tab.historyButton(.goForward).isEnabled)
+
+      back.menu.delegate?.menuNeedsUpdate?(back.menu)
+      XCTAssertEqual(back.menu.items.map(\.title), ["Second.md", "Notes.md"])
+      XCTAssertTrue(try XCTUnwrap(back.menu.items.last).performAction())
+
+      try await waitForWorkspace { tab.visibleURL?.standardizedFileURL == notes.standardizedFileURL }
+      XCTAssertIdentical(tab.currentEditor, editor)
+      XCTAssertTrue(try XCTUnwrap(editor.document).isOutdated)
+
+      let forward = try tab.historyButton(.goForward)
+      forward.menu.delegate?.menuNeedsUpdate?(forward.menu)
+      XCTAssertEqual(forward.menu.items.map(\.title), ["Second.md", "Third.md"])
+
+      try tab.navigateHistory(.goForward)
+      try await waitForWorkspace { tab.visibleURL?.standardizedFileURL == second.standardizedFileURL }
+
+      try await tab.openMember(at: notes)
+      XCTAssertFalse(try tab.historyButton(.goForward).isEnabled)
+
+      let previous = try tab.historyButton(.goBack)
+      previous.menu.delegate?.menuNeedsUpdate?(previous.menu)
+      XCTAssertEqual(previous.menu.items.map(\.title), ["Second.md", "Notes.md"])
+    }
+  }
+
+  func testWorkspaceHistoryFollowsEarlierVisitsAfterReplacement() async throws {
+    try await withWorkspace { tab, folder in
+      let first = folder.appending(path: "Notes.md")
+      let second = folder.appending(path: "Second.md")
+      let moved = folder.appending(path: "Moved.md")
+      try await tab.openMember(at: first)
+      try await tab.openMember(at: second)
+      try Data("replacement".utf8).write(to: first, options: .atomic)
+      try await tab.openMember(at: first)
+      try FileManager.default.moveItem(at: first, to: moved)
+
+      let back = try tab.historyButton(.goBack)
+      back.menu.delegate?.menuNeedsUpdate?(back.menu)
+      XCTAssertEqual(back.menu.items.map(\.title), ["Second.md", "Moved.md"])
+    }
+  }
+
+  func testWorkspaceHistoryIgnoresBackgroundWindowCompletion() async throws {
+    try await withWorkspace { tab, folder in
+      let workspace = try XCTUnwrap(tab.document)
+      let window = try XCTUnwrap(tab.view.window)
+      let first = folder.appending(path: "Notes.md")
+      let second = folder.appending(path: "Second.md")
+      let third = folder.appending(path: "Third.md")
+      try Data().write(to: third)
+      try await tab.openMember(at: first)
+      try await tab.openMember(at: second, inNewTab: true)
+
+      let group = try XCTUnwrap(window.tabGroup)
+      let sibling = try XCTUnwrap(group.selectedWindow)
+      let other = try XCTUnwrap(sibling.contentViewController as? WorkspaceViewController)
+      group.removeWindow(sibling)
+      workspace.didSelectTab(tab)
+
+      // A background selection can finish after the detached window loses focus
+      try await other.openMember(at: third)
+      XCTAssertEqual(other.visibleURL, third)
+      let back = try tab.historyButton(.goBack)
+      back.menu.delegate?.menuNeedsUpdate?(back.menu)
+      XCTAssertEqual(back.menu.items.map(\.title), ["Second.md", "Notes.md"])
+    }
+  }
+
+  func testWorkspaceHistoryRecordsTabSwitchesButNotHistoryJumps() async throws {
+    try await withWorkspace { tab, folder in
+      let first = folder.appending(path: "Notes.md")
+      let second = folder.appending(path: "Second.md")
+      try await tab.openMember(at: first)
+      try await tab.openMember(at: second, inNewTab: true)
+      let window = try XCTUnwrap(tab.view.window)
+      let group = try XCTUnwrap(window.tabGroup)
+      let sibling = try XCTUnwrap(group.selectedWindow)
+      let other = try XCTUnwrap(sibling.contentViewController as? WorkspaceViewController)
+      let editor = try XCTUnwrap(other.currentEditor)
+
+      group.selectedWindow = window
+      try tab.navigateHistory(.goBack)
+      try await waitForWorkspace { group.selectedWindow === sibling }
+      XCTAssertIdentical(other.currentEditor, editor)
+      XCTAssertTrue(try other.historyButton(.goForward).isEnabled)
+
+      try other.navigateHistory(.goForward)
+      try await waitForWorkspace { group.selectedWindow === window }
+      XCTAssertFalse(try tab.historyButton(.goForward).isEnabled)
+    }
+  }
+
+  func testWorkspaceHistoryCancelsPendingNavigationInAnotherTab() async throws {
+    try await withWorkspace(confirmChanges: true) { tab, folder in
+      let workspace = try XCTUnwrap(tab.document)
+      let first = folder.appending(path: "Notes.md")
+      let second = folder.appending(path: "Second.md")
+      let third = folder.appending(path: "Third.md")
+      let fourth = folder.appending(path: "Fourth.md")
+      try Data().write(to: third)
+      try Data().write(to: fourth)
+
+      try await tab.openMember(at: first)
+      let edited = try await editCurrentFile(in: tab)
+      try await tab.openMember(at: second)
+      try await tab.openMember(at: third, inNewTab: true)
+      let other = try XCTUnwrap(workspace.tabs.first { $0 !== tab })
+      try await other.openMember(at: fourth)
+      try other.navigateHistory(.goBack)
+      try await waitForWorkspace { other.visibleURL?.standardizedFileURL == third.standardizedFileURL }
+      try FileManager.default.removeItem(at: fourth)
+      XCTAssertTrue(try other.historyButton(.goForward).isEnabled)
+
+      // The hidden editor's owner has accepted a jump, then Forward finds only a missing file
+      tab.selectFile(first, historyIndex: 0)
+      let request = tab.selectionID
+      try other.navigateHistory(.goForward)
+      XCTAssertNotEqual(tab.selectionID, request)
+      XCTAssertFalse(try other.historyButton(.goForward).isEnabled)
+      XCTAssertEqual(tab.visibleURL, second)
+
+      // Retrying through the menu must reuse the hidden editor and keep the Forward branch
+      let back = try other.historyButton(.goBack)
+      back.menu.delegate?.menuNeedsUpdate?(back.menu)
+      XCTAssertTrue(try XCTUnwrap(back.menu.items.last).performAction())
+
+      let window = try XCTUnwrap(tab.view.window)
+      try await waitForWorkspace { tab.currentEditor === edited && window.tabGroup?.selectedWindow === window }
+      XCTAssertTrue(try XCTUnwrap(edited.document).isOutdated)
+
+      let forward = try tab.historyButton(.goForward)
+      forward.menu.delegate?.menuNeedsUpdate?(forward.menu)
+      XCTAssertEqual(forward.menu.items.map(\.title), ["Second.md", "Third.md"])
+    }
+  }
+
+  func testWorkspaceHistoryBackFromEmptyTab() async throws {
+    try await withWorkspace { tab, folder in
+      let window = try XCTUnwrap(tab.view.window)
+      let workspace = try XCTUnwrap(tab.document)
+      try await tab.openMember(at: folder.appending(path: "Notes.md"))
+      try await workspace.openTab(relativeTo: window)
+
+      let group = try XCTUnwrap(window.tabGroup)
+      let empty = try XCTUnwrap(group.selectedWindow?.contentViewController as? WorkspaceViewController)
+      let back = try empty.historyButton(.goBack)
+      XCTAssertTrue(back.isEnabled)
+      back.menu.delegate?.menuNeedsUpdate?(back.menu)
+      XCTAssertEqual(back.menu.items.map(\.title), ["Notes.md"])
+
+      try empty.navigateHistory(.goBack)
+      try await waitForWorkspace { group.selectedWindow === window }
+      XCTAssertNil(empty.visibleURL)
+      XCTAssertFalse(try tab.historyButton(.goForward).isEnabled)
+    }
+  }
+
+  func testWorkspaceHistorySkipsUnavailableFiles() async throws {
+    try await withWorkspace { tab, folder in
+      let first = folder.appending(path: "Notes.md")
+      let second = folder.appending(path: "Second.md")
+      let renamed = folder.appending(path: "Renamed.md")
+      let removed = folder.appending(path: "Removed.md")
+      let image = folder.appending(path: "Photo.tiff")
+      try Data().write(to: removed)
+      try XCTUnwrap(NSApp.applicationIconImage.tiffRepresentation).write(to: image)
+
+      try await tab.openMember(at: first)
+      try await tab.openMember(at: second)
+      try await tab.openMember(at: removed)
+      tab.selectFile(image, preview: true)
+      try await waitForWorkspace { tab.previewURL == image }
+
+      try FileManager.default.moveItem(at: first, to: renamed)
+      try FileManager.default.removeItem(at: removed)
+
+      let package = folder.appending(path: "Example.app/Contents", directoryHint: .isDirectory)
+      try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+      try FileManager.default.moveItem(at: second, to: package.appending(path: "Second.md"))
+
+      let back = try tab.historyButton(.goBack)
+      back.menu.delegate?.menuNeedsUpdate?(back.menu)
+      XCTAssertEqual(back.menu.items.map(\.title), ["Renamed.md"])
+
+      try tab.navigateHistory(.goBack)
+      try await waitForWorkspace { tab.visibleURL?.standardizedFileURL == renamed.standardizedFileURL }
+
+      try tab.navigateHistory(.goForward)
+      try await waitForWorkspace { tab.previewURL?.standardizedFileURL == image.standardizedFileURL }
     }
   }
 
@@ -614,5 +822,21 @@ private extension WorkspaceViewController {
     searchField.stringValue = query
     controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: searchField))
     await searchTask?.value
+  }
+
+  func historyButton(_ identifier: NSToolbarItem.Identifier) throws -> NSMenuToolbarItem {
+    let toolbar = try XCTUnwrap(view.window?.toolbar)
+    toolbar.validateVisibleItems()
+
+    let item = toolbar.items.first { $0.itemIdentifier == .workspaceHistory }
+    let group = try XCTUnwrap(item as? NSToolbarItemGroup)
+    let button = group.subitems.first { $0.itemIdentifier == identifier }
+    return try XCTUnwrap(button as? NSMenuToolbarItem)
+  }
+
+  func navigateHistory(_ identifier: NSToolbarItem.Identifier) throws {
+    let button = try historyButton(identifier)
+    let action = try XCTUnwrap(button.action)
+    XCTAssertTrue(NSApp.sendAction(action, to: button.target, from: button))
   }
 }

@@ -41,7 +41,7 @@ extension WorkspaceViewController {
 
       previewView = preview
     } else if let item = (view.window?.toolbar?.items.first {
-      $0.itemIdentifier == Self.openExternallyItem
+      $0.itemIdentifier == .openExternally
     }) {
       item.label = externalOpenTitle(for: url)
       (item.view as? NSButton)?.title = item.label
@@ -65,6 +65,10 @@ extension WorkspaceViewController {
     } else if FileManager.default.fileExists(atPath: previewURL.path) {
       // An atomic replacement keeps the path but invalidates the URL's cached file identity
       self.previewURL?.removeAllCachedResourceValues()
+      if let url = self.previewURL {
+        document?.history.refreshReferences(to: url)
+      }
+
       updatePreview(self.previewURL)
       previewView?.refreshPreviewItem()
       return

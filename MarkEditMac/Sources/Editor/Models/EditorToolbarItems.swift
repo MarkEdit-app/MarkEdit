@@ -87,6 +87,14 @@ extension NSToolbarItem.Identifier {
   static let shareDocument = newItem("shareDocument")
   static let copyPandocCommand = newItem("copyPandocCommand")
 
+  static let sidebarControls: [Self] = [.toggleSidebar, .sidebarTrackingSeparator, .workspaceHistory]
+  static let sidebarItems: [Self] = [.flexibleSpace] + sidebarControls
+
+  static let workspaceHistory = newItem("workspaceHistory")
+  static let goBack = newItem("goBack")
+  static let goForward = newItem("goForward")
+  static let openExternally = newItem("openExternally")
+
   static var defaultItems: [NSToolbarItem.Identifier] {
     [
       .tableOfContents,
@@ -147,6 +155,8 @@ private extension NSToolbarItem.Identifier {
     case .statistics: return Localized.Toolbar.statistics
     case .shareDocument: return Localized.Toolbar.shareDocument
     case .copyPandocCommand: return Localized.Toolbar.copyPandocCommand
+    case .goBack: return Localized.Toolbar.goBack
+    case .goForward: return Localized.Toolbar.goForward
     default: fatalError("Unexpected toolbar item identifier: \(self)")
     }
   }
@@ -169,6 +179,8 @@ private extension NSToolbarItem.Identifier {
     case .statistics: return Icons.chartPie
     case .shareDocument: return Icons.squareAndArrowUp
     case .copyPandocCommand: return Icons.appleTerminal
+    case .goBack: return Icons.chevronBackward
+    case .goForward: return Icons.chevronForward
     default: fatalError("Unexpected toolbar item identifier: \(self)")
     }
   }

@@ -1301,6 +1301,39 @@
         }
       }
     },
+    "Go Back" : {
+      "comment" : "Go to the previous file in workspace history",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后退"
+          }
+        }
+      }
+    },
+    "Go Back / Go Forward" : {
+      "comment" : "Toolbar group for workspace file navigation",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后退 / 前进"
+          }
+        }
+      }
+    },
+    "Go Forward" : {
+      "comment" : "Go to the next file in workspace history",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前进"
+          }
+        }
+      }
+    },
     "Go to Line" : {
       "comment" : "Placeholder text for goto line window",
       "localizations" : {

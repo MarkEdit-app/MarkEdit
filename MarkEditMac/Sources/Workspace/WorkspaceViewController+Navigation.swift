@@ -46,6 +46,10 @@ extension WorkspaceViewController {
         return
       }
 
+      if document?.historyTab === self {
+        document?.history.updateCurrentURL(url)
+      }
+
       view.window?.windowController?.synchronizeWindowTitleWithDocumentName()
       if pendingURL == nil {
         reveal(url)
@@ -63,29 +67,16 @@ extension WorkspaceViewController {
   }
 
   func containsFile(_ url: URL) -> Bool {
-    guard let root = document?.fileURL?.resolvingSymlinksInPath().standardizedFileURL,
+    guard let root = document?.fileURL,
           url.isFileURL, url.host?.isEmpty != false else {
       return false
     }
 
     let file = url.resolvingSymlinksInPath().standardizedFileURL
-    guard file.pathComponents.starts(with: root.pathComponents),
-          file.pathComponents.count > root.pathComponents.count,
-          !file.hasDirectoryPath, FileManager.default.fileExists(atPath: file.path),
-          !file.isBinaryFile else {
-      return false
-    }
-
-    var parent = file.deletingLastPathComponent()
-    while parent.pathComponents.count > root.pathComponents.count {
-      if !parent.hasTextBundleExtension && NSWorkspace.shared.isFilePackage(atPath: parent.path) {
-        return false
-      }
-
-      parent.deleteLastPathComponent()
-    }
-
-    return true
+    return !file.hasDirectoryPath
+      && WorkspaceNode.isMember(file, of: root)
+      && FileManager.default.fileExists(atPath: file.path)
+      && !file.isBinaryFile
   }
 
   func memberURL(for link: String, from document: EditorDocument) -> URL? {
@@ -119,12 +110,24 @@ extension WorkspaceViewController {
     selectionID += 1
     pendingURL = nil
     pendingFocusURL = nil
+    pendingHistoryIndex = nil
   }
 
-  func selectFile(_ url: URL, preview: Bool = false) {
+  func selectFile(_ url: URL, preview: Bool = false, historyIndex: Int? = nil) {
     cancelPendingSelection()
+    if let historyIndex {
+      document?.cancelHistoryNavigation()
+      pendingHistoryIndex = historyIndex
+    }
+
     let request = selectionID
     Task {
+      defer {
+        if request == selectionID {
+          pendingHistoryIndex = nil
+        }
+      }
+
       do {
         if preview {
           try await prepareToSwitch(request: request)
@@ -161,12 +164,19 @@ extension WorkspaceViewController {
   }
 
   func activate(_ editor: EditorViewController?, preview: URL? = nil) {
+    let historyIndex = pendingHistoryIndex
     cancelPendingSelection()
     let previous = currentEditor?.document
     currentEditor = editor
     previewURL = preview
+
+    document?.recordVisit(in: self, at: historyIndex)
     updateDetail()
     updateEditedState()
+
+    if historyIndex != nil {
+      view.window?.makeKeyAndOrderFront(nil)
+    }
 
     if let previous {
       closeIfInactive(previous)
@@ -195,6 +205,40 @@ extension WorkspaceViewController {
 
   func updateEditedState() {
     document?.updateEditedState()
+  }
+}
+
+// MARK: - History
+
+extension WorkspaceViewController {
+  var returnsToHistoryTab: Bool {
+    // An empty tab has no history entry of its own, so Back starts at the last visible file
+    guard visibleURL == nil, let tab = document?.historyTab, tab !== self, !tab.isClosing else {
+      return false
+    }
+
+    return tab.visibleURL != nil
+  }
+
+  func navigate(to target: WorkspaceHistory.Destination) {
+    guard let document else {
+      return
+    }
+
+    if let tab = (document.tabs.first { $0.visibleURL?.standardizedFileURL == target.url }),
+       let window = tab.view.window, !tab.isClosing {
+      cancelPendingSelection()
+      if tab !== self {
+        tab.cancelPendingSelection()
+      }
+
+      // Commit before AppKit reports the tab change so it doesn't start a new branch
+      document.recordVisit(in: tab, at: target.index)
+      window.makeKeyAndOrderFront(nil)
+      return
+    }
+
+    selectFile(target.url, preview: target.preview, historyIndex: target.index)
   }
 }
 
@@ -232,6 +276,11 @@ private extension WorkspaceViewController {
     if alreadyOpen && document.workspace !== self {
       guard request == selectionID else {
         throw CancellationError()
+      }
+
+      if let pendingHistoryIndex, let owner = document.workspace, owner.document === workspace {
+        owner.selectFile(target, historyIndex: pendingHistoryIndex)
+        return
       }
 
       if inNewTab, document.isRetainedWorkspaceMember, let editor = document.hostViewController {

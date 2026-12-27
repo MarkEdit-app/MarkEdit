@@ -10,10 +10,14 @@ import MarkEditCore
 import MarkEditKit
 
 final class WorkspaceDocument: NSDocument {
-  // One file presenter for the folder, one independent browser per native tab
+  // Tabs share the folder and navigation history, but each owns its editors and sidebar
   var tabs: [WorkspaceViewController] {
     windowControllers.compactMap { $0.contentViewController as? WorkspaceViewController }
   }
+
+  var history = WorkspaceHistory()
+  private(set) weak var historyTab: WorkspaceViewController?
+  private weak var selectedTab: WorkspaceViewController?
 
   var detachedFileAccess: DetachedFileAccess?
   private var defaultFileEncoding: EditorTextEncoding?
@@ -132,6 +136,10 @@ final class WorkspaceDocument: NSDocument {
     tab?.workspaceDidClose()
     super.removeWindowController(windowController)
 
+    if selectedTab === tab, let activeTab {
+      didSelectTab(activeTab)
+    }
+
     if windowControllers.count < 2 {
       selectionObservation = nil
     }
@@ -143,6 +151,48 @@ final class WorkspaceDocument: NSDocument {
     tabs.forEach { $0.workspaceDidClose() }
     super.close()
     detachedFileAccess = nil
+  }
+}
+
+// MARK: - History
+
+extension WorkspaceDocument {
+  func didSelectTab(_ tab: WorkspaceViewController) {
+    guard tab.document === self, !tab.isClosing, selectedTab !== tab else {
+      return
+    }
+
+    selectedTab = tab
+    recordVisit(in: tab)
+  }
+
+  func cancelHistoryNavigation() {
+    // The tab retaining an edited file may be handling a jump requested by another tab
+    for tab in tabs where tab.pendingHistoryIndex != nil {
+      tab.cancelPendingSelection()
+    }
+  }
+
+  func recordVisit(in tab: WorkspaceViewController, at index: Int? = nil) {
+    guard tab.document === self, !tab.isClosing else {
+      return
+    }
+
+    // Only a deliberate history jump can activate a background tab
+    if index == nil, let selectedTab, selectedTab !== tab {
+      return
+    }
+
+    cancelHistoryNavigation()
+    selectedTab = tab
+
+    guard let url = tab.visibleURL else {
+      return
+    }
+
+    historyTab = tab
+    history.visit(url, at: index)
+    tab.view.window?.toolbar?.validateVisibleItems()
   }
 }
 
@@ -239,7 +289,13 @@ private extension WorkspaceDocument {
 
   func observeSelection(in group: NSWindowTabGroup?) {
     // A native tab can become selected without becoming key, e.g. while the app is inactive
-    selectionObservation = group?.observe(\.selectedWindow, options: .initial) { [weak self] _, _ in
+    selectionObservation = group?.observe(\.selectedWindow, options: .initial) { [weak self] group, _ in
+      MainActor.assumeIsolated {
+        if let tab = group.selectedWindow?.contentViewController as? WorkspaceViewController {
+          self?.didSelectTab(tab)
+        }
+      }
+
       Task { @MainActor in
         self?.updateEditedState()
       }
@@ -264,6 +320,8 @@ private extension WorkspaceDocument {
     Task {
       for tab in tabs {
         guard await tab.reviewForClose() else {
+          // Cancelling a save sheet can leave a previously hidden editor on screen
+          recordVisit(in: tab)
           return reply(target, selector, self, false, contextInfo)
         }
       }

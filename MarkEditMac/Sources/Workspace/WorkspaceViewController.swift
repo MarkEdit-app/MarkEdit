@@ -13,10 +13,6 @@ import SharedUI
 import SwiftUI
 
 final class WorkspaceViewController: NSSplitViewController {
-  static let sidebarControls: [NSToolbarItem.Identifier] = [.toggleSidebar, .sidebarTrackingSeparator]
-  static let sidebarItems: [NSToolbarItem.Identifier] = [.flexibleSpace] + sidebarControls
-  static let openExternallyItem = NSToolbarItem.Identifier("OpenExternally")
-
   let root: WorkspaceNode
   let outline = WorkspaceOutlineView()
   let searchField = WorkspaceSearchField()
@@ -27,6 +23,7 @@ final class WorkspaceViewController: NSSplitViewController {
   var selectionID = 0
   var pendingURL: URL?
   var pendingFocusURL: URL?
+  var pendingHistoryIndex: Int?
   var reopenTask: Task<Void, Never>?
 
   var isClosing = false
@@ -199,14 +196,6 @@ extension WorkspaceViewController {
     }
   }
 
-  func makeWorkspaceToolbar() -> NSToolbar {
-    let identifier = previewURL == nil ? "WorkspaceToolbar" : "WorkspacePreviewToolbar"
-    let toolbar = NSToolbar(identifier: identifier)
-    toolbar.displayMode = .iconOnly
-    toolbar.delegate = self
-    return toolbar
-  }
-
   func openDefaultFile(matching matches: @escaping (URL) -> Bool, encoding: EditorTextEncoding?) {
     isOpeningDefaultFile = true
     placeholder.isHidden = true
@@ -242,34 +231,5 @@ extension WorkspaceViewController {
 
       try await tab.openMember(at: file.url)
     }
-  }
-}
-
-// MARK: - NSToolbarDelegate
-
-extension WorkspaceViewController: NSToolbarDelegate {
-  func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-    Self.sidebarItems + (previewURL == nil ? [] : [.flexibleSpace, Self.openExternallyItem])
-  }
-
-  func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-    toolbarDefaultItemIdentifiers(toolbar)
-  }
-
-  func toolbar(
-    _ toolbar: NSToolbar,
-    itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
-    willBeInsertedIntoToolbar flag: Bool
-  ) -> NSToolbarItem? {
-    guard itemIdentifier == Self.openExternallyItem, let url = previewURL else {
-      return nil
-    }
-
-    let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-    item.label = externalOpenTitle(for: url)
-    item.target = self
-    item.action = #selector(openPreviewExternally)
-    item.view = NSButton(title: item.label, target: self, action: item.action)
-    return item
   }
 }
