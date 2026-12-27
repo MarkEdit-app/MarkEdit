@@ -47,16 +47,22 @@ extension WorkspaceViewController {
     return item
   }
 
-  func reveal(_ url: URL?, rename: Bool = false, expand: Bool = false) {
+  func reveal(
+    _ url: URL?,
+    rename: Bool = false,
+    expand: Bool = false,
+    fromHistory: Bool = false
+  ) {
     pendingReveal = nil
     let selected = outline.item(atRow: outline.selectedRow) as? WorkspaceNode
-    guard rename || outline.numberOfSelectedRows > 1 || selected?.url != url else {
+    guard fromHistory || rename || outline.numberOfSelectedRows > 1 || selected?.url != url else {
       return
     }
 
+    let wasUpdating = isUpdatingOutline
     isUpdatingOutline = true
     defer {
-      isUpdatingOutline = false
+      isUpdatingOutline = wasUpdating
     }
 
     guard let url else {
@@ -64,20 +70,26 @@ extension WorkspaceViewController {
       return
     }
 
-    pendingReveal = (url, rename, expand)
-    var node = root
-
     // Resolve parent aliases, but match a symlink's own name in the sidebar
     let parent = url.deletingLastPathComponent().relativePath(from: root.url)
     var parts = parent == "." ? [] : parent.components(separatedBy: "/")
     parts.append(url.lastPathComponent)
+    pendingReveal = { [weak self] in
+      self?.reveal(url, rename: rename, expand: expand, fromHistory: fromHistory)
+    }
 
+    var node = root
     for (index, part) in parts.enumerated() {
       guard let child = (node.children.first { $0.url.lastPathComponent == part }) else {
         return
       }
 
       if let searchMatches, searchMatches[child.url] == nil {
+        if fromHistory {
+          clearSearch()
+          return
+        }
+
         outline.deselectAll(nil)
         return
       }
@@ -85,6 +97,10 @@ extension WorkspaceViewController {
       if child.isFolder
           && (index < parts.count - 1 || rename || expand)
           && !outline.isItemExpanded(child) {
+        if fromHistory, searchMatches != nil {
+          child.searchExpansion = .expanded
+        }
+
         outline.expandItem(child)
       }
 
@@ -167,9 +183,7 @@ extension WorkspaceViewController {
           }
         }
 
-        if let pendingReveal {
-          reveal(pendingReveal.url, rename: pendingReveal.rename, expand: pendingReveal.expand)
-        }
+        pendingReveal?()
       } catch {
         if !Task.isCancelled, let self, document != nil,
            let node, node === root || outline.row(forItem: node) >= 0 {

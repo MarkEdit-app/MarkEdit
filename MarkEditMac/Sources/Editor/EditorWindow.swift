@@ -153,12 +153,12 @@ private extension EditorWindow {
 
     // AppKit restores the saved layout on attachment, including when a hidden toolbar is shown
     guard let toolbar, toolbar.delegate is EditorViewController,
-          !toolbar.itemIdentifiers.starts(with: WorkspaceViewController.sidebarItems) else {
+          !toolbar.itemIdentifiers.starts(with: NSToolbarItem.Identifier.sidebarItems) else {
       return
     }
 
-    toolbar.itemIdentifiers = WorkspaceViewController.sidebarItems + toolbar.itemIdentifiers.filter {
-      !WorkspaceViewController.sidebarControls.contains($0)
+    toolbar.itemIdentifiers = NSToolbarItem.Identifier.sidebarItems + toolbar.itemIdentifiers.filter {
+      !NSToolbarItem.Identifier.sidebarControls.contains($0)
     }
   }
 }

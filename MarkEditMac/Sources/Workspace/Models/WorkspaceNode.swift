@@ -5,7 +5,7 @@
 //  Created by cyan on 12/21/26.
 //
 
-import Foundation
+import AppKit
 import MarkEditCore
 import MarkEditKit
 
@@ -107,6 +107,30 @@ final class WorkspaceNode: NSObject {
     }
   }
 
+  static func isMember(_ url: URL, of root: URL) -> Bool {
+    let rootPath = root.resolvingSymlinksInPath().standardizedFileURL.pathComponents
+    var parent = url.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL
+    guard parent.pathComponents.starts(with: rootPath) else {
+      return false
+    }
+
+    while parent.pathComponents.count > rootPath.count {
+      // The sidebar traverses ordinary folders and TextBundles, but not other packages
+      if !parent.hasTextBundleExtension && NSWorkspace.shared.isFilePackage(atPath: parent.path) {
+        return false
+      }
+
+      parent.deleteLastPathComponent()
+    }
+
+    return true
+  }
+
+  static func kind(of url: URL) throws -> Kind {
+    let values = try url.resourceValues(forKeys: resourceKeys)
+    return kind(of: url, values: values)
+  }
+
   @concurrent
   static func contents(at url: URL, showHidden: Bool) async throws -> [(url: URL, kind: Kind)] {
     try Task.checkCancellation()
@@ -118,8 +142,7 @@ final class WorkspaceNode: NSObject {
 
     let items = try urls.map { url -> (url: URL, kind: Kind) in
       try Task.checkCancellation()
-      let values = try url.resourceValues(forKeys: resourceKeys)
-      return (url, kind(of: url, values: values))
+      return (url, try kind(of: url))
     }
 
     try Task.checkCancellation()

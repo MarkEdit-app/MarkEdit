@@ -135,8 +135,8 @@ extension EditorViewController {
     var introduced = AppPreferences.Window.introducedToolbarItemIDs
     let previous = introduced
 
-    // Keep extension items on the editor side of the sidebar divider
-    let offset = toolbar.itemIdentifiers.firstIndex(of: .sidebarTrackingSeparator).map { $0 + 1 } ?? 0
+    // Keep extension items after the workspace controls
+    let offset = toolbar.itemIdentifiers.firstIndex(of: .workspaceHistory).map { $0 + 1 } ?? 0
     var insertionIndex = offset + toolbar.items.dropFirst(offset).prefix {
       ExtensionToolbarController.id(for: $0.itemIdentifier) != nil
     }.count
@@ -178,7 +178,7 @@ extension EditorViewController: NSToolbarDelegate {
 
     // Only the leading flexible space belongs to the sidebar
     let isSidebarSpacer = item.itemIdentifier == .flexibleSpace && index == 0
-    if isSidebarSpacer || WorkspaceViewController.sidebarControls.contains(item.itemIdentifier) {
+    if isSidebarSpacer || NSToolbarItem.Identifier.sidebarControls.contains(item.itemIdentifier) {
       item.isHidden = document?.workspace == nil
       return
     }
@@ -195,7 +195,11 @@ extension EditorViewController: NSToolbarDelegate {
     item.extensionToolbarController?.didInsert(into: toolbar)
   }
 
-  func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+  func toolbar(
+    _ toolbar: NSToolbar,
+    itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
+    willBeInsertedIntoToolbar flag: Bool
+  ) -> NSToolbarItem? {
     let item: NSToolbarItem? = {
       switch itemIdentifier {
       case .tableOfContents: return tableOfContentsItem
@@ -214,6 +218,7 @@ extension EditorViewController: NSToolbarDelegate {
       case .statistics: return statisticsItem
       case .shareDocument: return shareDocumentItem
       case .copyPandocCommand: return copyPandocCommandItem
+      case .workspaceHistory: return workspaceHistoryItem
       default:
         if let spec = extensionItem(with: itemIdentifier) {
           return ExtensionToolbarController.makeToolbarItem(spec: spec, editor: self)
@@ -247,11 +252,11 @@ extension EditorViewController: NSToolbarDelegate {
   }
 
   func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-    WorkspaceViewController.sidebarItems + NSToolbarItem.Identifier.defaultItems
+    NSToolbarItem.Identifier.sidebarItems + NSToolbarItem.Identifier.defaultItems
   }
 
   func toolbarImmovableItemIdentifiers(_ toolbar: NSToolbar) -> Set<NSToolbarItem.Identifier> {
-    Set(WorkspaceViewController.sidebarControls)
+    Set(NSToolbarItem.Identifier.sidebarControls)
   }
 
   func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -264,7 +269,7 @@ extension EditorViewController: NSToolbarDelegate {
     }
 
     return [
-      WorkspaceViewController.sidebarControls,
+      NSToolbarItem.Identifier.sidebarControls,
       NSToolbarItem.Identifier.allItems,
       AppRuntimeConfig.customToolbarItems.map(\.identifier),
       registered,
@@ -404,6 +409,11 @@ private extension EditorViewController {
 
   var copyPandocCommandItem: NSToolbarItem {
     .with(identifier: .copyPandocCommand, menu: NSApp.appDelegate?.copyPandocCommandMenu?.copiedMenu)
+  }
+
+  var workspaceHistoryItem: NSToolbarItem {
+    // Standalone editors share the toolbar configuration, but hide the workspace controls
+    document?.workspace?.makeHistoryItem() ?? NSToolbarItem(itemIdentifier: .workspaceHistory)
   }
 
   func updateTableOfContentsMenu(_ menu: NSMenu) async {

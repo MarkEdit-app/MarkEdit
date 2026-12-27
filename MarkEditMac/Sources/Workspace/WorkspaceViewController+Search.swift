@@ -170,6 +170,7 @@ private extension WorkspaceViewController {
       }
     }
 
+    let wasUpdating = isUpdatingOutline
     isUpdatingOutline = true
     filterChildren(of: root)
     searchMatches = matches
@@ -188,12 +189,8 @@ private extension WorkspaceViewController {
     }
 
     outline.selectRowIndexes(IndexSet(rows), byExtendingSelection: false)
-    isUpdatingOutline = false
-
-    // A rename can update the tree before the new name has been searched
-    if let pendingReveal {
-      reveal(pendingReveal.url, rename: pendingReveal.rename, expand: pendingReveal.expand)
-    }
+    isUpdatingOutline = wasUpdating
+    pendingReveal?() // Renaming can update the tree before the new name has been searched
   }
 
   // Reloading the outline ends inline editing and commits the unfinished filename
