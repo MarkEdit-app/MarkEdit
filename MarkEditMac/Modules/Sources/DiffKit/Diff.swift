@@ -35,6 +35,18 @@ public enum Diff {
   }
 
   public static func compute(oldValue: String, newValue: String, mode: Mode) -> [Result] {
+    if oldValue == newValue {
+      return newValue.isEmpty ? [] : [Result(.unchanged, newValue)]
+    }
+
+    if oldValue.isEmpty {
+      return [Result(.added, newValue)]
+    }
+
+    if newValue.isEmpty {
+      return [Result(.removed, oldValue)]
+    }
+
     let tokens = mode.tokens(in: newValue)
     var old = mode.tokens(in: oldValue)[...]
     var new = tokens[...]
