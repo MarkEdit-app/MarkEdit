@@ -98,9 +98,6 @@ let package = Package(
     .target(
       name: "DiffKit",
       path: "Sources/DiffKit",
-      resources: [
-        .process("Resources"),
-      ],
       plugins: [
         .plugin(name: "SwiftLint", package: "MarkEditTools"),
       ]
@@ -169,6 +166,7 @@ let package = Package(
         "QuickSearchUI",
         "QuickSearchCore",
         "AppKitExtensions",
+        "DiffKit",
         "ExtensionCore",
         "FileDrop",
         "Statistics",

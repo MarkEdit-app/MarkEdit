@@ -9,22 +9,18 @@ import DiffKit
 
 extension Diff.Result {
   var textColor: NSColor {
-    if added {
-      return .addedText
-    } else if removed {
-      return .removedText
-    } else {
-      return .labelColor
+    switch change {
+    case .unchanged: .labelColor
+    case .added: .addedText
+    case .removed: .removedText
     }
   }
 
   var backgroundColor: NSColor? {
-    if added {
-      return .addedBackground
-    } else if removed {
-      return .removedBackground
-    } else {
-      return nil
+    switch change {
+    case .unchanged: nil
+    case .added: .addedBackground
+    case .removed: .removedBackground
     }
   }
 }
@@ -33,8 +29,8 @@ extension Diff.Result {
 extension [Diff.Result] {
   var counterText: NSAttributedString {
     let text = NSMutableAttributedString(string: "")
-    let addedCount = count { $0.added }
-    let removedCount = count { $0.removed }
+    let addedCount = count { $0.change == .added }
+    let removedCount = count { $0.change == .removed }
 
     if addedCount > 0 {
       text.append(NSAttributedString(
@@ -81,11 +77,7 @@ extension [Diff.Result] {
     for result in self {
       let lines = result.value.components(separatedBy: .newlines)
       for (index, line) in lines.enumerated() {
-        text.append(Diff.Result(
-          value: line,
-          added: result.added,
-          removed: result.removed
-        ).attributedText)
+        text.append(Diff.Result(result.change, line).attributedText)
 
         if index < lines.count - 1 {
           text.append(NSAttributedString(string: "\n", attributes: [.font: Constants.font]))
@@ -111,7 +103,7 @@ private extension Diff.Result {
       attributes[.backgroundColor] = backgroundColor
     }
 
-    if removed {
+    if change == .removed {
       attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
       attributes[.strikethroughColor] = NSColor.removedText
     }

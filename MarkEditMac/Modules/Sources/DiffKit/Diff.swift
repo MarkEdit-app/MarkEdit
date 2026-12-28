@@ -5,12 +5,10 @@
 //
 
 import Foundation
-import JavaScriptCore
+import NaturalLanguage
 
 /**
- Swift wrapper of [jsdiff](https://github.com/kpdecker/jsdiff).
-
- It implements the Myers diff algorithm, and our minimized version is just 8 KB.
+ Compares two texts by line, word, or character and groups adjacent changes of the same kind.
  */
 @MainActor
 public enum Diff {
@@ -20,70 +18,127 @@ public enum Diff {
     case chars
   }
 
-  public struct Result {
-    public let value: String
-    public let added: Bool
-    public let removed: Bool
+  public enum Change {
+    case unchanged
+    case added
+    case removed
+  }
 
-    public init(value: String, added: Bool, removed: Bool) {
+  public struct Result: Equatable {
+    public let change: Change
+    public fileprivate(set) var value: String
+
+    public init(_ change: Change, _ value: String) {
+      self.change = change
       self.value = value
-      self.added = added
-      self.removed = removed
     }
   }
 
   public static func compute(oldValue: String, newValue: String, mode: Mode) -> [Result] {
-    let noDiff = {
-      [Result(value: oldValue, added: false, removed: false)]
+    let tokens = mode.tokens(in: newValue)
+    var old = mode.tokens(in: oldValue)[...]
+    var new = tokens[...]
+
+    // Trim matching ends so a single insertion or deletion never needs a quadratic diff
+    while let first = old.first, first == new.first {
+      old.removeFirst()
+      new.removeFirst()
     }
 
-    guard let util = context?.objectForKeyedSubscript("window") else {
-      assertionFailure("Failed to get the diffUtil object")
-      return noDiff()
+    while let last = old.last, last == new.last {
+      old.removeLast()
+      new.removeLast()
     }
 
-    guard let results = (util.invokeMethod(
-      "diff\(mode.rawValue.capitalized)", // diffLines, diffWords, diffChars
-      withArguments: [oldValue, newValue]
-    )).toArray() as? [[String: Any]] else {
-      assertionFailure("Failed to invoke the diff method")
-      return noDiff()
-    }
-
-    return results.compactMap { result in
-      guard let value = result["value"] as? String else {
-        assertionFailure("Missing value from result: \(result)")
-        return nil
+    var results: [Result] = []
+    let append = { (change: Change, value: String) in
+      guard !value.isEmpty else {
+        return
       }
 
-      return Result(
-        value: value,
-        added: result["added"] as? Bool == true,
-        removed: result["removed"] as? Bool == true
-      )
+      if results.last?.change == change {
+        results[results.count - 1].value += value
+      } else {
+        results.append(Result(change, value))
+      }
+    }
+
+    append(.unchanged, tokens[..<new.startIndex].joined())
+    if old.isEmpty || new.isEmpty {
+      append(.removed, old.joined())
+      append(.added, new.joined())
+    } else {
+      compare(old, new, append: append)
+    }
+
+    append(.unchanged, tokens[new.endIndex...].joined())
+    return results
+  }
+}
+
+// MARK: - Private
+
+private extension Diff {
+  static func compare(
+    _ old: ArraySlice<String>,
+    _ new: ArraySlice<String>,
+    append: (Change, String) -> Void
+  ) {
+    let changes = new.difference(from: old)
+    var removals = changes.removals[...]
+    var insertions = changes.insertions[...]
+    var oldIndex = 0
+    var newIndex = 0
+
+    // Change offsets are relative to each slice, not the original token arrays
+    while oldIndex < old.count || newIndex < new.count {
+      if case .remove(oldIndex, let token, _)? = removals.first {
+        append(.removed, token)
+        removals.removeFirst()
+        oldIndex += 1
+      } else if case .insert(newIndex, let token, _)? = insertions.first {
+        append(.added, token)
+        insertions.removeFirst()
+        newIndex += 1
+      } else {
+        append(.unchanged, new[new.startIndex + newIndex])
+        oldIndex += 1
+        newIndex += 1
+      }
     }
   }
+}
 
-  // MARK: - Private
-
-  private static let context: JSContext? = {
-    let context = JSContext()
-    assert(context != nil, "Failed to initiate JSContext")
-
-    context?.evaluateScript("var window = {};\n" + {
-      guard let url = Bundle.module.url(forResource: "diff", withExtension: "js") else {
-        assertionFailure("Failed to load diff.js")
-        return ""
+private extension Diff.Mode {
+  func tokens(in text: String) -> [String] {
+    switch self {
+    case .lines:
+      var lines: [String] = []
+      text.enumerateSubstrings(
+        in: text.startIndex...,
+        options: [.byLines, .substringNotRequired]
+      ) { _, _, range, _ in
+        lines.append(String(text[range]))
       }
 
-      guard let data = try? Data(contentsOf: url) else {
-        assertionFailure("Failed to decode diff.js")
-        return ""
+      return lines
+    case .words:
+      let tagger = NLTagger(tagSchemes: [.tokenType])
+      tagger.string = text
+
+      var words: [String] = []
+      tagger.enumerateTags(
+        in: text.startIndex..<text.endIndex,
+        unit: .word,
+        scheme: .tokenType
+      ) { _, range in
+        words.append(String(text[range]))
+        return true
       }
 
-      return String(data: data, encoding: .utf8) ?? ""
-    }())
-
-    return context
-  }()
+      return words
+    case .chars:
+      return text.map(String.init)
+    }
+  }
 }
