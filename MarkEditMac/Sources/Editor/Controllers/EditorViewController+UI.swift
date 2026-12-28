@@ -20,13 +20,18 @@ extension EditorViewController {
   }
 
   func setUp() {
+    // Show the native editor immediately without forcing a scheduled workspace preload
+    let webView = document?.workspace == nil ? self.webView : webViewIfLoaded
     let wrapper = NSView(frame: CGRect(x: 0, y: 0, width: 720, height: 480))
     self.view = wrapper
 
     wrapper.addSubview(modernBackgroundView)
     wrapper.addSubview(findPanel)
     wrapper.addSubview(replacePanel)
-    wrapper.addSubview(webView)
+    if let webView {
+      wrapper.addSubview(webView)
+    }
+
     wrapper.addSubview(statusView)
 
     // View order matters
@@ -216,6 +221,10 @@ extension EditorViewController {
   }
 
   func layoutWebView(animated: Bool = false) {
+    guard let webView = webViewIfLoaded else {
+      return
+    }
+
     // Move the view instead of changing its height,
     // because resizing would introduce unnecessary updates,
     // which results in sluggish animation.

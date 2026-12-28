@@ -390,6 +390,14 @@ extension EditorDocument {
 // MARK: - Reading and Writing
 
 extension EditorDocument {
+  func waitForFileReads() async {
+    await withCheckedContinuation { continuation in
+      pendingFileReads.notify(queue: .main) {
+        continuation.resume()
+      }
+    }
+  }
+
   override func data(ofType typeName: String) throws -> Data {
     encodedData(stringValue)
   }
@@ -581,12 +589,7 @@ extension EditorDocument {
     // For now let's just print plain text,
     // we don't expect printing to be used a lot.
     Task { @MainActor in
-      await withCheckedContinuation { continuation in
-        pendingFileReads.notify(queue: .main) {
-          continuation.resume()
-        }
-      }
-
+      await waitForFileReads()
       let operation = await EditorDocumentPrinter.makeOperation(
         printInfo: printInfo,
         settings: printSettings,

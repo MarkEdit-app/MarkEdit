@@ -131,7 +131,7 @@ extension WorkspaceViewController {
       }
 
       do {
-        try await openMember(at: url, request: request, preview: preview)
+        try await openMember(at: url, request: request, preview: preview, waitForEditor: false)
       } catch is CancellationError {
         // Superseded by a more recent selection or cancelled in the save sheet
       } catch {
@@ -253,7 +253,13 @@ extension WorkspaceViewController {
 // MARK: - Private
 
 private extension WorkspaceViewController {
-  func openMember(at url: URL, request: Int, preview: Bool = false, inNewTab: Bool = false) async throws {
+  func openMember(
+    at url: URL,
+    request: Int,
+    preview: Bool = false,
+    inNewTab: Bool = false,
+    waitForEditor: Bool = true
+  ) async throws {
     guard request == selectionID, !isClosing,
           let workspace = document, view.window?.attachedSheet == nil else {
       throw CancellationError()
@@ -277,7 +283,7 @@ private extension WorkspaceViewController {
       }
     }
 
-    let (document, alreadyOpen) = try await controller.openEditorDocument(at: url)
+    let (document, alreadyOpen) = try await controller.openEditorDocument(at: url, waitForPreload: waitForEditor)
     guard !isClosing, request == selectionID || pendingURL == target else {
       if !alreadyOpen && document.workspace == nil && document.windowControllers.isEmpty {
         document.isTerminating = true
@@ -323,7 +329,13 @@ private extension WorkspaceViewController {
       }
     }
 
-    await editor.waitUntilEditorReset()
+    if waitForEditor {
+      await editor.waitUntilEditorReset()
+    } else if !document.isContentReady {
+      // The selected file must be safe to save, but WebKit can render after activation
+      await document.waitForFileReads()
+    }
+
     try Task.checkCancellation()
 
     guard !isClosing, request == selectionID, document.workspace === self else {
