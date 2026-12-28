@@ -108,7 +108,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
   }
 
   func windowDidBecomeKey(_ notification: Notification) {
-    (contentViewController as? WorkspaceViewController)?.updateEditedState()
+    if let tab = contentViewController as? WorkspaceViewController {
+      tab.document?.didSelectTab(tab)
+      tab.updateEditedState()
+    }
 
     if needsUpdateFocus {
       editorViewController?.refreshEditFocus()

@@ -13,10 +13,7 @@ import SharedUI
 import SwiftUI
 
 final class WorkspaceViewController: NSSplitViewController {
-  static let sidebarControls: [NSToolbarItem.Identifier] = [.toggleSidebar, .sidebarTrackingSeparator]
-  static let sidebarItems: [NSToolbarItem.Identifier] = [.flexibleSpace] + sidebarControls
-  static let openExternallyItem = NSToolbarItem.Identifier("OpenExternally")
-
+  let tabID = UUID()
   let root: WorkspaceNode
   let outline = WorkspaceOutlineView()
   let searchField = WorkspaceSearchField()
@@ -27,6 +24,7 @@ final class WorkspaceViewController: NSSplitViewController {
   var selectionID = 0
   var pendingURL: URL?
   var pendingFocusURL: URL?
+  var pendingHistoryID: UUID?
   var reopenTask: Task<Void, Never>?
 
   var isClosing = false
@@ -35,7 +33,7 @@ final class WorkspaceViewController: NSSplitViewController {
 
   var isUpdatingOutline = false
   var refreshTask: Task<Void, Never>?
-  var pendingReveal: (url: URL, rename: Bool, expand: Bool)?
+  var pendingReveal: (() -> Void)?
 
   var searchTask: Task<Void, Never>?
   var searchMatches: [URL: WorkspaceNode.SearchMatch]?
@@ -134,7 +132,7 @@ extension WorkspaceViewController {
     }
   }
 
-  func updateDetail() {
+  func updateDetail(fromHistory: Bool = false) {
     let editor = currentEditor
     let previous = detail.children.first as? EditorViewController
     let keepFocus = searchField.currentEditor() != nil
@@ -173,7 +171,7 @@ extension WorkspaceViewController {
     }
 
     view.window?.windowController?.synchronizeWindowTitleWithDocumentName()
-    reveal(visibleURL)
+    reveal(visibleURL, fromHistory: fromHistory)
   }
 
   func updateColors(_ theme: AppTheme, backgroundColor: NSColor? = nil) {
@@ -197,14 +195,6 @@ extension WorkspaceViewController {
     } else {
       outline.backgroundColor = tint ?? .clear
     }
-  }
-
-  func makeWorkspaceToolbar() -> NSToolbar {
-    let identifier = previewURL == nil ? "WorkspaceToolbar" : "WorkspacePreviewToolbar"
-    let toolbar = NSToolbar(identifier: identifier)
-    toolbar.displayMode = .iconOnly
-    toolbar.delegate = self
-    return toolbar
   }
 
   func openDefaultFile(matching matches: @escaping (URL) -> Bool, encoding: EditorTextEncoding?) {
@@ -242,34 +232,5 @@ extension WorkspaceViewController {
 
       try await tab.openMember(at: file.url)
     }
-  }
-}
-
-// MARK: - NSToolbarDelegate
-
-extension WorkspaceViewController: NSToolbarDelegate {
-  func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-    Self.sidebarItems + (previewURL == nil ? [] : [.flexibleSpace, Self.openExternallyItem])
-  }
-
-  func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-    toolbarDefaultItemIdentifiers(toolbar)
-  }
-
-  func toolbar(
-    _ toolbar: NSToolbar,
-    itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
-    willBeInsertedIntoToolbar flag: Bool
-  ) -> NSToolbarItem? {
-    guard itemIdentifier == Self.openExternallyItem, let url = previewURL else {
-      return nil
-    }
-
-    let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-    item.label = externalOpenTitle(for: url)
-    item.target = self
-    item.action = #selector(openPreviewExternally)
-    item.view = NSButton(title: item.label, target: self, action: item.action)
-    return item
   }
 }

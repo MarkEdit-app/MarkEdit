@@ -99,6 +99,9 @@ enum Localized {
     static let statistics = String(localized: "Statistics", bundle: .appStrings, comment: "Toolbar item to show statistics")
     static let shareDocument = String(localized: "Share this document", bundle: .appStrings, comment: "Toolbar item to share the document")
     static let copyPandocCommand = String(localized: "Copy Pandoc Command", bundle: .appStrings, comment: "Toolbar item to copy pandoc command")
+    static let workspaceHistory = String(localized: "Go Back / Go Forward", bundle: .appStrings, comment: "Toolbar group for workspace file navigation")
+    static let goBack = String(localized: "Go Back", bundle: .appStrings, comment: "Go to the previous file in workspace history")
+    static let goForward = String(localized: "Go Forward", bundle: .appStrings, comment: "Go to the next file in workspace history")
   }
 
   enum Search {
@@ -295,6 +298,8 @@ enum Icons {
   static let characterCursorIbeam = "character.cursor.ibeam"
   static let chartPie = "chart.pie"
   static let checkmarkSeal = "checkmark.seal.fill"
+  static let chevronBackward = "chevron.backward"
+  static let chevronForward = "chevron.forward"
   static let clock = "clock"
   static let cupAndHeatWaves = "cup.and.heat.waves"
   static let curlybracesSquare = "curlybraces.square"

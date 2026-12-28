@@ -13,23 +13,9 @@ extension WorkspaceViewController {
   func openItem(_ node: WorkspaceNode, target: OpenDocumentTarget) async throws {
     let url = node.url
     if node.kind == .asset {
-      guard let document, let window = view.window, !isClosing else {
-        throw CancellationError()
-      }
-
-      cancelPendingSelection()
-      if visibleURL == nil {
-        activate(nil, preview: url)
-      } else {
-        try await document.openTab(relativeTo: window) { tab in
-          tab.activate(nil, preview: url)
-        }
-      }
-
-      return
-    }
-
-    if node.isFolder {
+      let request = beginSelection()
+      try await openPreview(at: url, request: request, inNewTab: visibleURL != nil)
+    } else if node.isFolder {
       guard let controller = NSDocumentController.shared as? AppDocumentController else {
         throw CocoaError(.fileReadUnknown)
       }

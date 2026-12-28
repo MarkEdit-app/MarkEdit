@@ -10,12 +10,15 @@ import MarkEditCore
 import MarkEditKit
 
 final class WorkspaceDocument: NSDocument {
-  // One file presenter for the folder, one independent browser per native tab
+  // Tabs share the folder and navigation history, but each owns its editors and sidebar
   var tabs: [WorkspaceViewController] {
     windowControllers.compactMap { $0.contentViewController as? WorkspaceViewController }
   }
 
+  var history = WorkspaceHistory()
   var detachedFileAccess: DetachedFileAccess?
+
+  private(set) weak var selectedTab: WorkspaceViewController?
   private var defaultFileEncoding: EditorTextEncoding?
   private var selectionObservation: NSKeyValueObservation?
   private var reviewingTermination = false {
@@ -129,8 +132,16 @@ final class WorkspaceDocument: NSDocument {
       }
     }
 
-    tab?.workspaceDidClose()
+    if let tab {
+      removeEmptyTabVisits(for: tab)
+      tab.workspaceDidClose()
+    }
+
     super.removeWindowController(windowController)
+
+    if selectedTab === tab, let activeTab {
+      didSelectTab(activeTab)
+    }
 
     if windowControllers.count < 2 {
       selectionObservation = nil
@@ -143,6 +154,47 @@ final class WorkspaceDocument: NSDocument {
     tabs.forEach { $0.workspaceDidClose() }
     super.close()
     detachedFileAccess = nil
+  }
+}
+
+// MARK: - History
+
+extension WorkspaceDocument {
+  func didSelectTab(_ tab: WorkspaceViewController) {
+    guard tab.document === self, !tab.isClosing, selectedTab !== tab else {
+      return
+    }
+
+    selectedTab = tab
+    recordVisit(in: tab)
+  }
+
+  func cancelHistoryNavigation() {
+    // The tab retaining an edited file may be handling a jump requested by another tab
+    for tab in tabs where tab.pendingHistoryID != nil {
+      tab.cancelPendingSelection()
+    }
+  }
+
+  func recordVisit(in tab: WorkspaceViewController, historyID: UUID? = nil) {
+    guard tab.document === self, !tab.isClosing else {
+      return
+    }
+
+    // Only a deliberate history jump can activate a background tab
+    if historyID == nil, let selectedTab, selectedTab !== tab {
+      return
+    }
+
+    cancelHistoryNavigation()
+    selectedTab = tab
+    history.visit(tab.historyLocation, id: historyID)
+    tab.view.window?.toolbar?.validateVisibleItems()
+  }
+
+  func removeEmptyTabVisits(for tab: WorkspaceViewController) {
+    let pendingID = tabs.first { $0.pendingHistoryID != nil }?.pendingHistoryID
+    history.removeEmptyTab(tab.tabID, preserving: pendingID)
   }
 }
 
@@ -239,7 +291,13 @@ private extension WorkspaceDocument {
 
   func observeSelection(in group: NSWindowTabGroup?) {
     // A native tab can become selected without becoming key, e.g. while the app is inactive
-    selectionObservation = group?.observe(\.selectedWindow, options: .initial) { [weak self] _, _ in
+    selectionObservation = group?.observe(\.selectedWindow, options: .initial) { [weak self] group, _ in
+      MainActor.assumeIsolated {
+        if let tab = group.selectedWindow?.contentViewController as? WorkspaceViewController {
+          self?.didSelectTab(tab)
+        }
+      }
+
       Task { @MainActor in
         self?.updateEditedState()
       }
@@ -264,6 +322,12 @@ private extension WorkspaceDocument {
     Task {
       for tab in tabs {
         guard await tab.reviewForClose() else {
+          // AppKit may have selected the sheet's tab while it was closing
+          if let activeTab {
+            selectedTab = activeTab
+            recordVisit(in: activeTab)
+          }
+
           return reply(target, selector, self, false, contextInfo)
         }
       }

@@ -42,8 +42,13 @@ extension WorkspaceViewController {
 
     refresh()
     if containsFile(url) {
+      document?.history.refreshReferences(to: url)
       guard currentEditor?.document === member else {
         return
+      }
+
+      if document?.selectedTab === self {
+        document?.history.updateCurrentURL(url)
       }
 
       view.window?.windowController?.synchronizeWindowTitleWithDocumentName()
@@ -63,29 +68,16 @@ extension WorkspaceViewController {
   }
 
   func containsFile(_ url: URL) -> Bool {
-    guard let root = document?.fileURL?.resolvingSymlinksInPath().standardizedFileURL,
+    guard let root = document?.fileURL,
           url.isFileURL, url.host?.isEmpty != false else {
       return false
     }
 
     let file = url.resolvingSymlinksInPath().standardizedFileURL
-    guard file.pathComponents.starts(with: root.pathComponents),
-          file.pathComponents.count > root.pathComponents.count,
-          !file.hasDirectoryPath, FileManager.default.fileExists(atPath: file.path),
-          !file.isBinaryFile else {
-      return false
-    }
-
-    var parent = file.deletingLastPathComponent()
-    while parent.pathComponents.count > root.pathComponents.count {
-      if !parent.hasTextBundleExtension && NSWorkspace.shared.isFilePackage(atPath: parent.path) {
-        return false
-      }
-
-      parent.deleteLastPathComponent()
-    }
-
-    return true
+    return !file.hasDirectoryPath
+      && WorkspaceNode.isMember(file, of: root)
+      && FileManager.default.fileExists(atPath: file.path)
+      && !file.isBinaryFile
   }
 
   func memberURL(for link: String, from document: EditorDocument) -> URL? {
@@ -119,19 +111,27 @@ extension WorkspaceViewController {
     selectionID += 1
     pendingURL = nil
     pendingFocusURL = nil
+    pendingHistoryID = nil
   }
 
-  func selectFile(_ url: URL, preview: Bool = false) {
+  func beginSelection(historyID: UUID? = nil) -> Int {
     cancelPendingSelection()
-    let request = selectionID
+    document?.cancelHistoryNavigation()
+    pendingHistoryID = historyID
+    return selectionID
+  }
+
+  func selectFile(_ url: URL, preview: Bool = false, historyID: UUID? = nil) {
+    let request = beginSelection(historyID: historyID)
     Task {
-      do {
-        if preview {
-          try await prepareToSwitch(request: request)
-          activate(nil, preview: url)
-        } else {
-          try await openMember(at: url, request: request)
+      defer {
+        if request == selectionID {
+          pendingHistoryID = nil
         }
+      }
+
+      do {
+        try await openMember(at: url, request: request, preview: preview)
       } catch is CancellationError {
         // Superseded by a more recent selection or cancelled in the save sheet
       } catch {
@@ -146,8 +146,9 @@ extension WorkspaceViewController {
   }
 
   func openMember(at url: URL, inNewTab: Bool = false, reuseEmptyTab: Bool = true) async throws {
-    cancelPendingSelection()
-    try await openMember(at: url, request: selectionID, inNewTab: inNewTab, reuseEmptyTab: reuseEmptyTab)
+    let request = beginSelection()
+    let needsNewTab = inNewTab && (!reuseEmptyTab || visibleURL != nil)
+    try await openMember(at: url, request: request, inNewTab: needsNewTab)
   }
 
   func showMember(_ document: EditorDocument) {
@@ -161,12 +162,24 @@ extension WorkspaceViewController {
   }
 
   func activate(_ editor: EditorViewController?, preview: URL? = nil) {
+    let historyID = pendingHistoryID
     cancelPendingSelection()
+    let wasEmpty = visibleURL == nil
     let previous = currentEditor?.document
     currentEditor = editor
     previewURL = preview
-    updateDetail()
+    document?.recordVisit(in: self, historyID: historyID)
+
+    if wasEmpty, visibleURL != nil {
+      document?.removeEmptyTabVisits(for: self)
+    }
+
+    updateDetail(fromHistory: historyID != nil)
     updateEditedState()
+
+    if historyID != nil {
+      view.window?.makeKeyAndOrderFront(nil)
+    }
 
     if let previous {
       closeIfInactive(previous)
@@ -198,20 +211,65 @@ extension WorkspaceViewController {
   }
 }
 
+// MARK: - History
+
+extension WorkspaceViewController {
+  var historyLocation: WorkspaceHistory.Location {
+    if let visibleURL {
+      return .file(visibleURL.standardizedFileURL)
+    }
+
+    return .emptyTab(tabID)
+  }
+
+  func navigate(to target: WorkspaceHistory.Destination) {
+    guard let document else {
+      return
+    }
+
+    if let tab = (document.tabs.first { $0.historyLocation == target.location }),
+       let window = tab.view.window, !tab.isClosing {
+      cancelPendingSelection()
+      if tab !== self {
+        tab.cancelPendingSelection()
+      }
+
+      // Commit before AppKit reports the tab change so it doesn't start a new branch
+      document.recordVisit(in: tab, historyID: target.id)
+      window.makeKeyAndOrderFront(nil)
+      if let url = tab.visibleURL {
+        tab.reveal(url, fromHistory: true)
+      }
+
+      return
+    }
+
+    if let url = target.location.url {
+      selectFile(url, preview: target.preview, historyID: target.id)
+    }
+  }
+}
+
 // MARK: - Private
 
 private extension WorkspaceViewController {
-  func openMember(at url: URL, request: Int, inNewTab: Bool = false, reuseEmptyTab: Bool = true) async throws {
+  func openMember(at url: URL, request: Int, preview: Bool = false, inNewTab: Bool = false) async throws {
     guard request == selectionID, !isClosing,
           let workspace = document, view.window?.attachedSheet == nil else {
       throw CancellationError()
     }
 
-    guard containsFile(url), let controller = NSDocumentController.shared as? AppDocumentController else {
+    guard preview || containsFile(url), let controller = NSDocumentController.shared as? AppDocumentController else {
       throw CocoaError(.fileReadNoPermission)
     }
 
-    let target = url.resolvingSymlinksInPath()
+    let target = preview ? url : url.resolvingSymlinksInPath()
+    if preview || target.isImageFile, !(controller.document(for: target) is EditorDocument) {
+      // SVG is both text and an image,
+      // prefer Quick Look unless a rename left a live editor.
+      return try await openPreview(at: target, request: request, inNewTab: inNewTab)
+    }
+
     pendingURL = target
     defer {
       if request == selectionID {
@@ -232,6 +290,11 @@ private extension WorkspaceViewController {
     if alreadyOpen && document.workspace !== self {
       guard request == selectionID else {
         throw CancellationError()
+      }
+
+      if let pendingHistoryID, let owner = document.workspace, owner.document === workspace {
+        owner.selectFile(target, historyID: pendingHistoryID)
+        return
       }
 
       if inNewTab, document.isRetainedWorkspaceMember, let editor = document.hostViewController {
@@ -273,7 +336,7 @@ private extension WorkspaceViewController {
     }
 
     if editor !== currentEditor {
-      if inNewTab, !reuseEmptyTab || currentEditor != nil || previewURL != nil {
+      if inNewTab {
         guard let window = view.window else {
           throw CancellationError()
         }

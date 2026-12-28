@@ -11,6 +11,21 @@ import MarkEditKit
 import QuickLookUI
 
 extension WorkspaceViewController {
+  func openPreview(at url: URL, request: Int, inNewTab: Bool = false) async throws {
+    if inNewTab {
+      guard let document, let window = view.window, !isClosing else {
+        throw CancellationError()
+      }
+
+      try await document.openTab(relativeTo: window) { tab in
+        tab.activate(nil, preview: url)
+      }
+    } else {
+      try await prepareToSwitch(request: request)
+      activate(nil, preview: url)
+    }
+  }
+
   func updatePreview(_ url: URL?) {
     // Bridging a file reference to Swift URL converts it back to a fixed path
     previewReference = url.flatMap {
@@ -40,11 +55,15 @@ extension WorkspaceViewController {
       ])
 
       previewView = preview
-    } else if let item = (view.window?.toolbar?.items.first {
-      $0.itemIdentifier == Self.openExternallyItem
-    }) {
-      item.label = externalOpenTitle(for: url)
-      (item.view as? NSButton)?.title = item.label
+    } else {
+      document?.history.refreshReferences(to: url)
+
+      if let item = (view.window?.toolbar?.items.first {
+        $0.itemIdentifier == .openExternally
+      }) {
+        item.label = externalOpenTitle(for: url)
+        (item.view as? NSButton)?.title = item.label
+      }
     }
 
     previewView?.previewItem = url as NSURL

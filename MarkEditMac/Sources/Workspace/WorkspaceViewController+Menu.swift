@@ -13,6 +13,15 @@ extension WorkspaceViewController: NSMenuDelegate {
   func menuNeedsUpdate(_ menu: NSMenu) {
     menu.removeAllItems()
 
+    let identifier = menu.identifier.map {
+      NSToolbarItem.Identifier($0.rawValue)
+    }
+
+    if identifier == .goBack || identifier == .goForward {
+      updateHistoryMenu(menu, forward: identifier == .goForward)
+      return
+    }
+
     let row = outline.clickedRow
     let clicked = outline.item(atRow: row) as? WorkspaceNode
     let items: [WorkspaceNode]
@@ -190,6 +199,39 @@ private extension WorkspaceViewController {
 
       workspace.reveal(url, rename: true)
       workspace.loadChildren(of: parent)
+    }
+  }
+
+  func updateHistoryMenu(_ menu: NSMenu, forward: Bool) {
+    guard let document else {
+      return
+    }
+
+    let revision = document.history.revision
+    let destinations = document.history.destinations(forward: forward, in: root.url)
+    let urls = destinations.compactMap(\.location.url)
+
+    for destination in destinations {
+      let url = destination.location.url ?? root.url
+      let title = destination.location.url?.displayTitle(among: urls)
+        ?? document.displayName
+        ?? root.url.localizedName
+
+      let item = menu.addItem(withTitle: title) { [weak self] in
+        guard let self, let document = self.document, document.history.revision == revision,
+              let target = document.history.destination(id: destination.id, in: root.url) else {
+          return
+        }
+
+        navigate(to: target)
+      }
+
+      item.toolTip = url.path
+      item.image = NSWorkspace.shared.icon(forFile: url.path).resized(
+        with: CGSize(width: 16, height: 16)
+      )
+
+      item.ensureImageVisibility()
     }
   }
 }
