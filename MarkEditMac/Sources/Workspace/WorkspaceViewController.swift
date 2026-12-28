@@ -140,7 +140,10 @@ extension WorkspaceViewController {
 
     if previous !== editor {
       previous?.removeFloatingUIElements()
-      previous?.bridge.core.handleFocusLost()
+      if let previous, previous.hasFinishedLoading {
+        previous.bridge.core.handleFocusLost()
+      }
+
       previous?.view.removeFromSuperview()
       previous?.removeFromParent()
 

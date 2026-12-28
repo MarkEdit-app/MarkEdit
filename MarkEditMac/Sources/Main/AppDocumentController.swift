@@ -270,11 +270,14 @@ extension AppDocumentController {
     try await document.makeAndShowEditorWindow(target: target, relativeTo: sourceWindow)
   }
 
-  func openEditorDocument(at url: URL) async throws -> (document: EditorDocument, alreadyOpen: Bool) {
+  func openEditorDocument(
+    at url: URL,
+    waitForPreload: Bool = true
+  ) async throws -> (document: EditorDocument, alreadyOpen: Bool) {
     let url = url.resolvingSymlinksInPath()
     if document(for: url) == nil {
       try url.ensureCanOpenInternally()
-      if !ApplicationEnvironment.isRunningTests {
+      if waitForPreload, !ApplicationEnvironment.isRunningTests {
         await EditorPreloader.shared.prepareViewController()
       }
     }

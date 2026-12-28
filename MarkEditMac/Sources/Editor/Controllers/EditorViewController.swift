@@ -86,7 +86,24 @@ final class EditorViewController: NSViewController {
     return view
   }()
 
-  private(set) lazy var webView: WKWebView = {
+  private(set) var webViewIfLoaded: WKWebView?
+  var webView: WKWebView {
+    if let webViewIfLoaded {
+      return webViewIfLoaded
+    }
+
+    let webView = makeWebView()
+    webViewIfLoaded = webView
+
+    if let view = viewIfLoaded {
+      view.addSubview(webView, positioned: .below, relativeTo: statusView)
+      layoutWebView()
+    }
+
+    return webView
+  }
+
+  private func makeWebView() -> WKWebView {
     let installed = AppCustomization.isSafeMode ? [] : ExtensionConfig.installed
     let scriptContexts = AppCustomization.userScripts(installed: installed).map { script in
       (
@@ -177,7 +194,7 @@ final class EditorViewController: NSViewController {
     }
 
     return webView
-  }()
+  }
 
   private(set) lazy var completionContext = {
     TextCompletionContext(
@@ -390,6 +407,14 @@ extension EditorViewController {
       if self.pendingResetCount == 0 {
         self.resetContinuations.forEach { $0.resume() }
         self.resetContinuations.removeAll()
+
+        if documentChanged, document.workspace?.currentEditor === self {
+          if !self.lastResetSucceeded {
+            self.presentError(CocoaError(.fileReadUnknown))
+          } else if self.findPanel.mode != .hidden, !self.findPanel.searchField.stringValue.isEmpty {
+            self.updateTextFinderQuery(refocus: false, addToRecents: false)
+          }
+        }
       }
 
       // Initial content from scenarios like "CreateNewDocumentIntent" or "New File from Clipboard"
