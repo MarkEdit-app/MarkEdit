@@ -54,20 +54,16 @@ describe('adjustActiveLineGutter', () => {
     }
   }
 
-  // Contract guard: fails if a CodeMirror upgrade stops rendering this selector for the caret line.
-  test('CodeMirror renders .cm-lineNumbers .cm-activeLineGutter for the caret line', () => {
-    setUpWithCursorOnLine9();
-    const active = document.querySelectorAll('.cm-lineNumbers .cm-activeLineGutter');
-    expect(active.length).toBe(1);
-    expect(active[0].textContent).toBe('9');
-  });
-
   // Spacer-agnostic: never identifies the spacer, just asserts nothing but the active gutter is
   // resized. Catches any future spacer change that would let it be picked up.
   test('resizes only the active line gutter, leaving every other gutter untouched', () => {
     setUpWithCursorOnLine9();
     const allGutters = [...document.querySelectorAll('.cm-lineNumbers .cm-gutterElement')] as HTMLElement[];
-    const active = document.querySelector('.cm-lineNumbers .cm-activeLineGutter') as HTMLElement;
+    const activeGutters = document.querySelectorAll<HTMLElement>('.cm-lineNumbers .cm-activeLineGutter');
+    expect(activeGutters).toHaveLength(1);
+
+    const active = activeGutters[0];
+    expect(active.textContent).toBe('9');
     expect(allGutters).toContain(active); // active line is one of the gutters
     adjustWithSentinelRect();
 

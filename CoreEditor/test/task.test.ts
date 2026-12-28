@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
 import { handleMouseDown, taskMarkerStyle } from '../src/styling/nodes/task';
-import { sleep } from './utils/helpers';
 import { Config } from '../src/config';
 import * as editor from './utils/editor';
 
@@ -17,40 +16,20 @@ describe('Task marker decoration', () => {
     jest.restoreAllMocks();
   });
 
-  test('decorates unchecked tasks with cm-md-taskMarker-unchecked', async () => {
-    editor.setUp('- [ ] todo', taskMarkerStyle);
-    await sleep(200);
-
-    const marker = document.querySelector('.cm-md-taskMarker');
-    expect(marker).not.toBeNull();
-    expect(marker?.classList.contains('cm-md-taskMarker-unchecked')).toBe(true);
-    expect(marker?.classList.contains('cm-md-taskMarker-checked')).toBe(false);
-  });
-
-  test('decorates checked tasks with cm-md-taskMarker-checked (lowercase x)', async () => {
-    editor.setUp('- [x] done', taskMarkerStyle);
-    await sleep(200);
-
-    const marker = document.querySelector('.cm-md-taskMarker');
-    expect(marker).not.toBeNull();
-    expect(marker?.classList.contains('cm-md-taskMarker-checked')).toBe(true);
-    expect(marker?.classList.contains('cm-md-taskMarker-unchecked')).toBe(false);
-  });
-
-  test('decorates mixed task lists with the correct state per line', async () => {
+  test('decorates mixed task lists with the correct state per line', () => {
     editor.setUp('- [ ] one\n- [x] two\n- [X] three', taskMarkerStyle);
-    await sleep(200);
 
     const markers = document.querySelectorAll('.cm-md-taskMarker');
     expect(markers.length).toBe(3);
     expect(markers[0].classList.contains('cm-md-taskMarker-unchecked')).toBe(true);
+    expect(markers[0].classList.contains('cm-md-taskMarker-checked')).toBe(false);
     expect(markers[1].classList.contains('cm-md-taskMarker-checked')).toBe(true);
+    expect(markers[1].classList.contains('cm-md-taskMarker-unchecked')).toBe(false);
     expect(markers[2].classList.contains('cm-md-taskMarker-checked')).toBe(true);
   });
 
-  test('preserves the viewport when toggling a task', async () => {
+  test('preserves the viewport when toggling a task', () => {
     editor.setUp('- [ ] todo', taskMarkerStyle);
-    await sleep(200);
 
     const marker = document.querySelector<HTMLElement>('.cm-md-taskMarker');
     if (marker === null) {

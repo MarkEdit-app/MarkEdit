@@ -55,7 +55,10 @@ export async function runScrollAnchoring() {
     `Paragraph ${index}: The reader should stay on this distinctive text.`,
   );
 
-  const settle = () => new Promise(resolve => setTimeout(resolve, 100));
+  const settle = () => new Promise<void>(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+
   const close = (actual: number, expected: number, label: string) => {
     if (Math.abs(actual - expected) > 1.1) {
       throw new Error(`${label}: expected ${expected}, received ${actual}`);

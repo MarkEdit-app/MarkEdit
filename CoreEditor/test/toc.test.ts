@@ -1,15 +1,13 @@
 import { EditorSelection, EditorState, StateEffect } from '@codemirror/state';
 import { describe, expect, test } from '@jest/globals';
-import { sleep } from './utils/helpers';
 import * as editor from './utils/editor';
 import * as toc from '../src/modules/toc';
 
 describe('Table of contents module', () => {
-  test('document outline uses live text and full parsed heading titles', async() => {
+  test('document outline uses live text and full parsed heading titles', () => {
     const title = 'A long heading '.repeat(6) + 'searchable tail';
     const text = ['# ' + title, '', '```md', '# Not a heading', '```', '', 'Résumé 📄', '---'].join('\r\n');
     editor.setUp(text);
-    await sleep(200);
 
     const outline = toc.getDocumentOutline();
     expect(outline).toEqual({
@@ -54,9 +52,10 @@ describe('Table of contents module', () => {
   });
 
   test('unchanged large documents are omitted from the serialized outline', () => {
-    editor.setUp('body '.repeat(400_000));
+    const text = 'body '.repeat(25_000);
+    editor.setUp(text);
     const snapshot = toc.getDocumentOutline();
-    expect(snapshot.text?.length).toBe(2_000_000);
+    expect(snapshot.text).toBe(text);
 
     const outline = toc.getDocumentOutline(snapshot.revision);
     expect(outline.revision).toBe(snapshot.revision);
@@ -65,47 +64,20 @@ describe('Table of contents module', () => {
     expect(JSON.stringify(outline).length).toBeLessThan(128);
   });
 
-  test('test getting table of contents', async() => {
-    editor.setUp('## Hello\n\n- One\n- Two\n- Three\n\n### MarkEdit\n\nHave fun.');
-    await sleep(200);
-    const results = toc.getTableOfContents();
-
-    expect(results[0].level).toBe(2);
-    expect(results[0].title).toBe('Hello');
-    expect(results[1].level).toBe(3);
-    expect(results[1].title).toBe('MarkEdit');
+  test('lists mixed ATX and Setext headings with trimmed titles', () => {
+    editor.setUp('# First\n\n  Title with spaces  \n===================\n\n## Second\n\n- One\n- Two\n\n### Third\n\nSetext\n------');
+    expect(toc.getTableOfContents()).toMatchObject([
+      { level: 1, title: 'First' },
+      { level: 1, title: 'Title with spaces' },
+      { level: 2, title: 'Second' },
+      { level: 3, title: 'Third' },
+      { level: 2, title: 'Setext' },
+    ]);
   });
 
-  test('test mixed ATX and Setext headings', async() => {
-    editor.setUp('# ATX Level 1\n\nSetext Level 1\n==============\n\n## ATX Level 2\n\nSetext Level 2\n--------------');
-    await sleep(200);
-    const results = toc.getTableOfContents();
-
-    expect(results.length).toBe(4);
-    expect(results[0].level).toBe(1);
-    expect(results[0].title).toBe('ATX Level 1');
-    expect(results[1].level).toBe(1);
-    expect(results[1].title).toBe('Setext Level 1');
-    expect(results[2].level).toBe(2);
-    expect(results[2].title).toBe('ATX Level 2');
-    expect(results[3].level).toBe(2);
-    expect(results[3].title).toBe('Setext Level 2');
-  });
-
-  test('test edge case - title with leading/trailing whitespace', async() => {
-    editor.setUp('  Title with spaces  \n===================');
-    await sleep(200);
-    const results = toc.getTableOfContents();
-
-    expect(results.length).toBe(1);
-    expect(results[0].level).toBe(1);
-    expect(results[0].title).toBe('Title with spaces');
-  });
-
-  test('selecting previous section first moves to the current heading', async() => {
+  test('selecting previous section first moves to the current heading', () => {
     const text = '# First\n\nFirst body\n\n# Last\n\nLast body';
     editor.setUp(text);
-    await sleep(200);
     window.editor.dispatch({
       selection: EditorSelection.cursor(text.indexOf('Last body')),
     });
