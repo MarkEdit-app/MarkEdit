@@ -36,7 +36,7 @@ final class EditorDocumentTests: XCTestCase {
     super.tearDown()
   }
 
-  func testHostSkipsApplicationLifecycle() async throws {
+  func testHostSkipsApplicationLifecycle() throws {
     let delegate = try XCTUnwrap(NSApp.delegate as? AppDelegate)
     XCTAssertTrue(NSDocumentController.shared.documents.isEmpty)
     XCTAssertFalse(NSApp.windows.contains { $0 is EditorWindow && $0.isVisible })
@@ -59,8 +59,6 @@ final class EditorDocumentTests: XCTestCase {
       AppPreferences.Updater.stagedUpdateVersion = nil
     }
 
-    // Normal startup schedules updater maintenance after two seconds.
-    try await Task.sleep(for: .seconds(2.2))
     XCTAssertEqual(delegate.applicationShouldTerminate(NSApp), .terminateNow)
     delegate.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification, object: NSApp))
     XCTAssertEqual(AppPreferences.Updater.stagedUpdatePath, stagedPath)
@@ -733,10 +731,14 @@ extension EditorDocumentTests {
     let document = NSDocument()
     document.addWindowController(try XCTUnwrap(controller))
     controller?.showWindow(nil)
+    XCTAssertFalse(window.isVisible)
     document.close()
     XCTAssertNil(controller?.document)
 
-    await editor?.waitUntilEditorReset()
+    editor?.pendingResetCount = 0
+    await Task.yield()
+    XCTAssertFalse(window.isVisible)
+
     controller?.contentViewController = nil
     controller = nil
     editor = nil

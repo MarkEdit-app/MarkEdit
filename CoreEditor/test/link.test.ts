@@ -36,24 +36,22 @@ describe('startClickable / stopClickable', () => {
     stopClickable();
   });
 
-  test('does not apply styles synchronously (delay)', () => {
+  test('delays clickable styles and clears them on stop', () => {
     const el = makeLinkElement();
     mockMetaKeyDown = true;
 
     startClickable(el, true);
     expect(el.style.cursor).toBe('');
     expect(el.style.textDecoration).toBe('');
-  });
 
-  test('applies styles after the activation delay', () => {
-    const el = makeLinkElement();
-    mockMetaKeyDown = true;
-
-    startClickable(el, true);
     jest.advanceTimersByTime(ACTIVATION_DELAY_MS);
-
     expect(el.style.cursor).toBe('pointer');
     expect(el.style.textDecoration).toContain('underline');
+
+    stopClickable(el);
+    expect(el.style.cursor).toBe('');
+    expect(el.style.textDecoration).toBe('');
+    expect(el.style.textDecorationColor).toBe('');
   });
 
   test('stopClickable cancels a pending activation (no flash)', () => {
@@ -95,21 +93,6 @@ describe('startClickable / stopClickable', () => {
 
     expect(a.style.cursor).toBe('');
     expect(b.style.cursor).toBe('pointer');
-  });
-
-  test('stopClickable clears applied styles and restores title', () => {
-    const el = makeLinkElement();
-    mockMetaKeyDown = true;
-
-    startClickable(el, true);
-    jest.advanceTimersByTime(ACTIVATION_DELAY_MS);
-    expect(el.style.cursor).toBe('pointer');
-
-    stopClickable(el);
-
-    expect(el.style.cursor).toBe('');
-    expect(el.style.textDecoration).toBe('');
-    expect(el.style.textDecorationColor).toBe('');
   });
 
   test('startClickable with metaKeyPressed=false is a no-op', () => {

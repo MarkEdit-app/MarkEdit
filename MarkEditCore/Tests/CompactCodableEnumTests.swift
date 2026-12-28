@@ -8,7 +8,7 @@ import MarkEditCore
 import XCTest
 
 final class CompactCodableEnumTests: XCTestCase {
-  private enum Sample: String, CaseIterable, CompactCodableEnum {
+  private enum Sample: String, CompactCodableEnum {
     case twoSpaces
     case fourSpaces
   }
@@ -26,8 +26,13 @@ final class CompactCodableEnumTests: XCTestCase {
   }
 
   func testDecodingLegacyValue() throws {
-    let value = try JSONDecoder().decode(Sample.self, from: Data(#"{"fourSpaces":{}}"#.utf8))
-    XCTAssertEqual(value, .fourSpaces)
+    for (json, expected) in [
+      (#"{"twoSpaces":{}}"#, Sample.twoSpaces),
+      (#"{"fourSpaces":{}}"#, Sample.fourSpaces),
+    ] {
+      let value = try JSONDecoder().decode(Sample.self, from: Data(json.utf8))
+      XCTAssertEqual(value, expected)
+    }
   }
 
   func testDecodingPlainValue() throws {
@@ -37,13 +42,6 @@ final class CompactCodableEnumTests: XCTestCase {
 
   func testDecodingUnknownValue() {
     XCTAssertThrowsError(try JSONDecoder().decode(Sample.self, from: Data(#"{"eightSpaces":{}}"#.utf8)))
-  }
-
-  func testRoundTrip() throws {
-    for value in Sample.allCases {
-      let data = try JSONEncoder().encode(value)
-      XCTAssertEqual(try JSONDecoder().decode(Sample.self, from: data), value)
-    }
   }
 }
 

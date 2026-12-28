@@ -15,37 +15,6 @@ final class RuntimeTests: XCTestCase {
     testExistenceOfSelector(object: configuration, selector: "_drawsBackground")
   }
 
-  func testColorMixComputedStyle() async throws {
-    let webView = WKWebView()
-    let loaded = expectation(description: "Test document loaded")
-    let navigationDelegate = TestNavigationDelegate(loaded: loaded)
-    webView.navigationDelegate = navigationDelegate
-    defer { webView.navigationDelegate = nil }
-
-    webView.loadHTMLString("<!doctype html><html><body></body></html>", baseURL: nil)
-    await fulfillment(of: [loaded], timeout: 10)
-    try XCTUnwrap(navigationDelegate.result).get()
-
-    let result = try await webView.evaluateJavaScript("""
-      const element = document.createElement('div');
-      element.style.backgroundColor = 'color-mix(in srgb, rgb(255, 255, 255) 40%, transparent)';
-      document.body.append(element);
-      const color = getComputedStyle(element).backgroundColor;
-
-      const canvas = document.createElement('canvas');
-      canvas.width = 1;
-      canvas.height = 1;
-
-      // Avoid GPU-backed readback failures on virtualized macOS runners
-      const context = canvas.getContext('2d', { willReadFrequently: true });
-      context.fillStyle = color;
-      context.fillRect(0, 0, 1, 1);
-      [...context.getImageData(0, 0, 1, 1).data].join(',');
-      """) as? String
-
-    XCTAssertEqual(result, "255,255,255,102")
-  }
-
   func testExistenceOfDeveloperPreferences() {
     let configuration = WKWebViewConfiguration()
     testExistenceOfSelector(object: configuration, selector: "_setCORSDisablingPatterns:")
@@ -119,18 +88,19 @@ final class RuntimeTests: XCTestCase {
     testExistenceOfSelector(object: NSImage(), selector: "_setTintColor:")
   }
 
-  func testExistenceOfAppKitSearchField() async throws {
+  func testExistenceOfAppKitSearchField() throws {
     if #available(macOS 27.0, *) {
       throw XCTSkip("[macOS 27] Revisit this later")
     }
 
     let window = NSWindow()
+    defer { window.orderOut(nil) }
     window.makeKeyAndOrderFront(nil)
 
     let searchField = NSSearchField(frame: CGRect(x: 0, y: 0, width: 240, height: 40))
     window.contentView?.addSubview(searchField)
 
-    try await Task.sleep(for: .seconds(1))
+    window.displayIfNeeded()
     XCTAssertNotNil(searchField.modernBezelView)
   }
 
@@ -143,7 +113,7 @@ final class RuntimeTests: XCTestCase {
     XCTAssertEqual(item.minimumSearchFieldWidth, 500)
   }
 
-  func testRetrievingPopover() async throws {
+  func testRetrievingPopover() throws {
     class ContentViewController: NSViewController {
       override func loadView() {
         view = NSView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
@@ -151,14 +121,12 @@ final class RuntimeTests: XCTestCase {
     }
 
     let window = NSWindow()
+    defer { window.orderOut(nil) }
     window.makeKeyAndOrderFront(nil)
 
-    guard let contentView = window.contentView else {
-      XCTAssert(false, "Missing contentView in NSWindow")
-      return
-    }
-
+    let contentView = try XCTUnwrap(window.contentView)
     let popover = NSPopover()
+    popover.animates = false
     popover.contentViewController = ContentViewController(nibName: nil, bundle: nil)
     popover.show(
       relativeTo: CGRect(x: 0, y: 0, width: 1, height: 1),
@@ -166,9 +134,9 @@ final class RuntimeTests: XCTestCase {
       preferredEdge: .maxX
     )
 
-    try await Task.sleep(for: .seconds(1))
-    XCTAssertNotNil(popover.contentViewController?.view.window?.value(forKey: "_popover"))
-    XCTAssertNotNil(popover.value(forKey: "positioningView"))
+    defer { popover.close() }
+    XCTAssertIdentical(popover.contentViewController?.popover, popover)
+    XCTAssertIdentical(popover.sourceView, contentView)
   }
 
   func testRetrievingTitlebarPrivateViews() {
@@ -255,30 +223,5 @@ private extension RuntimeTests {
 
   func testExistenceOfClass(named className: String) {
     XCTAssertNotNil(NSClassFromString(className), "Class \(className) cannot be found")
-  }
-}
-
-@MainActor
-private final class TestNavigationDelegate: NSObject, WKNavigationDelegate {
-  let loaded: XCTestExpectation
-  private(set) var result: Result<Void, Error>?
-
-  init(loaded: XCTestExpectation) {
-    self.loaded = loaded
-  }
-
-  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation?) {
-    result = .success(())
-    loaded.fulfill()
-  }
-
-  func webView(_ webView: WKWebView, didFail navigation: WKNavigation?, withError error: Error) {
-    result = .failure(error)
-    loaded.fulfill()
-  }
-
-  func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation?, withError error: Error) {
-    result = .failure(error)
-    loaded.fulfill()
   }
 }

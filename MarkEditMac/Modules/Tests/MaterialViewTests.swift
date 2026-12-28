@@ -6,32 +6,29 @@
 
 import XCTest
 import AppKit
+import AppKitExtensions
 @testable import SharedUI
 
 @MainActor
 final class MaterialViewTests: XCTestCase {
-  /// Mirror the private `Constants` values, kept here as stable contracts.
-  private let backdropClassName = "CABackdropLayer"
-  private let backdropLayerName = "backdrop"
-  private let blurFilterName = "gaussianBlur"
+  func testAppliesBackdropBlur() throws {
+    let view = MaterialView()
+    view.material = .titlebar
+    view.backdropBlur = 7
 
-  /// Production discovers the blur backdrop structurally (by its gaussianBlur filter) with no
-  /// private ivar names. This guards that the realized layer tree still matches that contract,
-  /// and that the inputs we mutate are settable.
-  func testStructuralDiscoveryFindsBackdrop() async throws {
-    let view = try await makeRealizedView()
-    let backdrop = try realizedBackdrop(in: view)
+    let window = makeWindow()
+    defer { window.orderOut(nil) }
+    window.contentView = view
+    window.makeKeyAndOrderFront(nil)
+    window.displayIfNeeded()
 
-    let names = Set((backdrop.filters ?? []).compactMap {
-      ($0 as AnyObject).value(forKey: "name") as? String
-    })
+    guard let backdrop = view.effectView.layer?.layers(where: { (layer: CALayer) in
+      layer.hasFilter(named: "gaussianBlur") || layer.name == "backdrop" || layer.className == "CABackdropLayer"
+    }).first else {
+      throw XCTSkip("The material backdrop is not realized in this environment")
+    }
 
-    XCTAssert(
-      names.contains(blurFilterName),
-      "Missing backdrop filter: \(blurFilterName)"
-    )
-
-    backdrop.setValue(7.0, forKeyPath: "filters.gaussianBlur.inputRadius")
+    XCTAssertTrue(backdrop.hasFilter(named: "gaussianBlur"))
     XCTAssertEqual(backdrop.value(forKeyPath: "filters.gaussianBlur.inputRadius") as? Double, 7.0)
   }
 
@@ -41,6 +38,7 @@ final class MaterialViewTests: XCTestCase {
     view.frame = CGRect(x: 0, y: 0, width: 200, height: 100)
 
     let window = makeWindow()
+    defer { window.orderOut(nil) }
     window.contentView?.addSubview(view)
     window.makeKeyAndOrderFront(nil)
 
@@ -62,52 +60,5 @@ private extension MaterialViewTests {
       backing: .buffered,
       defer: false
     )
-  }
-
-  func makeRealizedView() async throws -> EffectView {
-    let view = EffectView()
-    view.material = .titlebar
-    view.frame = CGRect(x: 0, y: 0, width: 200, height: 100)
-
-    let window = makeWindow()
-    window.contentView?.addSubview(view)
-    window.makeKeyAndOrderFront(nil)
-
-    // Give the visual effect view a chance to build its material layers
-    try await Task.sleep(for: .seconds(1))
-    return view
-  }
-
-  /// Locates the realized backdrop the same way production does, skipping when the window server
-  /// hasn't built the material layer (e.g. a headless test runner).
-  func realizedBackdrop(in view: EffectView) throws -> CALayer {
-    guard let root = view.layer, let backdrop = firstBackdrop(in: root) else {
-      throw XCTSkip("The material backdrop is not realized in this environment")
-    }
-
-    return backdrop
-  }
-
-  /// Mirror production's multi-trait matching so discovery survives any single trait changing.
-  func firstBackdrop(in root: CALayer) -> CALayer? {
-    if matchesBackdrop(root) {
-      return root
-    }
-
-    for sublayer in root.sublayers ?? [] {
-      if let found = firstBackdrop(in: sublayer) {
-        return found
-      }
-    }
-
-    return nil
-  }
-
-  func matchesBackdrop(_ layer: CALayer) -> Bool {
-    let hasBlur = (layer.filters ?? []).contains {
-      ($0 as AnyObject).value(forKey: "name") as? String == blurFilterName
-    }
-
-    return hasBlur || layer.name == backdropLayerName || layer.className == backdropClassName
   }
 }

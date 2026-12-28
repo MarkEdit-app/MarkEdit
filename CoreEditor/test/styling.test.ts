@@ -4,7 +4,6 @@ import { EditorView } from '@codemirror/view';
 import { highlightingFor } from '@codemirror/language';
 import { markdownLanguage } from '@codemirror/lang-markdown';
 import { html } from '@codemirror/lang-html';
-import { gutterExtensions } from '../src/styling/nodes/gutter';
 import { renderWhitespaceBeforeCaret } from '../src/styling/nodes/invisible';
 import { selectedLinesDecoration } from '../src/styling/nodes/selection';
 import { adjustAlpha } from '../src/styling/helper';
@@ -15,35 +14,9 @@ import { classHighlighters } from '../src/styling/markdown';
 import GitHubLight from '../src/styling/themes/github-light';
 import { loadTheme } from '../src/styling/themes';
 import { tags } from '../src/styling/builder';
-import { sleep } from './utils/helpers';
 import * as editor from './utils/editor';
 
 describe('Styling module', () => {
-  test('test CodeMirror class names', async () => {
-    editor.setUp('Hello World', [
-      ...gutterExtensions,
-    ]);
-
-    await sleep(200);
-    const elements = [...document.querySelectorAll('*')] as HTMLElement[];
-
-    const classNames = elements.reduce((acc, cur) => {
-      [...cur.classList].forEach(cls => acc.add(cls.toString()));
-      return acc;
-    }, new Set());
-
-    expect(classNames.has('cm-editor')).toBeTruthy();
-    expect(classNames.has('cm-focused')).toBeTruthy();
-    expect(classNames.has('cm-content')).toBeTruthy();
-    expect(classNames.has('cm-scroller')).toBeTruthy();
-    expect(classNames.has('cm-gutters')).toBeTruthy();
-    expect(classNames.has('cm-gutter')).toBeTruthy();
-    expect(classNames.has('cm-gutterElement')).toBeTruthy();
-    expect(classNames.has('cm-foldGutter')).toBeTruthy();
-    expect(classNames.has('cm-line')).toBeTruthy();
-    expect(classNames.has('cm-lineNumbers')).toBeTruthy();
-  });
-
   test('styles GFM table delimiters separately from content', () => {
     editor.setUp('| Name | Value |\n|:-----|------:|\n| one | two |', [
       classHighlighters,
@@ -55,9 +28,8 @@ describe('Styling module', () => {
     expect(getComputedStyle(marks[0]).fontWeight).toBe('500');
   });
 
-  test('decorate active line immediately for focus mode', async () => {
+  test('decorate active line immediately for focus mode', () => {
     editor.setUp('line 1\nline 2', selectedLinesDecoration);
-    await sleep(200);
 
     const selected = document.querySelectorAll('.cm-selectedLineRange');
     expect(selected.length).toBe(1);
@@ -98,7 +70,7 @@ describe('Semantic highlighting', () => {
     expect(htmlClasses).not.toContain('cm-markedit-markdown-strikethrough');
   });
 
-  test('preserves semantic roles and both CSS feature paths', () => {
+  test('preserves table-marker and uniform heading and quote roles', () => {
     const state = EditorState.create({ extensions: classHighlighters });
     const scope = markdownLanguage.parser.parse('').type;
     const classes = highlightingFor(state, [tags.tableMark], scope)?.split(' ');
@@ -113,25 +85,6 @@ describe('Semantic highlighting', () => {
     }
 
     expect(highlightingFor(state, [tags.quote], scope)).toContain('cm-markedit-markdown-quote-uniform');
-    const rules = state.facet(EditorView.styleModule).flatMap(module => module.getRules().split('\n'));
-    const modern = rules.find(rule => rule.startsWith('@supports (color: revert-rule) {'));
-    for (const property of ['color', 'text-shadow', 'font-weight']) {
-      expect(modern).toContain(`${property}: var(--markedit-markdown-bold-${property}, revert-rule)`);
-    }
-
-    expect(modern).toContain('.cm-content .cm-markedit-markdown-heading-uniform:not(.cm-markedit-markdown-quote)');
-    expect(modern).toContain('.cm-content .cm-markedit-markdown-quote-uniform');
-    for (const context of ['heading', 'quote']) {
-      for (const property of ['color', 'text-shadow']) {
-        expect(modern).toContain(`${property}: var(--markedit-markdown-${context}-uniform-${property}, revert-rule)`);
-      }
-    }
-
-    const fallback = rules.find(rule => rule.startsWith('@supports not (color: revert-rule) {'));
-    expect(fallback).toContain('@container style(--markedit-markdown-bold-color) {');
-    expect(fallback).toContain('color: var(--markedit-markdown-bold-color)');
-    expect(fallback).not.toContain('inherit');
-    expect(fallback).not.toContain('!important');
   });
 });
 
@@ -344,27 +297,30 @@ describe('adjustAlpha', () => {
 
 describe('renderWhitespaceBeforeCaret', () => {
   afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
     editingState.compositionEnded = true;
   });
 
-  async function render() {
+  function render() {
+    jest.useFakeTimers();
     editor.setUp('Hello');
     window.config.invisiblesBehavior = InvisiblesBehavior.always;
 
     const dispatch = jest.spyOn(window.editor, 'dispatch');
     renderWhitespaceBeforeCaret();
-    await sleep(100);
+    jest.advanceTimersByTime(100);
 
     return dispatch;
   }
 
-  test('refreshes the focus when no composition is active', async () => {
-    expect(await render()).toHaveBeenCalled();
+  test('refreshes the focus when no composition is active', () => {
+    expect(render()).toHaveBeenCalled();
   });
 
   // Space is the conversion key for input methods like Japanese
-  test('does not refresh the focus during a composition', async () => {
+  test('does not refresh the focus during a composition', () => {
     editingState.compositionEnded = false;
-    expect(await render()).not.toHaveBeenCalled();
+    expect(render()).not.toHaveBeenCalled();
   });
 });

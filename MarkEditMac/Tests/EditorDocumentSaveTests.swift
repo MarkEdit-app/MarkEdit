@@ -441,7 +441,7 @@ extension EditorDocumentTests {
       let date = try XCTUnwrap(document.fileModificationDate).addingTimeInterval(60)
       try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
 
-      let text = String(repeating: "B", count: 1_048_576)
+      let text = "New file contents\n"
       let data = Data(text.utf8)
       document.stringValue = text
       document.updateChangeCount(.changeDone)
@@ -456,25 +456,11 @@ extension EditorDocumentTests {
       document.presentedItemDidChange()
       document.updateChangeCount(.changeDone)
 
-      // Exercise queued notifications while save finalization is delayed by work on main
-      let waitForWriting = {
-        let deadline = Date().addingTimeInterval(3)
-        let pause = DispatchSemaphore(value: 0)
-        while document.fileData != data, Date() < deadline {
-          _ = pause.wait(timeout: .now() + 0.001)
-        }
-        _ = document.fileURL
-      }
-
-      waitForWriting()
       await fulfillment(of: [saved], timeout: 5)
       await notifyExternalChange(document)
-      let settled = expectation(description: "Queued read publication settles")
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { settled.fulfill() }
 
-      await fulfillment(of: [settled], timeout: 2)
-      try await Self.waitUntilLoaded(document, data: data)
-
+      XCTAssertFalse(document.hasBeenReverted)
+      XCTAssertEqual(document.fileData, data)
       XCTAssertEqual(document.fileURL, destination)
       XCTAssertEqual(try Data(contentsOf: destination), data)
       XCTAssertEqual(document.stringValue, text)

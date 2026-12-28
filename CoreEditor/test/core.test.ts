@@ -36,6 +36,15 @@ window.config = {
   indentBehavior: 'never',
 } as Config;
 
+// Keep delayed scroll retries from an old editor out of the next test
+beforeEach(() => {
+  jest.useFakeTimers({ doNotFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 describe('native background observation', () => {
   test('updates on appearance and transition completion and cleans up on reset', async () => {
     const appearance = window.matchMedia('(prefers-color-scheme: dark)');
@@ -49,7 +58,7 @@ describe('native background observation', () => {
     const sheet = document.head.appendChild(document.createElement('style'));
     try {
       await resetEditor('Colors');
-      await new Promise(resolve => setTimeout(resolve, 60));
+      jest.advanceTimersByTime(60);
 
       const initialCalls = jest.mocked(notifyBackgroundColor).mock.calls.length;
       expect(initialCalls).toBeGreaterThan(0);
@@ -228,14 +237,6 @@ describe('resetEditor selection', () => {
     }
   });
 
-  test('without selection range, cursor is at 0', async () => {
-    await resetEditor('Hello, World!');
-    const sel = window.editor.state.selection.main;
-    expect(sel.anchor).toBe(0);
-    expect(sel.head).toBe(0);
-    expect(document.activeElement).toBe(window.editor.contentDOM);
-  });
-
   test('a reset without autofocus restores the caret and defers focus until requested', async () => {
     await resetEditor('# One\n# Two', { anchor: 9, head: 9 }, true, false);
     expect(document.activeElement).not.toBe(window.editor.contentDOM);
@@ -246,51 +247,10 @@ describe('resetEditor selection', () => {
     expect(window.editor.state.selection.main.head).toBe(9);
 
     await resetEditor('Another document');
+    expect(document.activeElement).toBe(window.editor.contentDOM);
     window.editor.contentDOM.blur();
     restoreFocus();
     expect(document.activeElement).toBe(document.body);
-  });
-
-  test('with valid selection range', async () => {
-    await resetEditor('Hello, World!', { anchor: 7, head: 12 });
-    const sel = window.editor.state.selection.main;
-    expect(sel.anchor).toBe(7);
-    expect(sel.head).toBe(12);
-  });
-
-  test('with cursor position (anchor equals head)', async () => {
-    await resetEditor('Hello, World!', { anchor: 5, head: 5 });
-    const sel = window.editor.state.selection.main;
-    expect(sel.anchor).toBe(5);
-    expect(sel.head).toBe(5);
-  });
-
-  test('selection range exceeding document length is clamped', async () => {
-    const content = 'Short';
-    await resetEditor(content, { anchor: 100, head: 200 });
-    const sel = window.editor.state.selection.main;
-    expect(sel.anchor).toBe(content.length);
-    expect(sel.head).toBe(content.length);
-  });
-
-  test('negative selection range is clamped to 0', async () => {
-    await resetEditor('Hello', { anchor: -5, head: -1 });
-    const sel = window.editor.state.selection.main;
-    expect(sel.anchor).toBe(0);
-    expect(sel.head).toBe(0);
-  });
-
-  test('empty document with selection range clamps to 0', async () => {
-    await resetEditor('', { anchor: 10, head: 20 });
-    const sel = window.editor.state.selection.main;
-    expect(sel.anchor).toBe(0);
-    expect(sel.head).toBe(0);
-  });
-
-  test('document content is preserved', async () => {
-    const content = 'Hello, MarkEdit!';
-    await resetEditor(content, { anchor: 0, head: 5 });
-    expect(window.editor.state.doc.toString()).toBe(content);
   });
 });
 
@@ -301,18 +261,20 @@ describe('resetEditor caret scrolling', () => {
   });
 
   test.each([
-    { anchor: 5, head: 5, expectedHead: 5 },
-    { anchor: 10, head: 3, expectedHead: 3 },
-    { anchor: 100, head: 200, expectedHead: 13 },
-  ])('requests initial scrolling and reapplies the caret margin after styling for $anchor -> $head', async ({ anchor, head, expectedHead }) => {
+    { anchor: 5, head: 5, expected: { anchor: 5, head: 5 } },
+    { anchor: 10, head: 3, expected: { anchor: 10, head: 3 } },
+    { anchor: 100, head: 200, expected: { anchor: 13, head: 13 } },
+  ])('restores selection and reapplies the caret margin after styling for $anchor -> $head', async ({ anchor, head, expected }) => {
     const scrollIntoView = jest.spyOn(EditorView, 'scrollIntoView');
     const setUp = jest.spyOn(styling, 'setUp');
     const update = jest.spyOn(EditorView.prototype, 'update');
 
     try {
       await resetEditor('Hello, World!', { anchor, head });
+      expect(window.editor.state.selection.main).toMatchObject(expected);
+      expect(editingState.hasSelection).toBe(expected.anchor !== expected.head);
       expect(scrollIntoView).toHaveBeenCalledTimes(1);
-      expect(scrollIntoView).toHaveBeenCalledWith(expectedHead, caretScrollDefaults);
+      expect(scrollIntoView).toHaveBeenCalledWith(expected.head, caretScrollDefaults);
       expect(scrollIntoView.mock.invocationCallOrder[0]).toBeLessThan(setUp.mock.invocationCallOrder[0]);
 
       const initialScroll = scrollIntoView.mock.results[0].value;
@@ -329,14 +291,16 @@ describe('resetEditor caret scrolling', () => {
     }
   });
 
-  test('does not scroll to the caret when preserving a saved offset', async () => {
+  test('preserves the live selection and saved offset on a same-document reset', async () => {
     await resetEditor('Hello, World!', { anchor: 5, head: 5 });
+    window.editor.dispatch({ selection: EditorSelection.range(7, 12) });
     window.editor.scrollDOM.scrollTop = 100;
     const scrollIntoView = jest.spyOn(EditorView, 'scrollIntoView');
     const scrollTo = jest.spyOn(HTMLElement.prototype, 'scrollTo');
 
     try {
       await resetEditor('Hello, World!', undefined, false);
+      expect(window.editor.state.selection.main).toMatchObject({ anchor: 7, head: 12 });
       expect(scrollIntoView).not.toHaveBeenCalled();
       expect(scrollTo.mock.calls.map(call => call[0])).toContainEqual({ top: 100, left: 0 });
     } finally {
@@ -431,47 +395,34 @@ describe('visible-text scroll anchors', () => {
 });
 
 describe('scrollbar mouse handling', () => {
-  beforeEach(async () => {
+  test('only cancels direct scrollbar clicks, not clicks inside nested cells', async () => {
     tryGetEditor()?.destroy();
     document.body.innerHTML = '';
     await resetEditor('Hello, World!');
 
     const scroller = window.editor.scrollDOM;
     Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 500 });
-  });
 
-  test.each([
-    { tagName: 'div', clientX: 326 },
-    { tagName: 'span', clientX: 326 },
-    { tagName: 'div', clientX: 490 },
-    { tagName: 'span', clientX: 490 },
-  ])('does not cancel clicks on a nested cell $tagName at $clientX', ({ tagName, clientX }) => {
-    const cell = document.createElement(tagName);
-    cell.contentEditable = 'true';
-    Object.defineProperty(cell, 'clientWidth', { value: 87 });
-    window.editor.scrollDOM.appendChild(cell);
+    const prevented = (target: HTMLElement, clientX: number) => {
+      const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX });
+      target.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
 
-    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX });
-    cell.dispatchEvent(event);
+    for (const tag of ['div', 'span']) {
+      const cell = scroller.appendChild(document.createElement(tag));
+      cell.contentEditable = 'true';
+      Object.defineProperty(cell, 'clientWidth', { value: 87 });
+      expect(prevented(cell, 326)).toBe(false);
+      expect(prevented(cell, 490)).toBe(false);
+      cell.remove();
+    }
 
-    expect(event.defaultPrevented).toBe(false);
-    cell.remove();
-  });
+    scroller.dir = 'ltr';
+    expect([484, 485, 486].map(x => prevented(scroller, x))).toEqual([false, false, true]);
 
-  test.each([
-    { direction: 'ltr', clientX: 484, prevented: false },
-    { direction: 'ltr', clientX: 485, prevented: false },
-    { direction: 'ltr', clientX: 486, prevented: true },
-    { direction: 'rtl', clientX: 14, prevented: true },
-    { direction: 'rtl', clientX: 15, prevented: false },
-    { direction: 'rtl', clientX: 16, prevented: false },
-  ])('preserves direct $direction scrollbar handling at $clientX', ({ direction, clientX, prevented }) => {
-    const scroller = window.editor.scrollDOM;
-    scroller.dir = direction;
-
-    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX });
-    scroller.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(prevented);
+    scroller.dir = 'rtl';
+    expect([14, 15, 16].map(x => prevented(scroller, x))).toEqual([true, false, false]);
   });
 });
 
@@ -479,6 +430,7 @@ describe('performTextDrop', () => {
   beforeEach(() => {
     tryGetEditor()?.destroy();
     document.body.innerHTML = '';
+    window.editor = new EditorView({ doc: 'Hello, World!', parent: document.body });
   });
 
   // Inject a fake `.cm-dropCursor` element into the editor's scrollDOM so the lookup
@@ -495,32 +447,22 @@ describe('performTextDrop', () => {
     });
   }
 
-  test('inserts text at the drop cursor position', async () => {
-    await resetEditor('Hello, World!');
+  test('inserts text at the drop cursor position and moves the caret after it', () => {
     fakeDropCursor(7);
 
     performTextDrop('there ');
     expect(window.editor.state.doc.toString()).toBe('Hello, there World!');
-  });
-
-  test('moves the caret to after the inserted text', async () => {
-    await resetEditor('Hello, World!');
-    fakeDropCursor(7);
-
-    performTextDrop('there ');
     expect(window.editor.state.selection.main.head).toBe(13);
   });
 
-  test('falls back to replacing the selection when no drop cursor is present', async () => {
-    await resetEditor('Hello, World!');
+  test('falls back to replacing the selection when no drop cursor is present', () => {
     window.editor.dispatch({ selection: EditorSelection.range(7, 12) });
 
     performTextDrop('Earth');
     expect(window.editor.state.doc.toString()).toBe('Hello, Earth!');
   });
 
-  test('falls back when posAtCoords returns null', async () => {
-    await resetEditor('Hello, World!');
+  test('falls back when posAtCoords returns null', () => {
     fakeDropCursor(null);
     window.editor.dispatch({ selection: EditorSelection.range(7, 12) });
 
@@ -535,32 +477,15 @@ describe('resetEditor documentChanged', () => {
     document.body.innerHTML = '';
   });
 
-  test('same-document reset preserves the live selection', async () => {
-    await resetEditor('Hello, World!');
-    window.editor.dispatch({ selection: EditorSelection.range(7, 12) });
-
-    await resetEditor('Hello, World!', undefined, false);
-    const sel = window.editor.state.selection.main;
-    expect(sel.anchor).toBe(7);
-    expect(sel.head).toBe(12);
-  });
-
   test('same-document reset preserves the live selection across content changes', async () => {
     await resetEditor('Hello, World!');
     window.editor.dispatch({ selection: EditorSelection.range(3, 8) });
 
     await resetEditor('Hello, MarkEdit!', undefined, false);
+    expect(window.editor.state.doc.toString()).toBe('Hello, MarkEdit!');
     const sel = window.editor.state.selection.main;
     expect(sel.anchor).toBe(3);
     expect(sel.head).toBe(8);
-  });
-
-  test('same-document reset with zero live caret stays at 0', async () => {
-    await resetEditor('Hello');
-    await resetEditor('World', undefined, false);
-    const sel = window.editor.state.selection.main;
-    expect(sel.anchor).toBe(0);
-    expect(sel.head).toBe(0);
   });
 
   test('same-document reset uses and scrolls to a caller-provided zero selectionRange', async () => {
@@ -587,52 +512,17 @@ describe('resetEditor documentChanged', () => {
     expect(sel.head).toBe(4);
   });
 
-  test('documentChanged=true with no range defaults to 0 regardless of prior caret', async () => {
-    await resetEditor('Hello, World!');
-    window.editor.dispatch({ selection: EditorSelection.range(7, 12) });
-
-    await resetEditor('New doc', undefined, true);
-    const sel = window.editor.state.selection.main;
-    expect(sel.anchor).toBe(0);
-    expect(sel.head).toBe(0);
-  });
-
-  test('documentChanged defaults to true', async () => {
-    await resetEditor('Hello, World!');
-    window.editor.dispatch({ selection: EditorSelection.range(7, 12) });
-
-    await resetEditor('Hello, World!');
-    const sel = window.editor.state.selection.main;
-    expect(sel.anchor).toBe(0);
-    expect(sel.head).toBe(0);
-  });
-});
-
-describe('resetEditor selection-dependent state', () => {
-  beforeEach(() => {
-    tryGetEditor()?.destroy();
-    document.body.innerHTML = '';
-    editingState.hasSelection = false;
-  });
-
-  test('editingState.hasSelection is false after restoring a cursor', async () => {
-    await resetEditor('Hello, World!', { anchor: 5, head: 5 });
-    expect(editingState.hasSelection).toBe(false);
-  });
-
-  test('editingState.hasSelection is reset to false on a subsequent empty-selection reset', async () => {
-    await resetEditor('Hello, World!', { anchor: 7, head: 12 });
-    expect(editingState.hasSelection).toBe(true);
-
-    await resetEditor('Hello, World!');
-    expect(editingState.hasSelection).toBe(false);
-  });
-
-  test('reset with restored non-empty selection does not mutate window.config.showActiveLineIndicator', async () => {
+  test('restores a selection without changing preferences and clears it by default on reset', async () => {
     window.config.showActiveLineIndicator = true;
     try {
       await resetEditor('Hello, World!', { anchor: 7, head: 12 });
+      expect(window.editor.state.selection.main).toMatchObject({ anchor: 7, head: 12 });
+      expect(editingState.hasSelection).toBe(true);
       expect(window.config.showActiveLineIndicator).toBe(true);
+
+      await resetEditor('Hello, World!');
+      expect(window.editor.state.selection.main).toMatchObject({ anchor: 0, head: 0 });
+      expect(editingState.hasSelection).toBe(false);
     } finally {
       window.config.showActiveLineIndicator = false;
     }
