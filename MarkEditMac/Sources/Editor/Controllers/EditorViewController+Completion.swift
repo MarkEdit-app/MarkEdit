@@ -146,6 +146,7 @@ private extension EditorViewController {
       completions,
       query: query,
       parentWindow: parentWindow,
+      editorFrame: webView.convert(webView.bounds, to: nil),
       caretRect: caretRect.offsetBy(dx: 0, dy: contentRectOffset)
     )
   }

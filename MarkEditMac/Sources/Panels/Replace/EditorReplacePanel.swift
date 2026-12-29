@@ -18,7 +18,7 @@ protocol EditorReplacePanelDelegate: AnyObject {
 final class EditorReplacePanel: EditorPanelView {
   weak var delegate: EditorReplacePanelDelegate?
 
-  var layoutInfo: (textFieldFrame: CGRect, buttonHeight: CGFloat) = (.zero, 0) {
+  var layoutInfo: (textFieldFrame: CGRect, buttonsFrame: CGRect) = (.zero, .zero) {
     didSet {
       needsLayout = true
     }
@@ -31,11 +31,11 @@ final class EditorReplacePanel: EditorPanelView {
   }()
 
   private lazy var replaceButtons = EditorReplaceButtons(
-    leftAction: { [weak self] in
+    replaceAction: { [weak self] in
       guard let self else { return }
       self.delegate?.editorReplacePanelDidClickReplaceNext(self)
     },
-    rightAction: { [weak self] in
+    replaceAllAction: { [weak self] in
       guard let self else { return }
       self.delegate?.editorReplacePanelDidClickReplaceAll(self)
     }
@@ -52,24 +52,8 @@ final class EditorReplacePanel: EditorPanelView {
 
   override func layout() {
     super.layout()
-    let paddingX = layoutInfo.textFieldFrame.minX
-    let paddingY = layoutInfo.textFieldFrame.minY
-
-    textField.frame = CGRect(
-      x: paddingX,
-      y: paddingY,
-      width: layoutInfo.textFieldFrame.width,
-      height: layoutInfo.textFieldFrame.height
-    )
-
-    replaceButtons.frame = CGRect(
-      x: textField.frame.maxX + paddingX,
-      y: paddingY + (layoutInfo.textFieldFrame.height - layoutInfo.buttonHeight) * 0.5,
-      width: frame.width - textField.frame.width - paddingX * 3,
-      height: layoutInfo.buttonHeight
-    )
-
-    mirrorImmediateSubviewsIfNeeded()
+    textField.frame = layoutInfo.textFieldFrame
+    replaceButtons.frame = layoutInfo.buttonsFrame
   }
 }
 

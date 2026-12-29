@@ -17,6 +17,8 @@ struct StatisticsView: View {
   private let fileURL: URL?
   private let localizable: StatisticsLocalizable
 
+  @Environment(\.layoutDirection)
+  private var layoutDirection
   @State private var viewingMode: ViewingMode = .selection
   @State private var localMonitor: Any?
 
@@ -51,10 +53,10 @@ struct StatisticsView: View {
             localMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
               switch event.keyCode {
               case .kVK_LeftArrow:
-                viewingMode = .selection
+                viewingMode = layoutDirection == .rightToLeft ? .document : .selection
                 return nil
               case .kVK_RightArrow:
-                viewingMode = .document
+                viewingMode = layoutDirection == .rightToLeft ? .selection : .document
                 return nil
               default:
                 return event

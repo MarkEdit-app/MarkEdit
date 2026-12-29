@@ -1,10 +1,11 @@
 import { Compartment, EditorSelection, EditorState } from '@codemirror/state';
-import { Decoration, drawSelection, EditorView, WidgetType } from '@codemirror/view';
+import { Decoration, drawSelection, EditorView, lineNumbers, WidgetType } from '@codemirror/view';
 import { codeFolding, foldEffect, foldedRanges, forceParsing, unfoldEffect } from '@codemirror/language';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { yamlFrontmatter } from '@codemirror/lang-yaml';
 import { classHighlighters, markdownExtensions, renderExtensions } from '../../src/styling/markdown';
 import { loadTheme } from '../../src/styling/themes';
+import { lineIndicatorLayer } from '../../src/styling/nodes/line';
 
 class PositionedWidget extends WidgetType {
   toDOM() {
@@ -35,6 +36,7 @@ export function runBlockBackgrounds(withAncestorQueries: (check: () => void) => 
       EditorView.editorAttributes.of({ style: 'position:absolute;top:0;left:0;width:500px;height:400px;' }),
       EditorView.theme({
         '.cm-scroller': { overflow: 'auto' },
+        '.cm-scroller::-webkit-scrollbar': { width: '17px', height: '17px' },
         '.cm-md-codeBlockWrapper': { borderRadius: '12px', position: 'relative', zIndex: '0' },
       }),
       EditorView.editable.of(false),
@@ -173,8 +175,19 @@ export function runBlockBackgrounds(withAncestorQueries: (check: () => void) => 
     }
 
     geometry();
-    view.dispatch({ effects: direction.reconfigure(EditorView.theme({ '&': { direction: 'rtl' } })) });
-    measure();
+    const setDirection = (dir: 'ltr' | 'rtl', contentDirection?: 'ltr' | 'rtl') => {
+      view.dispatch({
+        effects: direction.reconfigure([
+          EditorView.theme({ '&': { direction: dir } }),
+          contentDirection ? EditorView.contentAttributes.of({ dir: contentDirection }) : [],
+          lineNumbers(),
+          lineIndicatorLayer,
+        ]),
+      });
+      measure();
+    };
+
+    setDirection('rtl');
     view.scrollDOM.scrollLeft = -40;
     measure();
 
@@ -182,7 +195,52 @@ export function runBlockBackgrounds(withAncestorQueries: (check: () => void) => 
       throw new Error('RTL horizontal scrolling was not exercised');
     }
 
+    if (view.scrollDOM.clientWidth === view.scrollDOM.offsetWidth) {
+      throw new Error('RTL scrollbar did not occupy any width');
+    }
+
+    const content = view.contentDOM.getBoundingClientRect();
+    const indicator = requireElement('.cm-md-activeIndicator').getBoundingClientRect();
+    equal(indicator.left, content.left, 'Scrolled RTL active line starts at the content edge');
+    equal(indicator.right, content.right, 'Scrolled RTL active line ends before the gutter');
+
     geometry();
+    for (const dir of ['ltr', 'rtl'] as const) {
+      const contentDirection = dir === 'ltr' ? 'rtl' : 'ltr';
+      setDirection(dir, contentDirection);
+      equal(getComputedStyle(view.contentDOM).direction, contentDirection, 'Content direction override');
+      equal(getComputedStyle(view.scrollDOM).direction, dir, 'Scroller direction');
+      const activeLine = requireElement('.cm-md-activeIndicator').getBoundingClientRect();
+      equal(activeLine.left, view.contentDOM.getBoundingClientRect().left, `Active line in ${dir} scroller`);
+      geometry();
+    }
+
+    view.dom.style.transform = 'scale(1.25, 1.5)';
+    for (const dir of ['ltr', 'rtl'] as const) {
+      setDirection(dir);
+      view.scrollDOM.scrollLeft = dir === 'ltr' ? 80 : -80;
+      view.scrollDOM.scrollTop = 30;
+      view.dispatch({ selection: EditorSelection.cursor(start + 2) });
+      measure();
+
+      if (view.scrollDOM.scrollLeft === 0 || view.scrollDOM.scrollTop === 0) {
+        throw new Error(`Scaled ${dir} scrolling was not exercised`);
+      }
+
+      const contentRect = view.contentDOM.getBoundingClientRect();
+      const lineRect = requireElement('.cm-line:has(.block-background-widget)').getBoundingClientRect();
+      const indicatorRect = requireElement('.cm-md-activeIndicator').getBoundingClientRect();
+
+      for (const edge of ['left', 'right', 'top', 'bottom'] as const) {
+        const expected = edge === 'left' || edge === 'right' ? contentRect[edge] : lineRect[edge];
+        if (Math.abs(indicatorRect[edge] - expected) > 0.5) {
+          throw new Error(`Scaled ${dir} active line ${edge}: ${indicatorRect[edge]} != ${expected}`);
+        }
+      }
+    }
+
+    view.dom.style.transform = '';
+    view.scrollDOM.scrollTop = 0;
     view.dispatch({ effects: direction.reconfigure([]) });
     view.scrollDOM.scrollLeft = 0;
     view.dispatch({ effects: wrapping.reconfigure(EditorView.lineWrapping) });

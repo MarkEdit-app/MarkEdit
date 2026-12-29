@@ -221,9 +221,11 @@ extension QuickSearchView: NSTextFieldDelegate {
           return false
         }
 
+        let bounds = filterButton.bounds
+        let leadingX = filterButton.userInterfaceLayoutDirection == .rightToLeft ? bounds.maxX : bounds.minX
         menu.popUp(
           positioning: menu.items.first { $0.state == .on },
-          at: NSPoint(x: filterButton.bounds.minX, y: filterButton.bounds.midY),
+          at: NSPoint(x: leadingX, y: bounds.midY),
           in: filterButton
         )
 

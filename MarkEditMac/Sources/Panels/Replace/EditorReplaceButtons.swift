@@ -14,13 +14,13 @@ final class EditorReplaceButtons: RoundedButtonGroup {
     static let font: NSFont = .systemFont(ofSize: 12)
   }
 
-  init(leftAction: @escaping (() -> Void), rightAction: @escaping (() -> Void)) {
-    let leftButton = TitleOnlyButton(title: Localized.Search.replace, font: Constants.font)
-    leftButton.addAction(leftAction)
+  init(replaceAction: @escaping (() -> Void), replaceAllAction: @escaping (() -> Void)) {
+    let replaceButton = TitleOnlyButton(title: Localized.Search.replace, font: Constants.font)
+    replaceButton.addAction(replaceAction)
 
-    let rightButton = TitleOnlyButton(title: Localized.General.all, font: Constants.font)
-    rightButton.addAction(rightAction)
+    let replaceAllButton = TitleOnlyButton(title: Localized.General.all, font: Constants.font)
+    replaceAllButton.addAction(replaceAllAction)
 
-    super.init(leftButton: leftButton, rightButton: rightButton)
+    super.init(leadingButton: replaceButton, trailingButton: replaceAllButton)
   }
 }

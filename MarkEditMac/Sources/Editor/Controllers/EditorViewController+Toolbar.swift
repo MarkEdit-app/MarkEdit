@@ -53,9 +53,11 @@ extension EditorViewController {
       Task { @MainActor in
         await updateTableOfContentsMenu(menu)
         if let sourceView = view.window?.titlebarDocumentTitleView {
+          let bounds = sourceView.bounds
+          let leadingX = sourceView.userInterfaceLayoutDirection == .rightToLeft ? bounds.maxX : bounds.minX
           menu.popUp(
             positioning: nil,
-            at: CGPoint(x: sourceView.bounds.minX, y: sourceView.bounds.maxY + 15),
+            at: CGPoint(x: leadingX, y: bounds.maxY + 15),
             in: sourceView
           )
         } else {

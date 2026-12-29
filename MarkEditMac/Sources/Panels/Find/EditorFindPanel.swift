@@ -37,16 +37,16 @@ final class EditorFindPanel: EditorPanelView {
   let searchField = LabeledSearchField()
 
   private(set) lazy var findButtons = RoundedNavigateButtons(
-    leftAction: { [weak self] in
+    previousAction: { [weak self] in
       guard let self else { return }
       self.delegate?.editorFindPanelDidClickPrevious(self)
     },
-    rightAction: { [weak self] in
+    nextAction: { [weak self] in
       guard let self else { return }
       self.delegate?.editorFindPanelDidClickNext(self)
     },
-    leftAccessibilityLabel: Localized.General.previous,
-    rightAccessibilityLabel: Localized.General.next
+    previousAccessibilityLabel: Localized.General.previous,
+    nextAccessibilityLabel: Localized.General.next
   )
 
   private(set) lazy var doneButton = {

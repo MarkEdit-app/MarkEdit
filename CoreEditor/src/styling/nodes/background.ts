@@ -1,5 +1,6 @@
-import { Direction, EditorView, layer, RectangleMarker } from '@codemirror/view';
+import { EditorView, layer, RectangleMarker } from '@codemirror/view';
 import { Prec } from '@codemirror/state';
+import { getLayerOrigin } from '../helper';
 
 const blocks = [
   ['cm-md-codeBlockWrapper', 'cm-md-codeBlockBackground'],
@@ -20,15 +21,9 @@ export const blockBackgroundLayer = [
     class: 'cm-md-blockBackgroundLayer',
     above: false,
     markers: view => {
-      const scroller = view.scrollDOM;
-      const bounds = scroller.getBoundingClientRect();
-      const left = view.textDirection === Direction.LTR ? bounds.left : bounds.right - scroller.clientWidth * view.scaleX;
-      const origin = {
-        left: left - scroller.scrollLeft * view.scaleX,
-        top: bounds.top - scroller.scrollTop * view.scaleY,
-      };
-
+      const origin = getLayerOrigin(view);
       const markers: BackgroundMarker[] = [];
+
       for (const wrapper of view.contentDOM.querySelectorAll<HTMLElement>(selector)) {
         if (wrapper.closest('.cm-content') !== view.contentDOM) {
           continue;

@@ -41,26 +41,27 @@ public final class LabeledSearchField: NSSearchField {
     fatalError("init(coder:) has not been implemented")
   }
 
+  override public var searchTextBounds: NSRect {
+    let textBounds = super.searchTextBounds
+    let labelWidth = labelView.frame.width
+    guard !labelView.stringValue.isEmpty, labelWidth < textBounds.width else {
+      return textBounds
+    }
+
+    let trailingEdge: CGRectEdge = userInterfaceLayoutDirection == .rightToLeft ? .minXEdge : .maxXEdge
+    return textBounds.divided(atDistance: labelWidth, from: trailingEdge).remainder
+  }
+
   override public func layout() {
     super.layout()
     bezelView.frame = bounds
 
-    labelView.sizeToFit()
-    labelView.frame = CGRect(
-      x: (cancelButtonBounds.minX - labelView.frame.width) - 2.0,
-      y: (frame.height - labelView.frame.height) * 0.5,
-      width: labelView.frame.width,
-      height: labelView.frame.height
+    let isRTL = userInterfaceLayoutDirection == .rightToLeft
+    labelView.isHidden = labelView.stringValue.isEmpty || labelView.frame.width >= super.searchTextBounds.width
+    labelView.frame.origin = CGPoint(
+      x: isRTL ? cancelButtonBounds.maxX + 2 : cancelButtonBounds.minX - labelView.frame.width - 2,
+      y: (frame.height - labelView.frame.height) * 0.5
     )
-
-    if let clipView {
-      clipView.frame = CGRect(
-        x: clipView.frame.minX,
-        y: clipView.frame.minY,
-        width: labelView.frame.minX - clipView.frame.minX,
-        height: clipView.frame.height
-      )
-    }
 
     // To completely remove the unnecessary capsule-style border
     if let view = modernBezelView {
@@ -104,7 +105,7 @@ public final class LabeledSearchField: NSSearchField {
 
   public func updateLabel(text: String) {
     labelView.stringValue = text
-    labelView.isHidden = text.isEmpty
+    labelView.sizeToFit()
     needsLayout = true
   }
 

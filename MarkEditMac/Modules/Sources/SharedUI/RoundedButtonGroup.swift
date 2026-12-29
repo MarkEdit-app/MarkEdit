@@ -16,36 +16,31 @@ open class RoundedButtonGroup: NSView {
     }
   }
 
-  private let leftButton: NSButton
-  private let rightButton: NSButton
+  private let leadingButton: NonBezelButton
+  private let trailingButton: NonBezelButton
   private let dividerView = DividerView(color: .plainButtonBorder)
 
-  public init(leftButton: NonBezelButton, rightButton: NonBezelButton) {
-    self.leftButton = leftButton
-    self.rightButton = rightButton
+  public init(leadingButton: NonBezelButton, trailingButton: NonBezelButton) {
+    self.leadingButton = leadingButton
+    self.trailingButton = trailingButton
     super.init(frame: .zero)
 
     wantsLayer = true
     layer?.masksToBounds = true
     layer?.cornerRadius = Constants.cornerRadius
 
-    addSubview(leftButton)
-    addSubview(rightButton)
+    addSubview(leadingButton)
+    addSubview(trailingButton)
     addSubview(dividerView)
 
     // Create a "segmented control"-like highlighted state
-    for button in [leftButton, rightButton] {
+    for button in [leadingButton, trailingButton] {
+      button.focusRingRadius = Constants.cornerRadius
       button.modernCornerRadius = Constants.cornerRadius
       button.modernStateChanged = { [weak self] isHighlighted in
         self?.dividerView.isHidden = isHighlighted
       }
     }
-
-    // Half-rounded corners for the focus ring
-    leftButton.focusRingRadius = Constants.cornerRadius
-    leftButton.focusRingCorners = .left
-    rightButton.focusRingRadius = Constants.cornerRadius
-    rightButton.focusRingCorners = .right
 
     isEnabled = false
     updateAppearance()
@@ -57,25 +52,18 @@ open class RoundedButtonGroup: NSView {
   }
 
   public func setBackgroundColor(_ color: NSColor) {
-    leftButton.layerBackgroundColor = color
-    rightButton.layerBackgroundColor = color
+    leadingButton.layerBackgroundColor = color
+    trailingButton.layerBackgroundColor = color
   }
 
   override public func layout() {
     super.layout()
-    leftButton.frame = CGRect(
-      x: 0,
-      y: 0,
-      width: frame.width * 0.5,
-      height: frame.height
-    )
-
-    rightButton.frame = CGRect(
-      x: frame.width * 0.5,
-      y: 0,
-      width: frame.width * 0.5,
-      height: frame.height
-    )
+    let isRTL = userInterfaceLayoutDirection == .rightToLeft
+    let halves = bounds.divided(atDistance: bounds.width * 0.5, from: isRTL ? .maxXEdge : .minXEdge)
+    leadingButton.frame = halves.slice
+    trailingButton.frame = halves.remainder
+    leadingButton.focusRingCorners = isRTL ? .right : .left
+    trailingButton.focusRingCorners = isRTL ? .left : .right
 
     let margin: Double = 4
     dividerView.frame = CGRect(
@@ -100,9 +88,9 @@ private extension RoundedButtonGroup {
 
   func updateAppearance() {
     let alphaValue: Double = isEnabled ? 1.0 : 0.4
-    leftButton.isEnabled = isEnabled
-    leftButton.alphaValue = alphaValue
-    rightButton.isEnabled = isEnabled
-    rightButton.alphaValue = alphaValue
+    for button in [leadingButton, trailingButton] {
+      button.isEnabled = isEnabled
+      button.alphaValue = alphaValue
+    }
   }
 }

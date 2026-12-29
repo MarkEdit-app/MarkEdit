@@ -205,7 +205,7 @@ extension EditorViewController {
 
     replacePanel.layoutInfo = (
       findPanel.searchField.frame,
-      findPanel.findButtons.frame.height
+      findPanel.findButtons.frame.union(findPanel.doneButton.frame)
     )
 
     modernEffectHeight.constant = view.safeAreaInsets.top + panelDivider.frame.height

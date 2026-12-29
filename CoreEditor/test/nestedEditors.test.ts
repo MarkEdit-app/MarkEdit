@@ -76,7 +76,7 @@ describe('nested editor document padding', () => {
     expect(window.editor.contentDOM.matches(selector)).toBe(true);
     expect(cell.contentDOM.matches(selector)).toBe(false);
     expect(rule).toContain('padding-top: 2px');
-    expect(rule).toContain('padding-right: 12px');
+    expect(rule).toContain('padding-inline-end: 12px');
     expect(rule).toContain('padding-bottom: var(--typewriter-bottom-padding, 50vh)');
   });
 

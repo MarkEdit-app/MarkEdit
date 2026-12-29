@@ -1,5 +1,6 @@
 import { BlockInfo, layer, RectangleMarker } from '@codemirror/view';
 import { EditorSelection } from '@codemirror/state';
+import { getLayerOrigin } from '../helper';
 import { almostEqual, getViewportScale } from '../../common/utils';
 import { getLineElement } from '../../modules/lines';
 
@@ -20,7 +21,8 @@ export const lineIndicatorLayer = layer({
       return [];
     }
 
-    const content = editor.contentDOM;
+    const contentRect = editor.contentDOM.getBoundingClientRect();
+    const origin = getLayerOrigin(editor);
     const lineBlocks: BlockInfo[] = [];
     const ranges = editor.state.selection.ranges;
 
@@ -34,47 +36,31 @@ export const lineIndicatorLayer = layer({
       }
     }
 
-    return lineBlocks.map(lineBock => new Layer(content, lineBock));
+    return lineBlocks.map(lineBlock => new Layer(contentRect, origin, lineBlock));
   },
-  update: update => {
-    return update.selectionSet || update.docChanged || update.viewportChanged || update.geometryChanged;
-  },
+  update: update => update.selectionSet ||
+    update.docChanged ||
+    update.viewportChanged ||
+    update.geometryChanged ||
+    update.transactions.some(transaction => transaction.reconfigured),
 });
 
 class Layer extends RectangleMarker {
   // Used for object equality
   private readonly rect: DOMRect;
 
-  constructor(content: HTMLElement, lineBlock: BlockInfo) {
-    const contentRect = content.getBoundingClientRect();
+  constructor(contentRect: DOMRect, origin: { left: number; top: number }, lineBlock: BlockInfo) {
     const lineRect = getLineElement(lineBlock.from)?.getBoundingClientRect();
 
     // The rect is wider than lineRect, it fills the entire contentDOM
     const rectToDraw = (() => {
       const scale = getViewportScale();
       const width = contentRect.width * scale;
-
-      const left = (() => {
-        if (window.config.lineWrapping) {
-          return contentRect.left;
-        }
-
-        // The content can be horizontally scrolled
-        const gutter = document.querySelector('.cm-gutters');
-        if (gutter === null) {
-          return 0;
-        }
-
-        // Use the gutter width
-        const style = getComputedStyle(gutter);
-        return gutter.getBoundingClientRect().width + parseFloat(style.marginLeft) + parseFloat(style.marginRight);
-      })();
+      const left = contentRect.left - origin.left;
 
       // Rely on the actual line element for precise calculation
       if (lineRect !== undefined) {
-        const scroller = window.editor.scrollDOM;
-        const offset = scroller.scrollTop - scroller.getBoundingClientRect().top;
-        return new DOMRect(left, lineRect.top + offset, width, lineRect.height);
+        return new DOMRect(left, lineRect.top - origin.top, width, lineRect.height);
       }
 
       // Only reached when the line isn't rendered, forRange hit-tests the DOM and is expensive

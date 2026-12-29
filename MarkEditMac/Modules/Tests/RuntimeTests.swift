@@ -150,7 +150,6 @@ final class RuntimeTests: XCTestCase {
   }
 
   func testPrivateAppKitClasses() {
-    testExistenceOfClass(named: "_NSKeyboardFocusClipView")
     testExistenceOfClass(named: "_NSTitlebarDecorationView")
     testExistenceOfClass(named: "NSToolbarButton")
     testExistenceOfClass(named: "NSToolbarFullScreenWindow")

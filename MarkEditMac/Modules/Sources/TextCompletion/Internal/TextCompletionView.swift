@@ -58,6 +58,7 @@ struct TextCompletionView: View {
                   return text
                 }())
                 .font(.system(size: Constants.fontSize))
+                .lineLimit(1)
                 .foregroundColor(index == state.selectedIndex ? .white : .primary.opacity(0.75))
                 .padding([.leading, .trailing], Constants.itemPadding + 2)
               }
