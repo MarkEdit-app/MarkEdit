@@ -18,7 +18,7 @@ package struct FileSearchResult: Sendable {
   static func search(_ query: String, urls: [URL], foldersOnly: Bool = false) throws -> [Self] {
     var seen = Set<URL>()
 
-    let matches = try urls.compactMap { url -> Self? in
+    var matches = try urls.compactMap { url -> Self? in
       try Task.checkCancellation()
       guard !foldersOnly || url.hasDirectoryPath else {
         return nil
@@ -55,15 +55,8 @@ package struct FileSearchResult: Sendable {
       return best
     }
 
+    // Stable sorting preserves the input order for equally ranked matches
+    matches.sort { $0.sortKey < $1.sortKey }
     return matches
-      .enumerated()
-      .sorted {
-        if $0.element.sortKey != $1.element.sortKey {
-          return $0.element.sortKey < $1.element.sortKey
-        }
-
-        return $0.offset < $1.offset
-      }
-      .map(\.element)
   }
 }
