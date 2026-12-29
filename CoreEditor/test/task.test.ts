@@ -28,20 +28,40 @@ describe('Task marker decoration', () => {
     expect(markers[2].classList.contains('cm-md-taskMarker-checked')).toBe(true);
   });
 
+  const clickTask = (index = 0) => {
+    const marker = document.querySelectorAll<HTMLElement>('.cm-md-taskMarker')[index];
+    expect(marker).toBeDefined();
+
+    const event = new MouseEvent('mousedown', { cancelable: true, metaKey: true });
+    Object.defineProperty(event, 'target', { value: marker });
+    handleMouseDown(event);
+  };
+
+  test.each([
+    ['> - [ ] مرحبا', '> - [x] مرحبا'],
+    ['1. [ ] Hello - [x] sample', '1. [x] Hello - [x] sample'],
+    ['1) [X] done', '1) [ ] done'],
+    ['  -\t[ ]\ttodo', '  -\t[x]\ttodo'],
+  ])('toggles only the parsed checkbox in %s', (source, expected) => {
+    editor.setUp(source, taskMarkerStyle);
+    clickTask();
+    expect(editor.getText()).toBe(expected);
+  });
+
+  test('toggles a nested task without moving the selection', () => {
+    editor.setUp('- [x] parent\n  - [ ] child', taskMarkerStyle);
+    editor.selectRange(6, 12);
+    clickTask(1);
+    expect(editor.getText()).toBe('- [x] parent\n  - [x] child');
+    expect(window.editor.state.selection.main).toMatchObject({ anchor: 6, head: 12 });
+  });
+
   test('preserves the viewport when toggling a task', () => {
     editor.setUp('- [ ] todo', taskMarkerStyle);
 
-    const marker = document.querySelector<HTMLElement>('.cm-md-taskMarker');
-    if (marker === null) {
-      throw new Error('Missing task marker');
-    }
-
-    const event = new MouseEvent('mousedown', { cancelable: true });
-    Object.defineProperty(event, 'target', { value: marker });
-
     const scrollSnapshot = jest.spyOn(window.editor, 'scrollSnapshot');
     const dispatch = jest.spyOn(window.editor, 'dispatch');
-    handleMouseDown(event);
+    clickTask();
 
     expect(editor.getText()).toBe('- [x] todo');
     expect(scrollSnapshot).toHaveBeenCalledTimes(1);
