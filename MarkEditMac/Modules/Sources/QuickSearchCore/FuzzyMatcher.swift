@@ -34,7 +34,7 @@ package enum FuzzyMatcher {
       let string = String(character)
       let range = NSRange(location: offset, length: string.utf16.count)
 
-      for folded in fold(string) {
+      for folded in character.isASCII ? string.lowercased() : fold(string) {
         characters.append(folded)
         ranges.append(range)
       }
