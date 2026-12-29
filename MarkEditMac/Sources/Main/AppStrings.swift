@@ -63,19 +63,27 @@ final class AppStrings: Sendable {
       forPreferences: preferences
     ).first
 
+    let defaults = UserDefaults.standard
+    var launchArguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+
+    // Unlike AppleLanguages, keep AppleTextDirection for the lifetime of the process
+    if current != nil {
+      let direction = Locale.Language(identifier: selected).characterDirection
+      launchArguments["AppleTextDirection"] = direction == .rightToLeft
+      defaults.setVolatileDomain(launchArguments, forName: UserDefaults.argumentDomain)
+    }
+
     guard selected != systemDefault else {
       return
     }
 
     // Foundation caches the app language and locale on first use. Restore AppleLanguages
     // immediately afterward so web content still sees the user's language preferences.
-    let defaults = UserDefaults.standard
-    let original = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
-    var arguments = original
+    var arguments = launchArguments
     arguments["AppleLanguages"] = [selected]
     defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
     defer {
-      defaults.setVolatileDomain(original, forName: UserDefaults.argumentDomain)
+      defaults.setVolatileDomain(launchArguments, forName: UserDefaults.argumentDomain)
     }
 
     _ = Bundle.main.preferredLocalizations

@@ -61,6 +61,7 @@ public final class TextCompletionContext {
     _ completions: [String],
     query: String,
     parentWindow: NSWindow,
+    editorFrame: CGRect,
     caretRect: CGRect
   ) {
     if panel.parent == nil {
@@ -72,23 +73,25 @@ public final class TextCompletionContext {
     panel.selectTop()
 
     let panelPadding: Double = 10
-    let panelSize = TextCompletionView.panelSize(
+    var panelSize = TextCompletionView.panelSize(
       itemCount: completions.count,
       preferredWidth: panel.frame.width + panelPadding * 2
+    )
+
+    panelSize.width = min(
+      panelSize.width,
+      editorFrame.width
     )
 
     let safeArea = parentWindow.contentView?.safeAreaInsets.top ?? 0
     let caretPadding: Double = 5
 
+    // The caret's x is relative to the editor, not the window containing the sidebar
+    let maxPanelX = editorFrame.width - panelSize.width - panelPadding
     var origin = CGPoint(
-      x: caretRect.origin.x - caretPadding,
+      x: editorFrame.minX + max(0, min(caretRect.minX - caretPadding, maxPanelX)),
       y: parentWindow.frame.height - caretRect.maxY - panelSize.height - safeArea - caretPadding
     )
-
-    // Too close to the right
-    if origin.x + panelSize.width + panelPadding > parentWindow.frame.size.width {
-      origin.x = parentWindow.frame.size.width - panelPadding - panelSize.width
-    }
 
     let screenY = parentWindow.convertPoint(toScreen: origin).y
     let dockHeight = (parentWindow.screen ?? NSScreen.main)?.dockHeight ?? 0

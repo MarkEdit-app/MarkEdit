@@ -456,18 +456,11 @@ function fixWebKitWheelIssues(scrollDOM: HTMLElement) {
       return;
     }
 
-    const target = event.target as HTMLElement;
-    const clientX = event.clientX;
-    const clientWidth = target.clientWidth;
+    const clientX = event.clientX - scrollDOM.getBoundingClientRect().left;
+    const clientWidth = scrollDOM.clientWidth;
     const scrollbarWidth = 15; // Just a random guess, not necessary to be precise
-
-    const shouldPreventDefault = (() => {
-      if (target.dir === 'rtl') {
-        return clientX < scrollbarWidth;
-      } else {
-        return clientX > clientWidth - scrollbarWidth;
-      }
-    })();
+    const direction = getComputedStyle(scrollDOM).direction || scrollDOM.dir;
+    const shouldPreventDefault = direction === 'rtl' ? clientX < scrollbarWidth : clientX > clientWidth - scrollbarWidth;
 
     if (shouldPreventDefault) {
       event.preventDefault();

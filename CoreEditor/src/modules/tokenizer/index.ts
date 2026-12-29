@@ -1,4 +1,5 @@
 import { EditorSelection } from '@codemirror/state';
+import { Direction } from '@codemirror/view';
 import { deleteGroupBackward, deleteGroupForward } from '@codemirror/commands';
 import { TextTokenizeAnchor } from './types';
 import { anchorAtPos } from './anchorAtPos';
@@ -66,6 +67,15 @@ export async function handleKeyDown(event: KeyboardEvent) {
   const line = state.doc.lineAt(anchor);
 
   const moveWord = async(moveFn: ({ anchor }: { anchor: TextTokenizeAnchor }) => Promise<CodeGen_Int>) => {
+    // Leave visual movement inside RTL runs and at either boundary to CodeMirror
+    const headLine = state.doc.lineAt(head);
+    const column = head - headLine.from;
+    if (editor.textDirectionAt(head) === Direction.RTL || editor.bidiSpans(headLine).some(span =>
+      span.dir === Direction.RTL && span.from <= column && column <= span.to,
+    )) {
+      return;
+    }
+
     event.preventDefault();
     event.stopPropagation();
 

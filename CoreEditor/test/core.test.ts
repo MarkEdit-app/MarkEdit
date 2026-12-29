@@ -423,6 +423,11 @@ describe('scrollbar mouse handling', () => {
 
     scroller.dir = 'rtl';
     expect([14, 15, 16].map(x => prevented(scroller, x))).toEqual([true, false, false]);
+
+    scroller.removeAttribute('dir');
+    scroller.style.direction = 'rtl';
+    jest.spyOn(scroller, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 0, 500, 300));
+    expect([54, 55, 530].map(x => prevented(scroller, x))).toEqual([true, false, false]);
   });
 });
 

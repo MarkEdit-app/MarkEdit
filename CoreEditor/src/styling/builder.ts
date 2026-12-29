@@ -29,7 +29,7 @@ const sharedStyles: { [selector: string]: StyleSpec } = {
   // Document padding must not expand embedded editors
   '& > .cm-scroller > .cm-content': {
     paddingTop: '2px',
-    paddingRight: '12px',
+    paddingInlineEnd: '12px',
     paddingBottom: 'var(--typewriter-bottom-padding, 50vh)',
   },
   '.cm-content': {
@@ -115,12 +115,12 @@ const sharedStyles: { [selector: string]: StyleSpec } = {
     fontFamily: 'var(--markedit-monospace-font-family, ui-monospace, monospace)',
   },
   '.cm-md-inlineCodeStart': {
-    borderTopLeftRadius: '3px',
-    borderBottomLeftRadius: '3px',
+    borderStartStartRadius: '3px',
+    borderEndStartRadius: '3px',
   },
   '.cm-md-inlineCodeEnd': {
-    borderTopRightRadius: '3px',
-    borderBottomRightRadius: '3px',
+    borderStartEndRadius: '3px',
+    borderEndEndRadius: '3px',
   },
   '.cm-md-tableMark': {
     fontWeight: '500',

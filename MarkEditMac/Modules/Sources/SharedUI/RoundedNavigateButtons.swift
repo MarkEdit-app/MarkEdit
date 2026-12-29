@@ -8,25 +8,36 @@ import AppKit
 
 public final class RoundedNavigateButtons: RoundedButtonGroup {
   private enum Constants {
-    static let chevronLeft = "chevron.left"
-    static let chevronRight = "chevron.right"
+    static let chevronBackward = "chevron.backward"
+    static let chevronForward = "chevron.forward"
     static let iconWidth: Double = 12
     static let iconHeight: Double = 12
   }
 
   public init(
-    leftAction: @escaping (() -> Void),
-    rightAction: @escaping (() -> Void),
-    leftAccessibilityLabel: String,
-    rightAccessibilityLabel: String
+    previousAction: @escaping (() -> Void),
+    nextAction: @escaping (() -> Void),
+    previousAccessibilityLabel: String,
+    nextAccessibilityLabel: String
   ) {
-    let leftButton = IconOnlyButton(symbolName: Constants.chevronLeft, iconWidth: Constants.iconWidth, iconHeight: Constants.iconHeight, accessibilityLabel: leftAccessibilityLabel)
-    leftButton.addAction(leftAction)
+    let previousButton = IconOnlyButton(
+      symbolName: Constants.chevronBackward,
+      iconWidth: Constants.iconWidth,
+      iconHeight: Constants.iconHeight,
+      accessibilityLabel: previousAccessibilityLabel
+    )
 
-    let rightButton = IconOnlyButton(symbolName: Constants.chevronRight, iconWidth: Constants.iconWidth, iconHeight: Constants.iconHeight, accessibilityLabel: rightAccessibilityLabel)
-    rightButton.addAction(rightAction)
+    let nextButton = IconOnlyButton(
+      symbolName: Constants.chevronForward,
+      iconWidth: Constants.iconWidth,
+      iconHeight: Constants.iconHeight,
+      accessibilityLabel: nextAccessibilityLabel
+    )
 
-    super.init(leftButton: leftButton, rightButton: rightButton)
+    previousButton.addAction(previousAction)
+    nextButton.addAction(nextAction)
+
+    super.init(leadingButton: previousButton, trailingButton: nextButton)
     self.frame = CGRect(x: 0, y: 0, width: 72, height: 0)
   }
 }

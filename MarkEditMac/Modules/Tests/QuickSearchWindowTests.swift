@@ -107,7 +107,13 @@ final class QuickSearchWindowTests: XCTestCase {
         XCTAssertEqual(table.visibleRect.intersection(lastRow).height, 26, accuracy: 1)
 
         let scroller = try XCTUnwrap(scrollView.verticalScroller)
-        XCTAssertEqual(scrollView.convert(scroller.frame, to: view).maxX, view.bounds.maxX)
+        let frame = scrollView.convert(scroller.frame, to: view)
+
+        if scrollView.userInterfaceLayoutDirection == .rightToLeft {
+          XCTAssertEqual(frame.minX, view.bounds.minX)
+        } else {
+          XCTAssertEqual(frame.maxX, view.bounds.maxX)
+        }
 
         clipView.scroll(to: NSPoint(x: -8, y: 20))
         scrollView.reflectScrolledClipView(clipView)

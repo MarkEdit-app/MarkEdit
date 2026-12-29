@@ -46,6 +46,48 @@ describe('Tokenizer module', () => {
     }
   });
 
+  test('preserves native LTR word boundaries but leaves RTL runs and their edges to CodeMirror', async() => {
+    const prefix = 'First line\n';
+    const line = '苹果香蕉葡萄 -- hello שלום中文';
+    editor.setUp(prefix + line);
+
+    const tokenizer = window.nativeModules.tokenizer;
+    window.nativeModules.tokenizer = {
+      name: 'tokenizer',
+      tokenize: async() => ({}),
+      moveWordBackward: async() => prefix.length as CodeGen_Int,
+      moveWordForward: async() => (prefix.length + 2) as CodeGen_Int,
+    };
+
+    const move = async(column: number, key: string, shiftKey = false) => {
+      const pos = prefix.length + column;
+      editor.selectRange(pos, pos);
+      const event = new KeyboardEvent('keydown', { key, altKey: true, shiftKey, cancelable: true });
+      await handleKeyDown(event);
+      return event.defaultPrevented;
+    };
+
+    try {
+      const start = prefix.length;
+      expect(await move(0, 'ArrowRight')).toBe(true);
+      expect(window.editor.state.selection.main.head).toBe(start + 2);
+      expect(await move(0, 'ArrowRight', true)).toBe(true);
+      expect(window.editor.state.selection.main).toMatchObject({ anchor: start, head: start + 2 });
+      expect(await move(2, 'ArrowLeft')).toBe(true);
+      expect(window.editor.state.selection.main.head).toBe(start);
+
+      const rtlStart = line.indexOf('שלום');
+      for (const column of [rtlStart, rtlStart + 2, line.indexOf('中文')]) {
+        expect(await move(column, 'ArrowLeft')).toBe(false);
+        expect(await move(column, 'ArrowRight', true)).toBe(false);
+        expect(window.editor.state.selection.main.head).toBe(start + column);
+      }
+    } finally {
+      window.nativeModules.tokenizer = tokenizer;
+      window.editor.destroy();
+    }
+  });
+
   test('keeps the caret at the start after deleting forward', async() => {
     editor.setUp('苹果香蕉葡萄');
     const tokenizer = window.nativeModules.tokenizer;

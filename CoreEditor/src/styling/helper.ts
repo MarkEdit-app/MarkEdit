@@ -3,6 +3,21 @@ import { Range, RangeSet } from '@codemirror/state';
 import { tryGetEditor } from '../common/utils';
 import type { StyleSpec } from 'style-mod';
 
+export function getLayerOrigin(view: EditorView) {
+  const scroller = view.scrollDOM;
+  const bounds = scroller.getBoundingClientRect();
+
+  // WebKit excludes the left-hand RTL scrollbar from clientLeft
+  const left = getComputedStyle(scroller).direction === 'rtl'
+    ? bounds.right - scroller.clientWidth * view.scaleX
+    : bounds.left + scroller.clientLeft * view.scaleX;
+
+  return {
+    left: left - scroller.scrollLeft * view.scaleX,
+    top: bounds.top + (scroller.clientTop - scroller.scrollTop) * view.scaleY,
+  };
+}
+
 export function optionalVariableStyles(variables: Record<string, Record<string, string>>): Record<string, StyleSpec> {
   const tokenStyles: Record<string, StyleSpec> = {};
   const ancestorStyles: Record<string, StyleSpec> = {};

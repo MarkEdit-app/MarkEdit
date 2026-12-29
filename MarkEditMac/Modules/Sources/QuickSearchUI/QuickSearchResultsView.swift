@@ -46,11 +46,12 @@ final class QuickSearchResultsView: NSView {
     scrollView.automaticallyAdjustsContentInsets = false
 
     // Counteract content padding for the scrollbar, but keep the rows inset
+    let isRTL = scrollView.userInterfaceLayoutDirection == .rightToLeft
     scrollView.scrollerInsets = NSEdgeInsets(
       top: 0,
-      left: 0,
+      left: isRTL ? -8 : 0,
       bottom: 0,
-      right: -8
+      right: isRTL ? 0 : -8
     )
 
     scrollView.drawsBackground = false

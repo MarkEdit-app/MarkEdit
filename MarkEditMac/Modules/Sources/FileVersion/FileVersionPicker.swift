@@ -95,14 +95,14 @@ public final class FileVersionPicker: NSViewController {
   }()
 
   private lazy var navigateButtons = RoundedNavigateButtons(
-    leftAction: { [weak self] in
+    previousAction: { [weak self] in
       self?.goBack()
     },
-    rightAction: { [weak self] in
+    nextAction: { [weak self] in
       self?.goForward()
     },
-    leftAccessibilityLabel: localizable.previous,
-    rightAccessibilityLabel: localizable.next
+    previousAccessibilityLabel: localizable.previous,
+    nextAccessibilityLabel: localizable.next
   )
 
   private var isDownloading = false {
@@ -473,11 +473,14 @@ private extension FileVersionPicker {
       case .kVK_Return:
         self?.didPickVersion()
         return nil
-      case .kVK_LeftArrow:
-        self?.goBack()
-        return nil
-      case .kVK_RightArrow:
-        self?.goForward()
+      case .kVK_LeftArrow, .kVK_RightArrow:
+        let isRTL = self?.navigateButtons.userInterfaceLayoutDirection == .rightToLeft
+        if event.keyCode == (isRTL ? .kVK_LeftArrow : .kVK_RightArrow) {
+          self?.goForward()
+        } else {
+          self?.goBack()
+        }
+
         return nil
       case .kVK_DownArrow:
         self?.scrollView.scrollTextViewDown()
