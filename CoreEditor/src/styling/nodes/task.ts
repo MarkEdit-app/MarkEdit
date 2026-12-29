@@ -1,5 +1,4 @@
 import { Decoration } from '@codemirror/view';
-import { Line } from '@codemirror/state';
 import { createDecos } from '../matchers/lezer';
 import { createDecoPlugin } from '../helper';
 import { setTaskMarkerStyle } from '../config';
@@ -11,15 +10,19 @@ const uncheckedClass = `${baseClass}-unchecked`;
 
 export const taskMarkerStyle = createDecoPlugin(() => {
   return createDecos('TaskMarker', ({ from, to }) => {
-    // TaskMarker spans "[ ]", "[x]" or "[X]"; only "[ ]" is unchecked.
-    const marker = window.editor.state.doc.sliceString(from, to);
-    const stateClass = marker === '[ ]' ? uncheckedClass : checkedClass;
+    const doc = window.editor.state.doc;
+    const line = doc.lineAt(from);
+
+    // Keep the whole prefix clickable, but only edit the character inside the brackets
+    const offset = from + 1 - line.from;
+    const stateClass = doc.sliceString(from, to) === '[ ]' ? uncheckedClass : checkedClass;
     return Decoration.mark({
       attributes: {
         class: `${baseClass} ${stateClass}`,
         title: window.config.localizable?.cmdClickToToggleTodo ?? '',
+        'data-task-offset': `${offset}`,
       },
-    }).range(lineAt(from).from, to);
+    }).range(line.from, to);
   });
 });
 
@@ -33,35 +36,21 @@ export function stopClickable() {
 
 export function handleMouseDown(event: MouseEvent) {
   const element = event.target as HTMLElement | null;
-  const marker = element?.closest(`.${baseClass}`);
-  if (marker === null || marker === undefined) {
+  const marker = element?.closest<HTMLElement>(`.${baseClass}`);
+  if (marker?.dataset.taskOffset === undefined) {
     return;
   }
 
   const editor = window.editor;
-  const selection = editor.state.selection;
-  const line = lineAt(editor.posAtDOM(marker));
-
-  const toggled = (() => {
-    const text = line.text;
-    if (text.match(/^([ \t]*[-*+] +\[[ ]\] +)/) === null) {
-      // - [x] to - [ ]
-      return text.replace(/([-*+] +\[)[xX](\].*)/, '$1 $2');
-    } else {
-      // - [ ] to - [x]
-      return text.replace(/([-*+] +\[) (\].*)/, '$1x$2');
-    }
-  })();
+  const line = editor.state.doc.lineAt(editor.posAtDOM(marker));
+  const offset = Number(marker.dataset.taskOffset);
+  const from = line.from + offset;
 
   applyChangesNoScroll(
-    { from: line.from, to: line.to, insert: toggled },
-    { selection },
+    { from, to: from + 1, insert: line.text[offset] === ' ' ? 'x' : ' ' },
+    { selection: editor.state.selection },
   );
 
   event.preventDefault();
   event.stopPropagation();
-}
-
-function lineAt(pos: number): Line {
-  return window.editor.state.doc.lineAt(pos);
 }
