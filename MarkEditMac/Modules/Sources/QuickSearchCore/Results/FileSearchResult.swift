@@ -55,7 +55,7 @@ package struct FileSearchResult: Sendable {
       return best
     }
 
-    // Stable sorting preserves the input order for equally ranked matches.
+    // Stable sorting preserves the input order for equally ranked matches
     matches.sort { $0.sortKey < $1.sortKey }
     return matches
   }
