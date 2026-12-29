@@ -219,6 +219,54 @@ final class QuickSearchWindowTests: XCTestCase {
 }
 
 extension QuickSearchWindowTests {
+  func testContentTitlesKeepMatchesVisibleWhenResized() throws {
+    let view = QuickSearchResultsView { _ in }
+    let window = makeWindow { _ in true }
+    defer { window.orderOut(nil) }
+    window.contentView = view
+
+    let items = ["\u{6587}", "W", "\u{1F469}\u{200D}\u{1F4BB}", "a"].enumerated().map { index, character in
+      let title = "\u{2026}" + String(repeating: character, count: 60) + "Match" + String(repeating: " tail", count: 20)
+      let range = (title as NSString).range(of: "Match")
+      var item = QuickSearchItem(
+        id: "line:\(index + 1)",
+        title: title,
+        subtitle: "Notes.md:\(index + 1)",
+        iconName: "text.alignleft",
+        highlightedRanges: [range]
+      )
+      item.titleFocusRange = range
+      return item
+    }
+
+    view.update(items, message: nil, preserveSelection: false)
+    let table: NSTableView = try XCTUnwrap(view.firstDescendant())
+    for width in [320.0, 640.0] {
+      window.setContentSize(NSSize(width: width, height: view.preferredHeight))
+      view.layoutSubtreeIfNeeded()
+
+      for row in items.indices {
+        let cell = try XCTUnwrap(table.view(atColumn: 0, row: row, makeIfNecessary: true))
+        cell.layoutSubtreeIfNeeded()
+        let field = try XCTUnwrap(cell.subviews.compactMap { $0 as? NSTextField }.first)
+        let text = field.attributedStringValue
+        let match = try XCTUnwrap(text.string.range(of: "Match"))
+        let range = NSRange(match, in: text.string)
+        XCTAssertTrue(text.string.hasPrefix("\u{2026}"))
+        XCTAssertTrue(items[row].title.hasSuffix(String(text.string.dropFirst())))
+        let visible = text.attributedSubstring(from: NSRange(location: 0, length: NSMaxRange(range)))
+        XCTAssertLessThanOrEqual(visible.size().width, try XCTUnwrap(field.cell).drawingRect(forBounds: field.bounds).width)
+        XCTAssertEqual(
+          text.attribute(.font, at: range.location, effectiveRange: nil) as? NSFont,
+          .systemFont(ofSize: 15, weight: .semibold)
+        )
+        if width == 640, row == 3 {
+          XCTAssertEqual(text.string, items[row].title)
+        }
+      }
+    }
+  }
+
   func testFolderSubtitleKeepsMatchVisibleWithoutChangingBreadcrumbAsHighlightsChange() throws {
     let view = QuickSearchResultsView { _ in }
     let window = makeWindow { _ in true }

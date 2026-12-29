@@ -449,7 +449,7 @@ private extension QuickSearchController {
           subtitleFocusRange: subtitleFocusRange
         )
       case .content(let content):
-        return QuickSearchItem(
+        var item = QuickSearchItem(
           id: result.id,
           title: content.snippet,
           subtitle: "\(document?.url.map(breadcrumb) ?? document?.title ?? ""):\(content.lineNumber)",
@@ -457,6 +457,8 @@ private extension QuickSearchController {
           iconColor: .systemMint,
           highlightedRanges: [content.highlightedRange]
         )
+        item.titleFocusRange = content.highlightedRange
+        return item
       case .heading(let match):
         return QuickSearchItem(
           id: result.id,

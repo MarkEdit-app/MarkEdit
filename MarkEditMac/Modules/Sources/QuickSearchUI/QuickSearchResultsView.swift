@@ -258,6 +258,7 @@ private final class ResultRow: NSTableRowView {
 private final class ResultCell: NSTableCellView {
   private let iconBackground = NSView()
   private let iconGlyph = NSImageView()
+  private var fullTitle = NSAttributedString()
   private let title = NSTextField(labelWithString: "")
   private let shortcutHint = NSTextField(labelWithString: "")
   private let subtitle = NSTextField(labelWithString: "")
@@ -327,6 +328,7 @@ private final class ResultCell: NSTableCellView {
 
   override func layout() {
     super.layout()
+    updateTitle()
     updateSubtitle()
   }
 
@@ -356,7 +358,9 @@ private final class ResultCell: NSTableCellView {
       ], range: range)
     }
 
-    title.attributedStringValue = text
+    fullTitle = text
+    updateTitle()
+
     var shortcutAttributes: [NSAttributedString.Key: Any] = [:]
     shortcutAttributes[.font] = shortcutHint.font
 
@@ -385,6 +389,46 @@ private final class ResultCell: NSTableCellView {
   }
 
   // MARK: - Private
+
+  private func updateTitle() {
+    let displayText = item?.titleFocusRange.map { compactTitle(fullTitle, focus: $0) } ?? fullTitle
+    if !title.attributedStringValue.isEqual(to: displayText) {
+      title.attributedStringValue = displayText
+    }
+  }
+
+  private func compactTitle(_ text: NSAttributedString, focus: NSRange) -> NSAttributedString {
+    let width = title.cell?.drawingRect(forBounds: title.bounds).width ?? title.bounds.width
+    guard width > 0 else {
+      return text
+    }
+
+    let string = text.string as NSString
+    let match = string.rangeOfComposedCharacterSequences(for: focus)
+    let end = NSMaxRange(match)
+    let ellipsis = NSAttributedString(string: "\u{2026}", attributes: text.attributes(at: 0, effectiveRange: nil))
+    // Reserve space for AppKit's trailing ellipsis when more text follows the match.
+    let available = width - (end < text.length ? ellipsis.size().width : 0)
+    let leading = text.attributedSubstring(from: NSRange(location: 0, length: end))
+    guard leading.size().width > available else {
+      return text
+    }
+
+    var start = 0
+    while start < match.location {
+      // Halve the remaining prefix without splitting composed characters.
+      let middle = (start + match.location) / 2
+      start = NSMaxRange(string.rangeOfComposedCharacterSequence(at: middle))
+      let excerpt = NSMutableAttributedString(attributedString: ellipsis)
+      excerpt.append(text.attributedSubstring(from: NSRange(location: start, length: end - start)))
+      if excerpt.size().width <= available {
+        excerpt.append(text.attributedSubstring(from: NSRange(location: end, length: text.length - end)))
+        return excerpt
+      }
+    }
+
+    return text.attributedSubstring(from: match)
+  }
 
   private func updateSubtitle() {
     guard let item else {

@@ -17,6 +17,8 @@ public struct QuickSearchItem: Equatable {
   public let subtitleFocusRange: NSRange?
   public let shortcutHint: String?
 
+  var titleFocusRange: NSRange?
+
   public init(
     id: String,
     title: String,
