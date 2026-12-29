@@ -32,7 +32,7 @@ package struct ContentSearchResult: Sendable {
         continue
       }
 
-      let start = line.index(range.lowerBound, offsetBy: -60, limitedBy: line.startIndex) ?? line.startIndex
+      let start = line.index(range.lowerBound, offsetBy: -20, limitedBy: line.startIndex) ?? line.startIndex
       let end = line.index(range.upperBound, offsetBy: 120, limitedBy: line.endIndex) ?? line.endIndex
       let prefix = start == line.startIndex ? "" : "\u{2026}"
       let suffix = end == line.endIndex ? "" : "\u{2026}"
