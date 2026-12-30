@@ -135,7 +135,8 @@ public final class StatisticsController: NSViewController {
 
 private extension ReadableContent {
   var result: StatisticsResult {
-    StatisticsResult(
+    let text = trimmedText ?? sourceText
+    return StatisticsResult(
       // Length of the full text
       characters: sourceText.count,
       // Result from the syntax tree
@@ -143,9 +144,9 @@ private extension ReadableContent {
       // Result from the syntax tree
       comments: commentCount,
       // Result from the NLP tokenizer
-      words: Tokenizer.count(text: trimmedText, unit: .word),
+      words: Tokenizer.count(text: text, unit: .word),
       // Result from the NLP tokenizer
-      sentences: Tokenizer.count(text: trimmedText, unit: .sentence)
+      sentences: Tokenizer.count(text: text, unit: .sentence)
     )
   }
 }
