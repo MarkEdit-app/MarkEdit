@@ -151,7 +151,7 @@ describe('emoji backward deletion', () => {
     emoji => expect(deleteBackward(emoji)).toEqual({ handled: true, text: '' }),
   );
 
-  test.each(['👍🏽', '👩🏽', '☝️🏽', '🧑🏽‍🤝‍🧑🏻', '👩‍❤️‍👨🏽'])(
+  test.each(['👍🏽', '👩🏽', '☝️🏽', '🧑🏽‍🤝‍🧑🏻', '👩‍❤️‍👨🏽', '👩🏾‍💻', '🏃🏻‍♀️'])(
     'deletes the complete skin-tone emoji %s',
     emoji => expect(deleteBackward(emoji)).toEqual({ handled: true, text: '' }),
   );

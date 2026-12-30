@@ -1,5 +1,5 @@
 import { EditorView, KeyBinding } from '@codemirror/view';
-import { EditorSelection, EditorState, findClusterBreak } from '@codemirror/state';
+import { EditorSelection, EditorState } from '@codemirror/state';
 import { focusedEditor } from '../../common/utils';
 import {
   copyLineDown,
@@ -215,32 +215,37 @@ export const customizedCommandsKeymap: KeyBinding[] = [
 export { formatContent };
 export type { EditCommand };
 
+let graphemeSegmenter: Intl.Segmenter | undefined;
 function deleteEmojiBackward(editor: EditorView) {
   const state = editor.state;
   if (state.readOnly) {
     return false;
   }
 
-  const starts = state.selection.ranges.map(range => {
+  const starts: number[] = [];
+  for (const range of state.selection.ranges) {
     if (!range.empty) {
-      return undefined;
+      return false;
     }
 
     const line = state.doc.lineAt(range.from);
     const pos = range.from - line.from;
-    const precedingText = line.text.slice(0, pos);
-    const subdivisionFlagFrom = precedingText.search(/\u{1F3F4}[\u{E0020}-\u{E007E}]+\u{E007F}$/u);
-    const from = subdivisionFlagFrom < 0 ? findClusterBreak(line.text, pos, false, true) : subdivisionFlagFrom;
-    return isEmojiSplitByBackwardDeletion(line.text.slice(from, pos)) ? from + line.from : undefined;
-  });
+    if (pos === 0 || line.text.charCodeAt(pos - 1) < 128) {
+      return false;
+    }
 
-  if (starts.some(from => from === undefined)) {
-    return false;
+    graphemeSegmenter ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    const cluster = graphemeSegmenter.segment(line.text).containing(pos - 1);
+    if (cluster === undefined || cluster.index + cluster.segment.length !== pos || !isEmojiSplitByBackwardDeletion(cluster.segment)) {
+      return false;
+    }
+
+    starts.push(line.from + cluster.index);
   }
 
   let index = 0;
   const updates = state.changeByRange(range => {
-    const from = starts[index++] as number;
+    const from = starts[index++];
     return {
       changes: { from, to: range.from },
       range: EditorSelection.cursor(from),
@@ -322,7 +327,7 @@ function toggleLineComment(editor: EditorView): boolean {
 
 function isEmojiSplitByBackwardDeletion(cluster: string) {
   return /^[#*0-9]\uFE0F?\u20E3$/u.test(cluster)
-    || /(?:^|\u200D)\p{Emoji_Modifier_Base}\uFE0F?\p{Emoji_Modifier}$/u.test(cluster)
+    || /\p{Emoji_Modifier_Base}\uFE0F?\p{Emoji_Modifier}/u.test(cluster)
     || /^\u{1F3F4}[\u{E0020}-\u{E007E}]+\u{E007F}$/u.test(cluster);
 }
 
