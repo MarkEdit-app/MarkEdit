@@ -156,11 +156,11 @@ public struct ReadableContentPair: Codable, Sendable {
 
 public struct ReadableContent: Codable, Sendable {
   public var sourceText: String
-  public var trimmedText: String
+  public var trimmedText: String?
   public var paragraphCount: Int
   public var commentCount: Int
 
-  public init(sourceText: String, trimmedText: String, paragraphCount: Int, commentCount: Int) {
+  public init(sourceText: String, trimmedText: String?, paragraphCount: Int, commentCount: Int) {
     self.sourceText = sourceText
     self.trimmedText = trimmedText
     self.paragraphCount = paragraphCount

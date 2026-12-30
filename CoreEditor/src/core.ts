@@ -37,7 +37,7 @@ window.visualViewport?.addEventListener('resize', () => {
 
 type ReadableContent = {
   sourceText: string;
-  trimmedText: string;
+  trimmedText?: string;
   paragraphCount: CodeGen_Int;
   commentCount: CodeGen_Int;
 };
@@ -276,7 +276,7 @@ export function getReadableContentPair(): ReadableContentPair {
 
     return {
       sourceText,
-      trimmedText,
+      trimmedText: trimmedText === sourceText ? undefined : trimmedText,
       paragraphCount: paragraphCount as CodeGen_Int,
       commentCount: commentCount as CodeGen_Int,
     };
