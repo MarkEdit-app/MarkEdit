@@ -35,7 +35,8 @@ import { isReleaseMode, playSystemBeep } from './common/utils';
 
 import { localizePhrases } from './modules/localization';
 import { indentationKeymap } from './modules/indentation';
-import { filterTransaction, wordTokenizer, observeChanges, interceptInputs } from './modules/input';
+import { filterTransaction, observeChanges, interceptInputs } from './modules/input';
+import { wordSelection, tokenizerKeymap } from './modules/tokenizer';
 import { smartQuotesHandler } from './modules/smartQuotes';
 import { customizedCommandsKeymap, emojiDeletionKeymap } from './modules/commands';
 import { autocompleteExtensions, standardLinkCompletion, referenceLinkCompletion } from './modules/completion';
@@ -120,6 +121,7 @@ export function extensions(options: { lineBreak?: string }) {
       // Order matters
       ...closeBracketsKeymap,
       ...emojiDeletionKeymap,
+      ...tokenizerKeymap,
       ...defaultKeymap.filter(keymap => {
         // Use AppKit key-binding: menu bar blinks, overridable
         if (isReleaseMode && keymap.key === 'Mod-a') {
@@ -177,7 +179,7 @@ export function extensions(options: { lineBreak?: string }) {
     typewriterPadding,
 
     // Input handling
-    wordTokenizer(),
+    wordSelection,
     interceptInputs(),
     observeChanges(),
     smartQuotesHandler,

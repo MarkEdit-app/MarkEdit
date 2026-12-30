@@ -1,169 +1,193 @@
-import { describe, expect, jest, test } from '@jest/globals';
-import { handleDoubleClick, handleKeyDown } from '../src/modules/tokenizer';
+import { afterEach, describe, expect, jest, test } from '@jest/globals';
+import { EditorSelection, EditorState } from '@codemirror/state';
+import { EditorView, keymap } from '@codemirror/view';
+import { defaultKeymap, history, undo } from '@codemirror/commands';
+import { tokenizerKeymap, wordSelection } from '../src/modules/tokenizer';
 import * as editor from './utils/editor';
 
-describe('Tokenizer module', () => {
-  test('uses built-in behavior without a native tokenizer', async() => {
-    const nativeModules = window.nativeModules;
-    Reflect.deleteProperty(window, 'nativeModules');
+function optionKey(key: string, shift = false) {
+  const binding = tokenizerKeymap.find(item => item.mac === `Alt-${key}`);
+  const command = shift ? binding?.shift : binding?.run;
+  return command?.(window.editor);
+}
 
-    try {
-      const keyEvent = new KeyboardEvent('keydown', {
-        key: 'Backspace',
-        altKey: true,
-        cancelable: true,
-      });
+// Use the macOS bindings even when jsdom reports another platform
+const macKeymap = keymap.of([...tokenizerKeymap, ...defaultKeymap].map(binding => ({
+  ...binding, key: binding.mac ?? binding.key,
+})));
 
-      const mouseEvent = new MouseEvent('dblclick', {
-        detail: 2,
-        cancelable: true,
-      });
+function pressOption(key: string, shiftKey = false) {
+  window.editor.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key, altKey: true, shiftKey, bubbles: true }));
+}
 
-      await handleKeyDown(keyEvent);
-      await handleDoubleClick(mouseEvent);
-      expect(keyEvent.defaultPrevented).toBe(false);
-      expect(mouseEvent.defaultPrevented).toBe(false);
-    } finally {
-      window.nativeModules = nativeModules;
-    }
+describe('Word tokenization', () => {
+  afterEach(() => {
+    window.editor.destroy();
   });
 
-  test('uses built-in behavior with a null native tokenizer', async() => {
-    const tokenizer = window.nativeModules.tokenizer;
-    window.nativeModules.tokenizer = null as unknown as typeof tokenizer;
+  test('selects on mouse down and extends by whole words through an empty line', () => {
+    const prefix = '😀\n';
+    const text = prefix + '我能吞下玻璃而不伤身体\n\n苹果香蕉葡萄';
+    editor.setUp(text, wordSelection);
 
-    try {
-      const event = new KeyboardEvent('keydown', {
-        key: 'Backspace',
-        altKey: true,
-        cancelable: true,
-      });
+    const view = window.editor;
+    const from = text.indexOf('玻璃');
+    const hit = jest.spyOn(view, 'posAndSideAtCoords').mockReturnValue({ pos: from + 2, assoc: -1 });
+    view.contentDOM.dispatchEvent(new MouseEvent('mousedown', { detail: 2, buttons: 1, bubbles: true }));
+    expect(view.state.selection.main).toMatchObject({ from, to: from + 2 });
 
-      await handleKeyDown(event);
-      expect(event.defaultPrevented).toBe(false);
-    } finally {
-      window.nativeModules.tokenizer = tokenizer;
-    }
+    const drag = (pos: number) => {
+      hit.mockReturnValue({ pos, assoc: 1 });
+      document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1 }));
+    };
+
+    drag(prefix.length);
+    expect(view.state.selection.main).toMatchObject({ anchor: from + 2, head: prefix.length });
+    drag(text.indexOf('\n\n') + 1);
+    expect(view.state.selection.main).toMatchObject({ anchor: from, head: text.indexOf('\n\n') + 1 });
+    drag(text.indexOf('香蕉'));
+    document.dispatchEvent(new MouseEvent('mouseup'));
+    expect(view.state.selection.main).toMatchObject({ anchor: from, head: text.indexOf('葡萄') });
   });
 
-  test('preserves native LTR word boundaries but leaves RTL runs and their edges to CodeMirror', async() => {
+  test('adds a word to existing selections and leaves ASCII clicks to CodeMirror', () => {
+    editor.setUp('hello 苹果香蕉', [wordSelection, EditorState.allowMultipleSelections.of(true)]);
+    const view = window.editor;
+    editor.selectRange(0, 5);
+
+    const style = view.state.facet(EditorView.mouseSelectionStyle)[0];
+    const event = new MouseEvent('mousedown', { detail: 2 });
+    const hit = jest.spyOn(view, 'posAndSideAtCoords').mockReturnValue({ pos: 2, assoc: 1 });
+    expect(style(view, event)).toBeNull();
+    hit.mockReturnValue({ pos: 8, assoc: 1 });
+
+    const gesture = style(view, event);
+    expect(gesture?.get(event, false, true).ranges).toMatchObject([{ from: 0, to: 5 }, { from: 8, to: 10 }]);
+    expect(gesture?.get(event, true, false).main).toMatchObject({ anchor: 0, head: 10 });
+  });
+
+  test('moves and extends from the head using UTF-16 document offsets', () => {
+    const prefix = 'First line\n😀 ';
+    editor.setUp(prefix + '苹果香蕉葡萄');
+    const start = prefix.length;
+
+    editor.selectRange(start, start);
+    expect(optionKey('ArrowRight')).toBe(true);
+    expect(window.editor.state.selection.main.head).toBe(start + 2);
+    optionKey('ArrowRight', true);
+    optionKey('ArrowRight', true);
+    expect(window.editor.state.selection.main).toMatchObject({ anchor: start + 2, head: start + 6 });
+    optionKey('ArrowLeft', true);
+    expect(window.editor.state.selection.main).toMatchObject({ anchor: start + 2, head: start + 4 });
+    optionKey('ArrowLeft');
+    expect(window.editor.state.selection.main.head).toBe(start + 2);
+  });
+
+  test('extends a double-clicked Japanese word from its opposite edge', () => {
+    editor.setUp('今日はいい天気ですね。', wordSelection);
+    jest.spyOn(window.editor, 'posAndSideAtCoords').mockReturnValue({ pos: 6, assoc: 1 });
+    window.editor.contentDOM.dispatchEvent(new MouseEvent('mousedown', { detail: 2, buttons: 1, bubbles: true }));
+    document.dispatchEvent(new MouseEvent('mouseup'));
+    expect(window.editor.state.selection.main).toMatchObject({ from: 5, to: 7 });
+    expect(optionKey('ArrowLeft', true)).toBe(true);
+    expect(window.editor.state.selection.main).toMatchObject({ anchor: 7, head: 3 });
+  });
+
+  test('moves and extends across whitespace by just one word in either direction', () => {
+    editor.setUp('苹果 香蕉葡萄', macKeymap);
+    pressOption('ArrowRight', true);
+    pressOption('ArrowRight', true);
+    expect(window.editor.state.selection.main).toMatchObject({ anchor: 0, head: 5 });
+    editor.selectRange(2, 2);
+    pressOption('ArrowRight');
+    expect(window.editor.state.selection.main.head).toBe(5);
+
+    editor.setText('苹果香蕉  葡萄');
+    editor.selectRange(6, 6);
+    pressOption('ArrowLeft', true);
+    expect(window.editor.state.selection.main).toMatchObject({ anchor: 6, head: 2 });
+    editor.selectRange(6, 6);
+    pressOption('ArrowLeft');
+    expect(window.editor.state.selection.main.head).toBe(2);
+  });
+
+  test('deletes whitespace and one adjacent word without deleting the rest of the phrase', () => {
+    editor.setUp('苹果 香蕉葡萄', macKeymap);
+    editor.selectRange(2, 2);
+    pressOption('Delete');
+    expect(editor.getText()).toBe('苹果葡萄');
+
+    editor.setText('苹果香蕉 葡萄');
+    editor.selectRange(5, 5);
+    pressOption('Backspace');
+    expect(editor.getText()).toBe('苹果葡萄');
+  });
+
+  test('stops at the far edge of ASCII embedded between CJK words', () => {
+    editor.setUp('苹果abc香蕉葡萄', macKeymap);
+    editor.selectRange(2, 2);
+    pressOption('ArrowRight', true);
+    expect(window.editor.state.selection.main).toMatchObject({ anchor: 2, head: 5 });
+    editor.selectRange(5, 5);
+    pressOption('Backspace');
+    expect(editor.getText()).toBe('苹果香蕉葡萄');
+  });
+
+  test('deletes one segment in either direction without splitting emoji or consuming adjacent words', () => {
+    const family = '👨‍👩‍👧‍👦';
+    const text = `苹果${family}，香蕉葡萄`;
+    editor.setUp(text, history());
+    editor.selectRange(2, 2);
+    expect(optionKey('Delete')).toBe(true);
+    expect(editor.getText()).toBe('苹果，香蕉葡萄');
+    expect(window.editor.state.selection.main.head).toBe(2);
+    expect(undo(window.editor)).toBe(true);
+    expect(editor.getText()).toBe(text);
+
+    const pos = text.indexOf('香蕉');
+    editor.selectRange(pos, pos);
+    optionKey('Delete');
+    expect(editor.getText()).toBe(`苹果${family}，葡萄`);
+    optionKey('Backspace');
+    expect(editor.getText()).toBe(`苹果${family}葡萄`);
+    optionKey('Backspace');
+    expect(editor.getText()).toBe('苹果葡萄');
+    expect(window.editor.state.selection.main.head).toBe(2);
+  });
+
+  test('defers movement and selection across RTL text within a mixed word to CodeMirror', () => {
     const prefix = 'First line\n';
-    const line = '苹果香蕉葡萄 -- hello שלום中文';
-    editor.setUp(prefix + line);
+    const word = 'abcשלוםdef';
+    editor.setUp(prefix + word);
 
-    const tokenizer = window.nativeModules.tokenizer;
-    window.nativeModules.tokenizer = {
-      name: 'tokenizer',
-      tokenize: async() => ({}),
-      moveWordBackward: async() => prefix.length as CodeGen_Int,
-      moveWordForward: async() => (prefix.length + 2) as CodeGen_Int,
-    };
+    editor.selectRange(prefix.length, prefix.length);
+    expect(optionKey('ArrowRight')).toBe(false);
+    expect(optionKey('ArrowRight', true)).toBe(false);
 
-    const move = async(column: number, key: string, shiftKey = false) => {
-      const pos = prefix.length + column;
+    const end = prefix.length + word.length;
+    editor.selectRange(end, end);
+    expect(optionKey('ArrowLeft')).toBe(false);
+    expect(optionKey('ArrowLeft', true)).toBe(false);
+  });
+
+  test('defers ASCII, line edges, RTL movement, selected text deletion and multiple carets to CodeMirror', () => {
+    const text = 'hello\n苹果香蕉 שלום中文';
+    editor.setUp(text, EditorState.allowMultipleSelections.of(true));
+    expect(optionKey('ArrowRight')).toBe(false);
+    editor.selectRange(6, 6);
+    expect(optionKey('Backspace')).toBe(false);
+
+    for (const pos of [text.indexOf('שלום'), text.indexOf('שלום') + 2, text.indexOf('中文')]) {
       editor.selectRange(pos, pos);
-      const event = new KeyboardEvent('keydown', { key, altKey: true, shiftKey, cancelable: true });
-      await handleKeyDown(event);
-      return event.defaultPrevented;
-    };
-
-    try {
-      const start = prefix.length;
-      expect(await move(0, 'ArrowRight')).toBe(true);
-      expect(window.editor.state.selection.main.head).toBe(start + 2);
-      expect(await move(0, 'ArrowRight', true)).toBe(true);
-      expect(window.editor.state.selection.main).toMatchObject({ anchor: start, head: start + 2 });
-      expect(await move(2, 'ArrowLeft')).toBe(true);
-      expect(window.editor.state.selection.main.head).toBe(start);
-
-      const rtlStart = line.indexOf('שלום');
-      for (const column of [rtlStart, rtlStart + 2, line.indexOf('中文')]) {
-        expect(await move(column, 'ArrowLeft')).toBe(false);
-        expect(await move(column, 'ArrowRight', true)).toBe(false);
-        expect(window.editor.state.selection.main.head).toBe(start + column);
-      }
-    } finally {
-      window.nativeModules.tokenizer = tokenizer;
-      window.editor.destroy();
+      expect(optionKey('ArrowLeft')).toBe(false);
+      expect(optionKey('ArrowRight', true)).toBe(false);
     }
-  });
 
-  test('keeps the caret at the start after deleting forward', async() => {
-    editor.setUp('苹果香蕉葡萄');
-    const tokenizer = window.nativeModules.tokenizer;
-    window.nativeModules.tokenizer = {
-      name: 'tokenizer',
-      tokenize: async() => ({}),
-      moveWordBackward: async() => 0 as CodeGen_Int,
-      moveWordForward: async() => 2 as CodeGen_Int,
-    };
-
-    try {
-      await handleKeyDown(new KeyboardEvent('keydown', {
-        key: 'Delete',
-        altKey: true,
-        cancelable: true,
-      }));
-
-      expect(editor.getText()).toBe('香蕉葡萄');
-      expect(window.editor.state.selection.main.head).toBe(0);
-    } finally {
-      window.nativeModules.tokenizer = tokenizer;
-    }
-  });
-
-  test('ignores a native deletion result after the editor changes', async() => {
-    editor.setUp('苹果香蕉葡萄');
-    const tokenizer = window.nativeModules.tokenizer;
-    let resolveMove: (position: CodeGen_Int) => void = () => {};
-
-    window.nativeModules.tokenizer = {
-      name: 'tokenizer',
-      tokenize: async() => ({}),
-      moveWordBackward: async() => 0 as CodeGen_Int,
-      moveWordForward: () => new Promise(resolve => { resolveMove = resolve; }),
-    };
-
-    try {
-      const deletion = handleKeyDown(new KeyboardEvent('keydown', {
-        key: 'Delete',
-        altKey: true,
-        cancelable: true,
-      }));
-
-      editor.setText('梨');
-      resolveMove(2 as CodeGen_Int);
-      await deletion;
-      expect(editor.getText()).toBe('梨');
-    } finally {
-      window.nativeModules.tokenizer = tokenizer;
-    }
-  });
-
-  test('uses built-in deletion when native tokenization fails', async() => {
-    editor.setUp('苹果香蕉葡萄');
-    const tokenizer = window.nativeModules.tokenizer;
-    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
-
-    window.nativeModules.tokenizer = {
-      name: 'tokenizer',
-      tokenize: async() => ({}),
-      moveWordBackward: async() => 0 as CodeGen_Int,
-      moveWordForward: async() => { throw new Error('Bridge failed'); },
-    };
-
-    try {
-      await handleKeyDown(new KeyboardEvent('keydown', {
-        key: 'Delete',
-        altKey: true,
-        cancelable: true,
-      }));
-
-      expect(editor.getText()).toBe('');
-      expect(consoleError).toHaveBeenCalled();
-    } finally {
-      consoleError.mockRestore();
-      window.nativeModules.tokenizer = tokenizer;
-    }
+    editor.selectRange(6, 8);
+    expect(optionKey('Delete')).toBe(false);
+    window.editor.dispatch({ selection: EditorSelection.create([EditorSelection.cursor(6), EditorSelection.cursor(8)]) });
+    expect(optionKey('ArrowRight')).toBe(false);
+    expect(optionKey('Delete')).toBe(false);
+    expect(editor.getText()).toBe(text);
   });
 });

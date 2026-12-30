@@ -1,178 +1,138 @@
-import { EditorSelection } from '@codemirror/state';
-import { Direction } from '@codemirror/view';
-import { deleteGroupBackward, deleteGroupForward } from '@codemirror/commands';
-import { TextTokenizeAnchor } from './types';
-import { anchorAtPos } from './anchorAtPos';
-import { isReleaseMode, tryGetEditor } from '../../common/utils';
-import selectWithRanges from '../selection/selectWithRanges';
+import { EditorSelection, Line } from '@codemirror/state';
+import { Command, Direction, EditorView, KeyBinding } from '@codemirror/view';
 
-/**
- * For double-click, leverage native methods to tokenize the selection.
- */
-export async function handleDoubleClick(event: MouseEvent) {
-  if (!hasNativeTokenizer()) {
-    return;
+export const wordSelection = EditorView.mouseSelectionStyle.of((editor, event) => {
+  if (event.button !== 0 || event.detail !== 2) {
+    return null;
   }
 
-  const pos = tokenizePosition(event);
-  if (pos === null) {
-    return;
+  const { line, column } = positionAt(editor, event);
+  if (line.length === 0 || line.text.charCodeAt(column) < 128) {
+    return null;
   }
 
-  const editor = window.editor;
-  const line = editor.state.doc.lineAt(pos);
-  const anchor = anchorAtPos(pos);
-
-  // Defensive fix for string slicing issue
-  if (anchor.pos < 0 && anchor.pos >= anchor.text.length) {
-    return console.error(`Invalid anchor at pos: ${pos}`);
-  }
-
-  // On Apple platforms, this eventually leverages NLTokenizer
-  const result: { from: number; to: number } = await window.nativeModules.tokenizer.tokenize({ anchor });
-  const from = result.from + line.from;
-  const to = result.to + line.from;
-
-  // We would like to add a new selection instead of just replace the existing one,
-  // this is important for multi-selection scenarios.
-  //
-  // Also, we need to filter out ranges that creates a selection with two carets.
-  selectWithRanges([
-    ...editor.state.selection.ranges.filter(range => range.to < from || range.from > to),
-    EditorSelection.range(from, to),
-  ]);
-}
-
-/**
- * Handle option-arrow keys, leverage native methods to move by word.
- */
-export async function handleKeyDown(event: KeyboardEvent) {
-  if (!hasNativeTokenizer()) {
-    return;
-  }
-
-  const editor = tryGetEditor();
-  if (editor === null) {
-    return;
-  }
-
-  // Tokenization based moving is more meaningful for single selection
-  const state = editor.state;
-  if (!event.altKey || state.selection.ranges.length > 1) {
-    return;
-  }
-
-  const anchor = state.selection.main.anchor;
-  const head = state.selection.main.head;
-  const line = state.doc.lineAt(anchor);
-
-  const moveWord = async(moveFn: ({ anchor }: { anchor: TextTokenizeAnchor }) => Promise<CodeGen_Int>) => {
-    // Leave visual movement inside RTL runs and at either boundary to CodeMirror
-    const headLine = state.doc.lineAt(head);
-    const column = head - headLine.from;
-    if (editor.textDirectionAt(head) === Direction.RTL || editor.bidiSpans(headLine).some(span =>
-      span.dir === Direction.RTL && span.from <= column && column <= span.to,
-    )) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    const newPos = await moveFn({ anchor: anchorAtPos(head) });
-    editor.dispatch({
-      // When shift key is held, extending the selection rather than moving the caret position
-      selection: event.shiftKey ? EditorSelection.range(anchor, newPos) : EditorSelection.cursor(newPos),
-      scrollIntoView: true,
-    });
-  };
-
-  const deleteWord = async(
-    moveFn: ({ anchor }: { anchor: TextTokenizeAnchor }) => Promise<CodeGen_Int>,
-    direction: 'backward' | 'forward',
-  ) => {
-    event.preventDefault();
-    event.stopPropagation();
-
-    const contextChanged = () => {
-      return window.editor !== editor || editor.state !== state;
-    };
-
-    try {
-      const newPos = await moveFn({ anchor: anchorAtPos(head) });
-      if (contextChanged()) {
-        return;
+  let start = segmentAt(line, column);
+  let selection = editor.state.selection;
+  return {
+    get(current, extend, multiple) {
+      let range = start;
+      if (current !== event) {
+        const target = positionAt(editor, current);
+        range = segmentAt(target.line, target.column);
       }
 
-      const from = Math.min(head, newPos);
+      if (extend) {
+        return selection.replaceRange(selection.main.extend(range.from, range.to));
+      }
+
+      if (range.from < start.from) {
+        range = EditorSelection.range(start.to, range.from);
+      } else if (range.to > start.to) {
+        range = EditorSelection.range(start.from, range.to);
+      }
+
+      return multiple ? selection.addRange(range) : EditorSelection.create([range]);
+    },
+    update(update) {
+      if (update.docChanged) {
+        start = start.map(update.changes);
+        selection = selection.map(update.changes);
+      }
+    },
+  };
+});
+
+export const tokenizerKeymap: KeyBinding[] = [
+  { mac: 'Alt-ArrowLeft', run: wordCommand('backward', 'move'), shift: wordCommand('backward', 'select') },
+  { mac: 'Alt-ArrowRight', run: wordCommand('forward', 'move'), shift: wordCommand('forward', 'select') },
+  { mac: 'Alt-Backspace', run: wordCommand('backward', 'delete') },
+  { mac: 'Alt-Delete', run: wordCommand('forward', 'delete') },
+];
+
+const segmenter = new Intl.Segmenter(
+  undefined,
+  { granularity: 'word' },
+);
+
+function segmentAt(line: Line, column: number) {
+  // Keep punctuation and emoji as selectable units, even when they aren't word-like
+  const segment = segmenter.segment(line.text).containing(column);
+  if (segment === undefined) {
+    return EditorSelection.cursor(line.from);
+  }
+
+  const from = line.from + segment.index;
+  return EditorSelection.undirectionalRange(from, from + segment.segment.length);
+}
+
+function positionAt(editor: EditorView, event: MouseEvent) {
+  const { pos, assoc } = editor.posAndSideAtCoords({ x: event.clientX, y: event.clientY }, false);
+  const line = editor.state.doc.lineAt(pos);
+  const column = Math.max(0, Math.min(line.length - 1, pos - line.from - (assoc < 0 ? 1 : 0)));
+  return { line, column };
+}
+
+function wordIndex(text: string, column: number, forward: boolean) {
+  const step = forward ? 1 : -1;
+  let index = forward ? column : column - 1;
+  while (/\s/.test(text.charAt(index))) {
+    index += step;
+  }
+
+  // CodeMirror groups ASCII and adjacent CJK words together. Segment mixed runs too
+  let edge = index;
+  while (/\w/.test(text.charAt(edge))) {
+    edge += step;
+  }
+
+  return text.charCodeAt(edge) >= 128 ? index : undefined;
+}
+
+function wordCommand(direction: 'backward' | 'forward', action: 'move' | 'select' | 'delete'): Command {
+  return editor => {
+    const { state } = editor;
+    const { main, ranges } = state.selection;
+    if (ranges.length > 1 || (action === 'delete' && (state.readOnly || !main.empty))) {
+      return false;
+    }
+
+    const forward = direction === 'forward';
+    const reverse = action === 'select' && main.undirectional && !forward;
+    const head = reverse ? main.anchor : main.head;
+    const line = state.doc.lineAt(head);
+    const column = head - line.from;
+    const index = wordIndex(line.text, column, forward);
+    if (index === undefined) {
+      return false;
+    }
+
+    const word = segmentAt(line, index);
+    const pos = forward ? word.to : word.from;
+    if (action === 'delete') {
+      const from = Math.min(head, pos);
       editor.dispatch({
-        changes: { from, to: Math.max(head, newPos) },
+        changes: { from, to: Math.max(head, pos) },
         selection: EditorSelection.cursor(from),
         scrollIntoView: true,
         userEvent: `delete.${direction}`,
       });
-    } catch (error) {
-      if (!contextChanged()) {
-        const fallback = direction === 'backward' ? deleteGroupBackward : deleteGroupForward;
-        fallback(editor);
+    } else {
+      // Leave visual movement across RTL runs and at either boundary to CodeMirror
+      const destination = pos - line.from;
+      if (editor.textDirectionAt(head) === Direction.RTL || editor.bidiSpans(line).some(span =>
+        span.dir === Direction.RTL && span.from <= Math.max(column, destination) && Math.min(column, destination) <= span.to,
+      )) {
+        return false;
       }
 
-      console.error('Native word deletion failed:', error);
+      const anchor = reverse ? main.head : main.anchor;
+      editor.dispatch({
+        selection: action === 'select' ? EditorSelection.range(anchor, pos) : EditorSelection.cursor(pos),
+        scrollIntoView: true,
+        userEvent: 'select',
+      });
     }
+
+    return true;
   };
-
-  // We don't leverage the tokenizer if it's at the start of a line
-  if (event.key === 'ArrowLeft' && line.from !== anchor && !useBuiltIn(anchor - 1)) {
-    return moveWord(window.nativeModules.tokenizer.moveWordBackward);
-  }
-
-  // We don't leverage the tokenizer if it's at the end of a line
-  if (event.key === 'ArrowRight' && line.to !== head && !useBuiltIn(anchor)) {
-    return moveWord(window.nativeModules.tokenizer.moveWordForward);
-  }
-
-  if (state.selection.main.empty && event.key === 'Backspace' && line.from !== head && !useBuiltIn(head - 1)) {
-    return deleteWord(window.nativeModules.tokenizer.moveWordBackward, 'backward');
-  }
-
-  if (state.selection.main.empty && event.key === 'Delete' && line.to !== head && !useBuiltIn(head)) {
-    return deleteWord(window.nativeModules.tokenizer.moveWordForward, 'forward');
-  }
-}
-
-/**
- * Returns the position to tokenize for a mouse event, or null if not applicable.
- */
-export function tokenizePosition(event: MouseEvent) {
-  // Only for double-click
-  if (event.detail !== 2) {
-    return null;
-  }
-
-  // Only for editor DOM
-  const editor = tryGetEditor();
-  if (editor?.dom.contains(event.target as Node) !== true) {
-    return null;
-  }
-
-  const pos = editor.posAtCoords({ x: event.clientX, y: event.clientY });
-  if (pos === null || useBuiltIn(pos)) {
-    return null;
-  }
-
-  return pos;
-}
-
-/**
- * Determines whether to use the built-in tokenization behavior.
- */
-function useBuiltIn(pos: number) {
-  // We don't care about ascii characters, tokenization is more meaningful for languages like Chinese and Japanese.
-  const character = window.editor.state.sliceDoc(pos, pos + 1);
-  return character.length === 0 || /[ -~]/.test(character);
-}
-
-function hasNativeTokenizer() {
-  const nativeModules = Reflect.get(window, 'nativeModules') as typeof window.nativeModules | undefined;
-  return isReleaseMode && nativeModules?.tokenizer != null;
 }
