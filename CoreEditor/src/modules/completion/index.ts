@@ -150,32 +150,48 @@ export const referenceLinkCompletion = {
  * The native panel adds system suggestions and sends the chosen replacement back to CoreEditor.
  */
 export function startCompletion({ afterDelay, userInitiated } = { afterDelay: 0, userInitiated: true }) {
-  if (storage.cancellable !== undefined) {
-    clearTimeout(storage.cancellable);
-  }
+  cancelPendingCompletion();
 
-  // Don't trigger completion for every keystroke,
-  // instead we delay the request cancel previously scheduled ones.
-  storage.cancellable = setTimeout(() => {
-    // We don't want to trigger completion when composition is still ongoing,
-    // marked text in input methods like Pinyin is not meaningful until composition is ended.
-    if (isComposing()) {
+  // Wait for the typing pause before doing any document work
+  const editor = window.editor;
+  const timer = setTimeout(async () => {
+    if (window.editor !== editor || isComposing() || (!userInitiated && !window.config.suggestWhileTyping && !isPanelVisible())) {
       return;
     }
 
-    const editor = window.editor;
     const state = editor.state;
     const pos = state.selection.main.to;
-
-    // Inside a link, try anchor completion
     if (linkNodeName(state, pos) !== undefined) {
       return toggleTooltipCompletion();
     }
 
     const line = state.doc.lineAt(pos);
     const word = completionWord(line, pos);
-    const rect = word === undefined ? undefined : getRect(word.replacementFrom);
-    if (word === undefined || rect === undefined) {
+    if (word === undefined) {
+      return window.nativeModules.completion.cancelCompletion();
+    }
+
+    let words: string[] = [];
+    if (window.config.completeFromDocument && word.prefix.length > 0) {
+      const cancelled = () => storage.cancellable !== timer
+        || window.editor !== editor
+        || editor.state.doc !== state.doc
+        || !editor.state.selection.eq(state.selection)
+        || isComposing();
+
+      words = await documentWords(
+        state.doc,
+        word.prefix,
+        cancelled,
+      );
+
+      if (cancelled()) {
+        return;
+      }
+    }
+
+    const rect = getRect(word.replacementFrom);
+    if (rect === undefined) {
       return window.nativeModules.completion.cancelCompletion();
     }
 
@@ -187,13 +203,26 @@ export function startCompletion({ afterDelay, userInitiated } = { afterDelay: 0,
         replacementFrom: word.replacementFrom as CodeGen_Int,
         rect,
       },
-      words: window.config.completeFromDocument && word.prefix.length > 0 ? documentWords(editor, line, word.prefix) : [],
+      words: window.config.completeFromDocument ? words : [],
       userInitiated,
     });
   }, afterDelay);
+
+  storage.cancellable = timer;
+}
+
+export function cancelPendingCompletion() {
+  if (storage.cancellable !== undefined) {
+    clearTimeout(storage.cancellable);
+    storage.cancellable = undefined;
+  }
 }
 
 export function setPanelVisible(visible: boolean) {
+  if (!visible) {
+    cancelPendingCompletion();
+  }
+
   storage.panelVisible = visible;
 }
 

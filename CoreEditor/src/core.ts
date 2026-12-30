@@ -8,6 +8,7 @@ import normalizeSelection from './modules/selection/normalizeSelection';
 import replaceSelections from './modules/commands/replaceSelections';
 
 import { resetKeyStates } from './modules/events';
+import { cancelPendingCompletion } from './modules/completion';
 import { setUp, setGutterHovered, applyReducedMotion } from './styling/config';
 import { notifyBackgroundColor } from './styling/helper';
 import { loadTheme } from './styling/themes';
@@ -330,6 +331,7 @@ export function performTextDrop(text: string) {
 }
 
 export function handleFocusLost() {
+  cancelPendingCompletion();
   resetKeyStates();
 }
 
