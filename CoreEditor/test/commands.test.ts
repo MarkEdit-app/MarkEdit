@@ -20,15 +20,30 @@ describe('Commands module', () => {
     expect(editor.getText()).toBe('Hello');
   });
 
-  test('test toggleItalic', () => {
-    editor.setUp('Hello');
+  test.each([
+    ['**bold**', 2, 7, 0, 4],
+    ['**bold**', 2, 8, 0, 4],
+    ['**bold** rest', 10, 2, 6, 0],
+  ] as const)('removes bold across the closing mark in %s (%i to %i)', (text, anchor, head, newAnchor, newHead) => {
+    editor.setUp(text);
+    editor.selectRange(anchor, head);
+    commands.toggleBold();
+
+    expect(editor.getText()).toBe(text.replaceAll('**', ''));
+    expect(window.editor.state.selection.main).toMatchObject({ anchor: newAnchor, head: newHead });
+  });
+
+  test.each(['Hello', 'Hello\r\nWorld'])('toggles italic without changing the selected text in %j', text => {
+    editor.setUp(text, EditorState.lineSeparator.of('\r\n'));
     editor.selectAll();
 
     commands.toggleItalic();
-    expect(editor.getText()).toBe('*Hello*');
+    expect(window.editor.state.sliceDoc()).toBe(`*${text}*`);
+    const { from, to } = window.editor.state.selection.main;
+    expect(window.editor.state.sliceDoc(from, to)).toBe(text);
 
     commands.toggleItalic();
-    expect(editor.getText()).toBe('Hello');
+    expect(window.editor.state.sliceDoc()).toBe(text);
   });
 
   test('test toggleStrikethrough', () => {

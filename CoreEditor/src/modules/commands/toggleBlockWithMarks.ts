@@ -41,7 +41,8 @@ export default function toggleBlockWithMarks(leftMark: string, rightMark: string
   }
 
   // Take care of all updates and merge them into a single one
-  const updates = editor.state.changeByRange(({ from, to }) => {
+  const updates = editor.state.changeByRange(range => {
+    const { from, to } = range;
     if (hasNodeNames) {
       const tree = syntaxTree(state);
       const node = tree.resolve(from);
@@ -50,56 +51,36 @@ export default function toggleBlockWithMarks(leftMark: string, rightMark: string
       if (node.name === mainNodeName) {
         const markNodes = node.getChildren(markNodeName);
         if (markNodes.length === 2) {
-          const markBegin = markNodes[0];
-          const markEnd = markNodes[1];
-          const removedLength = markBegin.to - markBegin.from;
-          return {
-            range: EditorSelection.range(from - removedLength, to - removedLength),
-            changes: {
-              from: node.from,
-              to: node.to,
-              insert: state.sliceDoc(markBegin.to, markEnd.from),
-            },
-          };
+          const [markBegin, markEnd] = markNodes;
+          const changes = state.changes([
+            { from: node.from, to: markBegin.to },
+            { from: markEnd.from, to: node.to },
+          ]);
+
+          return { range: range.map(changes), changes };
         } else {
           console.error(`Invalid length of marks: ${markNodes.length}`);
         }
       }
     }
 
-    const startPos = from;
-    const endPos = to;
-    const selectedText = state.sliceDoc(from, to);
+    const start = from - leftMark.length;
+    const end = to + rightMark.length;
+    const isWrapped = start >= 0 && end <= state.doc.length
+      && state.doc.sliceString(start, from) === leftMark
+      && state.doc.sliceString(to, end) === rightMark;
 
-    const startTestPos = startPos - leftMark.length;
-    const endTestPos = endPos + rightMark.length;
-
-    let matched = false;
-    let newPos = 0;
-
-    if (startTestPos >= 0 && endTestPos <= state.doc.length) {
-      const leftTest = state.sliceDoc(startTestPos, startTestPos + leftMark.length);
-      const rightTest = state.sliceDoc(endTestPos - rightMark.length, endTestPos);
-      matched = leftTest === leftMark && rightTest === rightMark;
-    }
-
-    if (matched) {
-      newPos = startTestPos;
+    if (isWrapped) {
       return {
-        range: EditorSelection.range(newPos, newPos + selectedText.length),
-        changes: {
-          from: startTestPos, to: endTestPos, insert: selectedText,
-        },
-      };
-    } else {
-      newPos = startPos + leftMark.length;
-      return {
-        range: EditorSelection.range(newPos, newPos + selectedText.length),
-        changes: {
-          from: startPos, to: endPos, insert: `${leftMark}${selectedText}${rightMark}`,
-        },
+        range: EditorSelection.range(start, to - leftMark.length),
+        changes: [{ from: start, to: from }, { from: to, to: end }],
       };
     }
+
+    return {
+      range: EditorSelection.range(from + leftMark.length, to + leftMark.length),
+      changes: [{ from, insert: leftMark }, { from: to, insert: rightMark }],
+    };
   });
 
   editor.dispatch(updates);
