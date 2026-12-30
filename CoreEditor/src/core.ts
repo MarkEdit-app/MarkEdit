@@ -266,19 +266,7 @@ export function getEditorState() {
 }
 
 export function getEditorText() {
-  const state = window.editor.state;
-  if (state.lineBreak === '\n') {
-    return state.doc.toString();
-  }
-
-  // It looks like state.doc.toString() always uses LF instead of state.lineBreak
-  const lines: string[] = [];
-  for (let index = 1; index <= state.doc.lines; ++index) {
-    lines.push(state.doc.line(index).text);
-  }
-
-  // Re-join with specified line break, might be CRLF for example
-  return lines.join(state.lineBreak);
+  return window.editor.state.sliceDoc();
 }
 
 export function getReadableContentPair(): ReadableContentPair {

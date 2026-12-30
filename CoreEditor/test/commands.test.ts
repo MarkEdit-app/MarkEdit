@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, jest, test } from '@jest/globals';
-import { EditorSelection, EditorState } from '@codemirror/state';
+import { EditorSelection, EditorState, StateEffect } from '@codemirror/state';
 import { KeyBinding } from '@codemirror/view';
 import { acceptCompletion, autocompletion, closeCompletion, completionStatus, startCompletion } from '@codemirror/autocomplete';
 import { editingState } from '../src/common/store';
@@ -198,10 +198,29 @@ describe('insertCodeBlock command', () => {
     expect(run('C:\\path\\', [[0, 8]])).toBe('```\nC:\\path\\\n```');
   });
 
-  test('falls back to plain wrapping for a multi-line selection', () => {
-    const out = run('l1\nl2', [[0, 5]]);
-    expect(out).not.toContain('#{');
-    expect(out).toBe('```\nl1\nl2\n```\n');
+  test.each(['\n', '\r\n', '\r'])('wraps and preserves a multiline selection with %j endings', lineBreak => {
+    const text = ['l1', 'l2'].join(lineBreak);
+    editor.setUp(text, EditorState.lineSeparator.of(lineBreak));
+    editor.selectAll();
+    commands.insertCodeBlock();
+
+    const state = window.editor.state;
+    const { from, to } = state.selection.main;
+    expect(state.sliceDoc()).toBe(['```', text, '```', ''].join(lineBreak));
+    expect(state.sliceDoc(from, to)).toBe(text);
+  });
+
+  test.each(['\n', '\r'])('keeps pasted %j inside a CRLF document out of the snippet parser', separator => {
+    editor.setUp('', EditorState.lineSeparator.of('\r\n'));
+    const text = `a${separator}b`;
+    window.editor.dispatch({ changes: { from: 0, insert: text }, userEvent: 'input.paste' });
+    editor.selectAll();
+    commands.insertCodeBlock();
+
+    const { state } = window.editor;
+    const { from, to } = state.selection.main;
+    expect(state.sliceDoc()).toBe(['```', text, '```'].join('\r\n'));
+    expect(state.sliceDoc(from, to)).toBe(text);
   });
 
   test('falls back to plain wrapping for multiple selections', () => {
@@ -223,6 +242,17 @@ describe('formatContent', () => {
     editor.setUp('Hello  ');
     expect(commands.formatContent(true, true, false)).toBe(true);
     expect(editor.getText()).toBe('Hello\n');
+  });
+
+  test.each(['\n', '\r'])('keeps a literal final %j when trimming after a line ending change', lineBreak => {
+    editor.setUp(`Hello  ${lineBreak}`, EditorState.lineSeparator.of('\r\n'));
+    window.editor.dispatch({ effects: StateEffect.reconfigure.of(EditorState.lineSeparator.of(lineBreak)) });
+
+    commands.formatContent(true, true, true);
+    expect(window.editor.state.sliceDoc()).toBe(`Hello${lineBreak}`);
+    const state = window.editor.state;
+    commands.formatContent(true, true, true);
+    expect(window.editor.state).toBe(state);
   });
 
   test('preserves the viewport while formatting', () => {

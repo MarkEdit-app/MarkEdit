@@ -96,20 +96,19 @@ export function insertHorizontalRule() {
 export function insertCodeBlock() {
   const state = window.editor.state;
   const { main, ranges } = state.selection;
-  const selected = state.sliceDoc(main.from, main.to);
+  const line = state.doc.lineAt(main.from);
+  const selected = main.to <= line.to ? state.sliceDoc(main.from, main.to) : undefined;
 
-  // Snippets only handle a single, single-line selection, otherwise keep the plain wrapping behavior.
-  // Note: sliceDoc always uses LF regardless of state.lineBreak, so detect line breaks with '\n'.
-  if (ranges.length > 1 || selected.includes('\n')) {
+  // Snippets split on both CR and LF, even when pasted as literal text within one editor line
+  if (ranges.length > 1 || selected === undefined || /[\r\n]/.test(selected)) {
     insertBlockWithMarks('```');
     return;
   }
 
-  const doc = state.doc;
   const lineBreak = state.lineBreak;
   const fence = '`'.repeat(3);
-  const prefix = doc.lineAt(main.from).from === main.from ? '' : lineBreak;
-  const suffix = doc.lineAt(main.to).to === main.to ? '' : lineBreak;
+  const prefix = line.from === main.from ? '' : lineBreak;
+  const suffix = line.to === main.to ? '' : lineBreak;
   const content = selected.replace(/[{}]/g, ch => `\\${ch}`); // Escape snippet placeholder delimiters
 
   // Placeholders for the language and the content, on their own lines

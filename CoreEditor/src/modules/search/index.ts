@@ -10,7 +10,7 @@ import {
 import { Command } from '@codemirror/view';
 import { EditorSelection, SelectionRange } from '@codemirror/state';
 import { SearchQuery, openSearchPanel, closeSearchPanel, setSearchQuery, getSearchQuery } from '@codemirror/search';
-import { isElementVisible, isPositionVisible, scrollIntoView, scrollSearchMatchToVisible, selectedMainText } from '../selection';
+import { isElementVisible, isPositionVisible, scrollIntoView, scrollSearchMatchToVisible } from '../selection';
 
 import SearchOptions from './options';
 import SearchCounterInfo from './counterInfo';
@@ -156,10 +156,13 @@ export function replaceAll() {
 }
 
 export function selectAllOccurrences() {
-  const doc = window.editor.state.doc.toString();
-  const query = selectedMainText();
-  if (query.length > 0) {
-    selectWithRanges(searchOccurrences(doc, query));
+  const { doc, selection } = window.editor.state;
+  const { from, to, empty } = selection.main;
+
+  // Keep both search strings in CodeMirror coordinates, where every line break counts as one
+  if (!empty) {
+    const text = doc.toString();
+    selectWithRanges(searchOccurrences(text, text.slice(from, to)));
   }
 }
 
