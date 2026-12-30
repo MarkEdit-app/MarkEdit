@@ -437,7 +437,7 @@ extension EditorDocumentTests {
       XCTAssertEqual(try String(contentsOf: first, encoding: .utf8), "Notes.md")
       try await tab.openMember(at: first)
       XCTAssertIdentical(tab.currentEditor, editor)
-      let canUndo = await editor.document?.canUndo
+      let canUndo = await editor.document?.undoRedoState.canUndo
       XCTAssertTrue(try XCTUnwrap(canUndo))
 
       try await tab.openMember(at: second)
@@ -490,7 +490,7 @@ extension EditorDocumentTests {
       XCTAssertIdentical(document.windowForSheet?.activeEditor, editor)
       XCTAssertNil(tab.currentEditor)
       XCTAssertEqual(try String(contentsOf: destination, encoding: .utf8), "!Notes.md")
-      let canUndo = await document.canUndo
+      let canUndo = await document.undoRedoState.canUndo
       XCTAssertTrue(canUndo)
     }
   }

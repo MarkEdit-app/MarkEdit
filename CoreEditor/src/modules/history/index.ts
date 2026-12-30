@@ -16,12 +16,11 @@ export function redo() {
   redoCommand(window.editor);
 }
 
-export function canUndo() {
-  return undoDepth(window.editor.state) > 0;
-}
+export type UndoRedoState = boolean[];
 
-export function canRedo() {
-  return redoDepth(window.editor.state) > 0;
+export function getUndoRedoState(): UndoRedoState {
+  const { state } = window.editor;
+  return [undoDepth(state) > 0, redoDepth(state) > 0];
 }
 
 export function markContentClean() {

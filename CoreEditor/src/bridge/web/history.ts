@@ -1,5 +1,5 @@
 import { WebModule } from '../webModule';
-import { undo, redo, canUndo, canRedo, markContentClean } from '../../modules/history';
+import { UndoRedoState, undo, redo, getUndoRedoState, markContentClean } from '../../modules/history';
 
 /**
  * @shouldExport true
@@ -9,8 +9,7 @@ import { undo, redo, canUndo, canRedo, markContentClean } from '../../modules/hi
 export interface WebModuleHistory extends WebModule {
   undo(): void;
   redo(): void;
-  canUndo(): boolean;
-  canRedo(): boolean;
+  getUndoRedoState(): UndoRedoState;
   markContentClean(): void;
 }
 
@@ -23,12 +22,8 @@ export class WebModuleHistoryImpl implements WebModuleHistory {
     redo();
   }
 
-  canUndo(): boolean {
-    return canUndo();
-  }
-
-  canRedo(): boolean {
-    return canRedo();
+  getUndoRedoState(): UndoRedoState {
+    return getUndoRedoState();
   }
 
   markContentClean(): void {

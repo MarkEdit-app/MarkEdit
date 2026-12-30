@@ -9,23 +9,14 @@ import AppKitExtensions
 import MarkEditKit
 
 extension EditorDocument {
-  var canUndo: Bool {
+  var undoRedoState: (canUndo: Bool, canRedo: Bool) {
     get async {
-      if isReadOnlyMode {
-        return false
+      guard !isReadOnlyMode, let state = try? await bridge?.history.getUndoRedoState() else {
+        return (false, false)
       }
 
-      return (try? await bridge?.history.canUndo()) ?? false
-    }
-  }
-
-  var canRedo: Bool {
-    get async {
-      if isReadOnlyMode {
-        return false
-      }
-
-      return (try? await bridge?.history.canRedo()) ?? false
+      Logger.assert(state.count == 2, "Invalid getUndoRedoState payload")
+      return (state[0], state[1])
     }
   }
 
