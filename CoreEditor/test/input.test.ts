@@ -1,9 +1,10 @@
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import { filterTransaction, observeChanges } from '../src/modules/input';
+import { filterTransaction, interceptInputs, observeChanges } from '../src/modules/input';
 import { startObserving } from '../src/modules/events';
 import { startCompletion } from '../src/modules/completion';
+import * as completionWords from '../src/modules/completion/words';
 import { WebModuleConfigImpl } from '../src/bridge/web/config';
 import { editingState } from '../src/common/store';
 import wrapBlock from '../src/modules/input/wrapBlock';
@@ -32,7 +33,7 @@ describe('Native word completion', () => {
 
   function prepare(doc: string) {
     jest.useFakeTimers();
-    editor.setUp(doc);
+    editor.setUp(doc, interceptInputs());
     editor.selectRange(doc.length, doc.length);
     window.config.completeFromDocument = true;
 
@@ -47,10 +48,26 @@ describe('Native word completion', () => {
     return { request, coords };
   }
 
-  test('sends just the current line, matching words and prefix geometry, even after an edit on another line', () => {
+  test('does no word extraction on open, idle or typing without suggestions', async () => {
+    const lookup = jest.spyOn(completionWords, 'documentWords');
+    const { request } = prepare('apple a');
+    const view = window.editor;
+    const pos = view.state.doc.length;
+    const insert = () => view.state.update({ changes: { from: pos, insert: 'p' }, selection: { anchor: pos + 1 } });
+    for (const handler of view.state.facet(EditorView.inputHandler)) {
+      handler(view, pos, pos, 'p', insert);
+    }
+
+    view.dispatch(insert());
+    await jest.advanceTimersByTimeAsync(2000);
+    expect(lookup).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  test('sends just the current line, matching words and prefix geometry, even after an edit on another line', async () => {
     const { request, coords } = prepare('Apple apricot Apple\n😀 ap');
     startCompletion();
-    jest.advanceTimersByTime(0);
+    await jest.advanceTimersByTimeAsync(0);
     expect(coords).toHaveBeenCalledWith(23);
     expect(request).toHaveBeenCalledWith({
       anchor: { lineText: '😀 ap', prefix: 'ap', lineOffset: 3, replacementFrom: 23, rect: { x: 5, y: 10, width: 1, height: 20 } },
@@ -59,14 +76,28 @@ describe('Native word completion', () => {
     });
 
     window.editor.dispatch({ changes: { from: 0, to: 19, insert: 'apex' } });
+    window.config.suggestWhileTyping = true;
+
     startCompletion({ afterDelay: 300, userInitiated: false });
-    jest.advanceTimersByTime(300);
+    await jest.advanceTimersByTimeAsync(299);
+    expect(request).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
     expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ words: ['apex'], userInitiated: false }));
 
     new WebModuleConfigImpl().setCompleteFromDocument({ enabled: false });
     startCompletion();
     jest.advanceTimersByTime(0);
     expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ words: [] }));
+  });
+
+  test('discards a pending lookup if the selection moves while it yields', async () => {
+    const { request } = prepare('apple\n'.repeat(100) + 'ap');
+    jest.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValue(10);
+    startCompletion();
+    await jest.advanceTimersByTimeAsync(0);
+    editor.selectRange(0, 0);
+    await jest.advanceTimersByTimeAsync(10);
+    expect(request).not.toHaveBeenCalled();
   });
 
   test('keeps sentence completion after spaces and skips punctuation', () => {

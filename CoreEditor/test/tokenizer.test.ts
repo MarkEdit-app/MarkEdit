@@ -26,38 +26,50 @@ describe('Completion words', () => {
     window.editor.destroy();
   });
 
-  test('uses the same word boundaries for document candidates and replacements', () => {
-    editor.setUp('我喜欢苹果 foo_bar file.md 12.34 👋');
+  test('uses the same word boundaries for document candidates and replacements', async () => {
+    const numbers = ['12.34', '1，234', '1\u202f345', '1，\u200d234', '1，\u0301234'];
+    editor.setUp(`我喜欢苹果 foo_bar file.md 👋 ${numbers.join(' ')}`);
     const line = window.editor.state.doc.line(1);
-    for (const word of ['苹果', 'bar', 'md', '12.34', '👋']) {
+    for (const word of ['苹果', 'bar', 'md', '👋', ...numbers]) {
       const start = line.text.indexOf(word);
       expect(completionWord(line, start + word.length)).toEqual({ prefix: word, lineOffset: start, replacementFrom: start });
     }
 
-    expect(documentWords(window.editor, line, '苹')).toEqual(['苹果']);
-    expect(documentWords(window.editor, line, 'b')).toEqual(['bar']);
+    expect(await documentWords(window.editor.state.doc, '苹')).toEqual(['苹果']);
+    expect(await documentWords(window.editor.state.doc, 'b')).toEqual(['bar']);
+    expect(await documentWords(window.editor.state.doc, '1')).toEqual(numbers);
   });
 
-  test('deduplicates canonical equivalents and excludes the exact prefix without dropping case variants', () => {
+  test('deduplicates canonical equivalents and excludes the exact prefix without dropping case variants', async () => {
     editor.setUp('École E\u0301cole école été é É');
-    expect(documentWords(window.editor, window.editor.state.doc.line(1), 'e\u0301')).toEqual(['École', 'école', 'été', 'É']);
+    expect(await documentWords(window.editor.state.doc, 'e\u0301')).toEqual(['École', 'école', 'été', 'É']);
   });
 
-  test('ignores case without matching a partial case expansion or a dotless i', () => {
+  test('ignores case without matching a partial case expansion or a dotless i', async () => {
     editor.setUp('ßeta ẞeta Straße ıhlamur Ice Index');
-    const line = window.editor.state.doc.line(1);
-    expect(documentWords(window.editor, line, 's')).toEqual(['Straße']);
-    expect(documentWords(window.editor, line, 'i')).toEqual(['Ice', 'Index']);
-    expect(documentWords(window.editor, line, 'ß')).toEqual(['ßeta', 'ẞeta']);
-    expect(documentWords(window.editor, line, 'ẞ')).toEqual(['ßeta', 'ẞeta']);
+    const { doc } = window.editor.state;
+    expect(await documentWords(doc, 's')).toEqual(['Straße']);
+    expect(await documentWords(doc, 'i')).toEqual(['Ice', 'Index']);
+    expect(await documentWords(doc, 'ß')).toEqual(['ßeta', 'ẞeta']);
+    expect(await documentWords(doc, 'ẞ')).toEqual(['ßeta', 'ẞeta']);
   });
 
-  test('keeps the first panel of unique matches in document order as the prefix changes', () => {
+  test('keeps the first panel of unique matches in document order as the prefix changes', async () => {
     const words = Array.from({ length: 30 }, (_, i) => `apple${i}`);
     editor.setUp(['apple0', ...words, 'apricot'].join('\n'));
-    const line = window.editor.state.doc.line(3);
-    expect(documentWords(window.editor, line, 'ap')).toEqual(words.slice(0, 25));
-    expect(documentWords(window.editor, line, 'apr')).toEqual(['apricot']);
+    const { doc } = window.editor.state;
+    expect(await documentWords(doc, 'ap')).toEqual(words.slice(0, 25));
+    expect(await documentWords(doc, 'apr')).toEqual(['apricot']);
+  });
+
+  test('keeps document order across block edits and drops the last occurrence of a word', async () => {
+    const start = 'apple apron\n';
+    const state = EditorState.create({ doc: start + 'text\n'.repeat(100) + 'apricot apple' });
+    expect(await documentWords(state.doc, 'ap')).toEqual(['apple', 'apron', 'apricot']);
+
+    const edited = state.update({ changes: { from: 0, to: start.length, insert: 'apex\n' } }).state;
+    expect(await documentWords(edited.doc, 'ap')).toEqual(['apex', 'apricot', 'apple']);
+    expect(await documentWords(edited.doc, 'te')).toEqual(['text']);
   });
 });
 
