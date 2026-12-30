@@ -8,6 +8,7 @@ import { clearSyntaxSelections } from '../commands';
 import { startCompletion, isPanelVisible } from '../completion';
 import { hasRecentKeyPress } from '../events';
 import { isContentDirty, setHistoryExplictlyMoved } from '../history';
+import { clearSearchCache } from '../search';
 import { adjustActiveLineGutter, adjustGutterPositions } from '../lines';
 import { refreshEditFocus, ensureCaretPosition, selectedLineColumn, updateActiveLine } from '../../modules/selection';
 
@@ -119,6 +120,7 @@ export function observeChanges() {
     if (update.docChanged) {
       // This should be called before updating the native view
       setHistoryExplictlyMoved(update);
+      clearSearchCache(update.view);
 
       // We need this because we have different line height for headings,
       // CodeMirror doesn't by default fix the offset issue.

@@ -1,6 +1,3 @@
-import { getSearchQuery } from '@codemirror/search';
-import rangesFromQuery from './rangesFromQuery';
-
 import type SearchOptions from './options';
 import type SearchCounterInfo from './counterInfo';
 
@@ -24,16 +21,7 @@ export function performPreviewSearch(options: SearchOptions) {
   _previewSPI()?.performSearch(options);
 }
 
-export function setPreviewSearchMatchIndex() {
-  if (_previewSPI() === undefined) {
-    return;
-  }
-
-  const state = window.editor.state;
-  const cursor = state.selection.main.from;
-  const ranges = rangesFromQuery(getSearchQuery(state));
-  const index = ranges.findIndex(range => range.from === cursor);
-
+export function setPreviewSearchMatchIndex(index: number) {
   if (index >= 0) {
     _previewSPI()?.setSearchMatchIndex(index);
   }

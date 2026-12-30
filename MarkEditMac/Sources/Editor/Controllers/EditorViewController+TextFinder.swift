@@ -148,8 +148,12 @@ extension EditorViewController {
 
     findPanel.resetMenu()
 
-    bridge.search.updateQuery(options: options)
-    updateSearchCounter()
+    // Submit the query before any following navigation, replacement or panel dismissal
+    Task.immediate {
+      if let counter = try? await bridge.search.updateQuery(options: options), searchTerm == options.search {
+        updateTextFinderPanels(counter: counter)
+      }
+    }
 
     if AppRuntimeConfig.nativeSearchQuerySync {
       nativeSearchQueryChanged = false
@@ -174,8 +178,8 @@ extension EditorViewController {
   }
 
   func updateSearchCounter() {
-    Task {
-      if let counter = try? await bridge.search.getCounterInfo() {
+    Task { [searchTerm] in
+      if let counter = try? await bridge.search.getCounterInfo(), self.searchTerm == searchTerm {
         updateTextFinderPanels(counter: counter)
       }
     }
@@ -287,17 +291,15 @@ private extension EditorViewController {
       return
     }
 
+    let term = searchTerm
     let navigate = backwards ? bridge.search.findPrevious : bridge.search.findNext
-    let hadSelectedMatch = (try? await navigate(searchTerm)) ?? false
-    finishFinderNavigation(hadSelectedMatch: hadSelectedMatch)
-    updateSearchCounter()
-  }
-
-  func finishFinderNavigation(hadSelectedMatch: Bool) {
-    guard (hadSelectedMatch && findPanel.numberOfItems == 1) || findPanel.numberOfItems == 0 else {
+    guard let result = try? await navigate(term), term == searchTerm else {
       return
     }
 
-    NSSound.beep()
+    updateTextFinderPanels(counter: result.counter)
+    if result.counter.numberOfItems == 0 || (result.hadSelectedMatch && result.counter.numberOfItems == 1) {
+      NSSound.beep()
+    }
   }
 }

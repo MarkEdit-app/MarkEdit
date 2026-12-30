@@ -26,12 +26,16 @@ public final class WebBridgeSearch {
     webView?.invoke(path: "webModules.search.setState", message: message, completion: completion)
   }
 
-  public func updateQuery(options: SearchOptions, completion: ((Result<Void, WKWebView.InvokeError>) -> Void)? = nil) {
+  public func updateQuery(options: SearchOptions) async throws -> SearchCounterInfo {
     let message = BridgeMessage(
       ("options", options)
     )
 
-    webView?.invoke(path: "webModules.search.updateQuery", message: message, completion: completion)
+    guard let webView else {
+      throw WKWebView.InvokeError.unexpectedNil
+    }
+
+    return try await webView.invoke(path: "webModules.search.updateQuery", message: message)
   }
 
   public func updateHasSelection(completion: ((Result<Void, WKWebView.InvokeError>) -> Void)? = nil) {
@@ -46,7 +50,7 @@ public final class WebBridgeSearch {
     webView?.invoke(path: "webModules.search.performOperation", message: message, completion: completion)
   }
 
-  public func findNext(search: String) async throws -> Bool {
+  public func findNext(search: String) async throws -> SearchNavigationResult {
     let message = BridgeMessage(
       ("search", search)
     )
@@ -58,7 +62,7 @@ public final class WebBridgeSearch {
     return try await webView.invoke(path: "webModules.search.findNext", message: message)
   }
 
-  public func findPrevious(search: String) async throws -> Bool {
+  public func findPrevious(search: String) async throws -> SearchNavigationResult {
     let message = BridgeMessage(
       ("search", search)
     )
@@ -145,13 +149,6 @@ public struct SearchOptions: Codable, Sendable {
   }
 }
 
-public enum SearchOperation: String, Codable, Sendable {
-  case selectAll = "selectAll"
-  case selectAllInSelection = "selectAllInSelection"
-  case replaceAll = "replaceAll"
-  case replaceAllInSelection = "replaceAllInSelection"
-}
-
 /// Info to show text like "1 of 3".
 public struct SearchCounterInfo: Codable, Sendable {
   /// Total number of matched items
@@ -174,5 +171,34 @@ public struct SearchCounterInfo: Codable, Sendable {
     var container = encoder.container(keyedBy: BridgeFieldKey.self)
     try container.encode(numberOfItems, forKey: "numberOfItems")
     try container.encode(currentIndex, forKey: "currentIndex")
+  }
+}
+
+public enum SearchOperation: String, Codable, Sendable {
+  case selectAll = "selectAll"
+  case selectAllInSelection = "selectAllInSelection"
+  case replaceAll = "replaceAll"
+  case replaceAllInSelection = "replaceAllInSelection"
+}
+
+public struct SearchNavigationResult: Codable, Sendable {
+  public var hadSelectedMatch: Bool
+  public var counter: SearchCounterInfo
+
+  public init(hadSelectedMatch: Bool, counter: SearchCounterInfo) {
+    self.hadSelectedMatch = hadSelectedMatch
+    self.counter = counter
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: BridgeFieldKey.self)
+    hadSelectedMatch = try container.value("hadSelectedMatch")
+    counter = try container.value("counter")
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: BridgeFieldKey.self)
+    try container.encode(hadSelectedMatch, forKey: "hadSelectedMatch")
+    try container.encode(counter, forKey: "counter")
   }
 }
