@@ -17,6 +17,11 @@ import {
   performOperation,
 } from '../../modules/search';
 
+export interface SearchNavigationResult {
+  hadSelectedMatch: boolean;
+  counter: SearchCounterInfo;
+}
+
 /**
  * @shouldExport true
  * @invokePath search
@@ -24,11 +29,11 @@ import {
  */
 export interface WebModuleSearch extends WebModule {
   setState({ enabled }: { enabled: boolean }): void;
-  updateQuery({ options }: { options: SearchOptions }): void;
+  updateQuery({ options }: { options: SearchOptions }): SearchCounterInfo;
   updateHasSelection(): void;
   performOperation({ operation }: { operation: SearchOperation }): void;
-  findNext({ search }: { search: string }): boolean;
-  findPrevious({ search }: { search: string }): boolean;
+  findNext({ search }: { search: string }): SearchNavigationResult;
+  findPrevious({ search }: { search: string }): SearchNavigationResult;
   replaceNext(): void;
   replaceAll(): void;
   selectAllOccurrences(): void;
@@ -41,8 +46,9 @@ export class WebModuleSearchImpl implements WebModuleSearch {
     setState(enabled);
   }
 
-  updateQuery({ options }: { options: SearchOptions }): void {
-    return updateQuery(options);
+  updateQuery({ options }: { options: SearchOptions }): SearchCounterInfo {
+    updateQuery(options);
+    return searchCounterInfo();
   }
 
   updateHasSelection(): void {
@@ -53,18 +59,16 @@ export class WebModuleSearchImpl implements WebModuleSearch {
     performOperation(operation);
   }
 
-  findNext({ search }: { search: string }): boolean {
-    const result = hasVisibleSelectedMatch();
+  findNext({ search }: { search: string }): SearchNavigationResult {
+    const hadSelectedMatch = hasVisibleSelectedMatch();
     findNext(search);
-
-    return result;
+    return { hadSelectedMatch, counter: searchCounterInfo() };
   }
 
-  findPrevious({ search }: { search: string }): boolean {
-    const result = hasVisibleSelectedMatch();
+  findPrevious({ search }: { search: string }): SearchNavigationResult {
+    const hadSelectedMatch = hasVisibleSelectedMatch();
     findPrevious(search);
-
-    return result;
+    return { hadSelectedMatch, counter: searchCounterInfo() };
   }
 
   replaceNext(): void {

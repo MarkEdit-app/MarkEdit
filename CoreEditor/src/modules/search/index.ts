@@ -7,15 +7,14 @@ import {
   SearchCursor,
 } from '@codemirror/search';
 
-import { Command } from '@codemirror/view';
-import { EditorSelection, SelectionRange } from '@codemirror/state';
-import { SearchQuery, openSearchPanel, closeSearchPanel, setSearchQuery, getSearchQuery } from '@codemirror/search';
+import { Command, EditorView } from '@codemirror/view';
+import { EditorSelection, Text } from '@codemirror/state';
+import { SearchQuery, openSearchPanel, closeSearchPanel, searchPanelOpen, setSearchQuery, getSearchQuery } from '@codemirror/search';
 import { isElementVisible, isPositionVisible, scrollIntoView, scrollSearchMatchToVisible } from '../selection';
 
 import SearchOptions from './options';
 import SearchCounterInfo from './counterInfo';
 import matchFromQuery from './matchFromQuery';
-import rangesFromQuery from './rangesFromQuery';
 import searchOccurrences from './searchOccurrences';
 import hasSelection from '../selection/hasSelection';
 import searchMatchElement from '../selection/searchMatchElement';
@@ -74,18 +73,15 @@ Object.defineProperty(SearchCursor.prototype, 'normalize', {
 });
 
 export function setState(enabled: boolean) {
-  if (storage.isEnabled === enabled) {
-    return;
-  }
-
   if (enabled) {
-    openSearchPanel(window.editor);
+    if (!searchPanelOpen(window.editor.state)) {
+      openSearchPanel(window.editor);
+    }
   } else {
     closeSearchPanel(window.editor);
+    clearSearchCache(window.editor);
     clearPreviewSearch();
   }
-
-  storage.isEnabled = enabled;
 }
 
 export function updateQuery(options: SearchOptions) {
@@ -94,41 +90,41 @@ export function updateQuery(options: SearchOptions) {
   performPreviewSearch(options);
 
   const editor = window.editor;
+  clearSearchCache(editor);
+
   const query = new SearchQuery(options);
   editor.dispatch({
     effects: setSearchQuery.of(query),
   });
 
-  const reselect = (selection: SelectionRange) => {
-    if (!storage.hasSelection) {
-      editor.dispatch({ selection });
-    }
-  };
+  if (!options.refocus || !query.valid) {
+    return;
+  }
 
-  // Get ranges and refocus if needed
-  const ranges = rangesFromQuery(query);
-  if (options.refocus) {
-    // Try ranges in viewport
-    for (const range of ranges) {
-      if (isPositionVisible(range.from)) {
-        reselect(EditorSelection.range(range.from, range.to));
-        return;
+  const offsets = getMatchOffsets();
+  for (let index = 0; index < offsets.length; index += 2) {
+    if (isPositionVisible(offsets[index])) {
+      if (!storage.hasSelection) {
+        editor.dispatch({ selection: EditorSelection.range(offsets[index], offsets[index + 1]) });
       }
-    }
 
-    // Failed to get a range in viewport, try harder
-    if (storage.hasSelection) {
-      const anchor = matchFromQuery(query)?.from ?? (ranges.length > 0 ? ranges[0].from : undefined);
-      if (anchor !== undefined) {
-        scrollIntoView(anchor, 'center');
-      }
-    } else {
-      const nextFound = findNext(options.search) || findPrevious(options.search);
-      if (!nextFound && ranges.length === 0) {
-        // Cancel selection when nothing was found
-        const cursor = editor.state.selection.main.to;
-        reselect(EditorSelection.cursor(cursor));
-      }
+      return;
+    }
+  }
+
+  // No match in the viewport,
+  // preserve an existing selection while scrolling.
+  if (storage.hasSelection) {
+    const anchor = matchFromQuery(query)?.from ?? offsets.at(0);
+    if (anchor !== undefined) {
+      scrollIntoView(anchor, 'center');
+    }
+  } else {
+    const nextFound = findNext(options.search) || findPrevious(options.search);
+    if (!nextFound && offsets.length === 0) {
+      editor.dispatch({
+        selection: EditorSelection.cursor(editor.state.selection.main.to),
+      });
     }
   }
 }
@@ -191,9 +187,11 @@ export function searchCounterInfo(): SearchCounterInfo {
     };
   }
 
+  const offsets = getMatchOffsets();
+  const { from, to } = window.editor.state.selection.main;
   return {
-    numberOfItems: getQueryRanges().length as CodeGen_Int,
-    currentIndex: currentMatchIndex() as CodeGen_Int,
+    numberOfItems: (offsets.length / 2) as CodeGen_Int,
+    currentIndex: matchIndex(offsets, from, to) as CodeGen_Int,
   };
 }
 
@@ -239,8 +237,12 @@ function prepareNavigation(search: string) {
   }
 
   setState(true);
-  storage.options.search = search;
+  const current = getSearchQuery(window.editor.state);
+  if (current.search === search && current === matchCache.get(window.editor)?.query) {
+    return;
+  }
 
+  storage.options.search = search;
   const query = new SearchQuery(storage.options);
   window.editor.dispatch({ effects: setSearchQuery.of(query) });
 }
@@ -253,40 +255,85 @@ function performFindCommand(command: Command, term: string, direction: 'forward'
   const result = command(window.editor);
 
   // We need to scroll when we don't have a visible match, or the next/previous one is not visible
-  if (matches.length === 0 || (index === boundary && getQueryRanges().length > 1)) {
+  const offsets = getMatchOffsets();
+  if (matches.length === 0 || (index === boundary && offsets.length > 2)) {
     scrollSearchMatchToVisible();
   }
 
   // In overlay mode the editor is hidden and the preview is the primary view;
   // sync its current-match indicator to the match the editor just landed on.
-  setPreviewSearchMatchIndex();
-
+  setPreviewSearchMatchIndex(matchIndex(offsets, window.editor.state.selection.main.from));
   return result;
 }
 
-function getQueryRanges(query?: SearchQuery) {
-  return rangesFromQuery(query ?? getSearchQuery(window.editor.state));
+// Keep only the active query's matches, not one copy per undo state
+const matchCache = new WeakMap<EditorView, {
+  doc: Text;
+  query: SearchQuery;
+  wordChars?: string;
+  offsets: Uint32Array;
+}>();
+
+export function clearSearchCache(editor: EditorView) {
+  matchCache.delete(editor);
 }
 
-function currentMatchIndex() {
-  const element = searchMatchElement();
-  if (element === null) {
-    return -1; // Invalid result of Array.findIndex too
+function getMatchOffsets() {
+  const editor = window.editor;
+  const { state } = editor;
+  const query = getSearchQuery(state);
+  if (!query.valid) {
+    return new Uint32Array();
   }
 
-  const position = window.editor.posAtDOM(element);
-  const ranges = getQueryRanges();
-  return ranges.findIndex(({ from }) => from === position);
+  // CodeMirror uses the language at the selection head for whole-word boundaries
+  const wordChars = query.wholeWord ? state.languageDataAt<string>('wordChars', state.selection.main.head)[0] : undefined;
+  const cacheable = query.test === undefined && searchPanelOpen(state);
+  const cached = cacheable ? matchCache.get(editor) : undefined;
+  if (cached?.doc === state.doc && cached.query === query && cached.wordChars === wordChars) {
+    return cached.offsets;
+  }
+
+  // Store ordered [from, to] pairs instead of retaining a SelectionRange per match.
+  const positions: number[] = [];
+  const cursor = query.getCursor(state);
+  for (let match = cursor.next(); match.done !== true; match = cursor.next()) {
+    positions.push(match.value.from, match.value.to);
+  }
+
+  const offsets = new Uint32Array(positions);
+  if (cacheable) {
+    matchCache.set(editor, { doc: state.doc, query, wordChars, offsets });
+  }
+
+  return offsets;
+}
+
+function matchIndex(offsets: Uint32Array, from: number, to?: number) {
+  let low = 0;
+  let high = offsets.length / 2;
+
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    const start = offsets[mid * 2];
+    if (start < from) {
+      low = mid + 1;
+    } else if (start > from) {
+      high = mid;
+    } else {
+      return to === undefined || offsets[mid * 2 + 1] === to ? mid : -1;
+    }
+  }
+
+  return -1;
 }
 
 const storage: {
-  isEnabled: boolean;
   hasSelection: boolean;
   options: SearchOptions | undefined;
   normalizerProperties: WeakMap<SearchCursor, Normalizer>;
   customNormalizers: Normalizer[] | undefined;
 } = {
-  isEnabled: false,
   hasSelection: false,
   options: undefined,
   normalizerProperties: new WeakMap<SearchCursor, Normalizer>(),
