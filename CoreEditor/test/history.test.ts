@@ -2,26 +2,26 @@ import { EditorView } from '@codemirror/view';
 import { Transaction } from '@codemirror/state';
 import { history, undo, redo } from '../src/@vendor/commands/history';
 import { describe, expect, test } from '@jest/globals';
-import { canUndo, canRedo, markContentClean, isContentDirty } from '../src/modules/history';
+import { getUndoRedoState, markContentClean, isContentDirty } from '../src/modules/history';
 import * as editor from './utils/editor';
 
 describe('History module', () => {
-  test('test canUndo and canRedo', () => {
+  test('reports undo and redo availability together', () => {
     editor.setUp('Hello World', history());
-    expect(canUndo()).toBeFalsy();
-    expect(canRedo()).toBeFalsy();
+    expect(getUndoRedoState()).toEqual([false, false]);
 
     editor.setText('Changed...');
-    expect(canUndo()).toBeTruthy();
-    expect(canRedo()).toBeFalsy();
+    expect(getUndoRedoState()).toEqual([true, false]);
 
     undo(window.editor);
-    expect(canUndo()).toBeFalsy();
-    expect(canRedo()).toBeTruthy();
+    expect(getUndoRedoState()).toEqual([false, true]);
 
     redo(window.editor);
-    expect(canUndo()).toBeTruthy();
-    expect(canRedo()).toBeFalsy();
+    expect(getUndoRedoState()).toEqual([true, false]);
+
+    editor.insertText('!');
+    undo(window.editor);
+    expect(getUndoRedoState()).toEqual([true, true]);
   });
 
   test('test isContentDirty', () => {

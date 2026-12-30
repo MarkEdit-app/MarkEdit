@@ -26,20 +26,12 @@ public final class WebBridgeHistory {
     webView?.invoke(path: "webModules.history.redo", completion: completion)
   }
 
-  public func canUndo() async throws -> Bool {
+  public func getUndoRedoState() async throws -> [Bool] {
     guard let webView else {
       throw WKWebView.InvokeError.unexpectedNil
     }
 
-    return try await webView.invoke(path: "webModules.history.canUndo")
-  }
-
-  public func canRedo() async throws -> Bool {
-    guard let webView else {
-      throw WKWebView.InvokeError.unexpectedNil
-    }
-
-    return try await webView.invoke(path: "webModules.history.canRedo")
+    return try await webView.invoke(path: "webModules.history.getUndoRedoState")
   }
 
   public func markContentClean(completion: ((Result<Void, WKWebView.InvokeError>) -> Void)? = nil) {

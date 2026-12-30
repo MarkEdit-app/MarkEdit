@@ -76,8 +76,9 @@ private extension AppDelegate {
         return
       }
 
-      editUndoItem?.isEnabled = await document.canUndo
-      editRedoItem?.isEnabled = await document.canRedo
+      let state = await document.undoRedoState
+      editUndoItem?.isEnabled = state.canUndo
+      editRedoItem?.isEnabled = state.canRedo
       editPasteItem?.isEnabled = NSPasteboard.general.hasText
     }
 
