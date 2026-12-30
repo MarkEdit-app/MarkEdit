@@ -46,6 +46,7 @@ const config = import.meta.env.PROD ? window.config : {
   focusMode: false,
   lineWrapping: true,
   lineHeight: 1.5,
+  completeFromDocument: true,
   suggestWhileTyping: false,
   smartQuotesEnabled: true,
   autoCharacterPairs: true,

@@ -30,7 +30,8 @@ final class NativeBridgeParametersTests: XCTestCase {
   func testNestedArgumentsDecodeBeforeNativeInvocation() async throws {
     let module = CompletionModule()
     let data = Data("""
-    {"anchor":{"text":"hello","pos":2,"offset":10},"fullText":"hello world","userInitiated":true}
+    {"anchor":{"lineText":"hi he","prefix":"he","lineOffset":3,"replacementFrom":13,"rect":{"x":12,"y":24,"width":1,"height":20}},
+     "words":["hello"],"userInitiated":true}
     """.utf8)
     let result = await module.bridge.invoke(method: "requestCompletions", parameters: data)
     guard case .success(let value) = result else {
@@ -38,9 +39,11 @@ final class NativeBridgeParametersTests: XCTestCase {
     }
 
     XCTAssertNil(value)
-    XCTAssertEqual(module.anchor?.text, "hello")
-    XCTAssertEqual(module.anchor?.pos, 2)
-    XCTAssertEqual(module.fullText, "hello world")
+    XCTAssertEqual(module.anchor?.prefix, "he")
+    XCTAssertEqual(module.anchor?.partialWordRange, NSRange(location: 3, length: 2))
+    XCTAssertEqual(module.anchor?.replacementFrom, 13)
+    XCTAssertEqual(module.anchor?.rect.x, 12)
+    XCTAssertEqual(module.words, ["hello"])
     XCTAssertTrue(try XCTUnwrap(module.userInitiated))
   }
 
@@ -98,7 +101,7 @@ final class NativeBridgeParametersTests: XCTestCase {
     let bridge = module.bridge
     for json in [
       "invalid", "null", "[]", "{}",
-      #"{"anchor":{"text":"hello","pos":2,"offset":10},"userInitiated":"invalid"}"#,
+      #"{"anchor":{"lineText":"hello","prefix":"hello","lineOffset":0,"replacementFrom":0,"rect":{}},"words":[],"userInitiated":true}"#,
     ] {
       let result = await bridge.invoke(method: "requestCompletions", parameters: Data(json.utf8))
       guard case .failure(let error) = result else {
@@ -117,14 +120,14 @@ private extension NativeBridgeParametersTests {
   final class CompletionModule: NativeModuleCompletion {
     var insertions: [String?] = []
     var cancellations = 0
-    var anchor: TextTokenizeAnchor?
-    var fullText: String?
+    var anchor: CompletionAnchor?
+    var words: [String]?
     var userInitiated: Bool?
 
-    func requestCompletions(anchor: TextTokenizeAnchor, fullText: String?, userInitiated: Bool) {
+    func requestCompletions(anchor: CompletionAnchor, words: [String], userInitiated: Bool) {
       MainActor.preconditionIsolated()
       self.anchor = anchor
-      self.fullText = fullText
+      self.words = words
       self.userInitiated = userInitiated
     }
 

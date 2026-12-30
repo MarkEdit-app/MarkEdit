@@ -7,25 +7,20 @@
 
 import AppKit
 import AppKitExtensions
-import NaturalLanguage
 import MarkEditCore
 import MarkEditKit
 
 extension EditorViewController {
-  func requestCompletions(
-    prefix: String,
-    anchor: TextTokenizeAnchor,
-    partialRange: NSRange,
-    tokenizedWords: [String],
-    userInitiated: Bool
-  ) {
-    guard !prefix.isEmpty || anchor.afterSpace else {
+  func requestCompletions(anchor: CompletionAnchor, words: [String], userInitiated: Bool) {
+    guard let partialRange = anchor.partialWordRange else {
+      Logger.log(.error, "Invalid word completion range")
       return cancelCompletion()
     }
 
-    completionContext.fromIndex = anchor.offset + (anchor.afterSpace ? 1 : 0) + partialRange.location
-    completionContext.toIndex = completionContext.fromIndex + partialRange.length
-    var completions = [String]()
+    let prefix = anchor.prefix.isEmpty ? " " : anchor.prefix
+    completionContext.fromIndex = anchor.replacementFrom
+    completionContext.toIndex = anchor.replacementFrom + partialRange.length
+    var completions = words
 
     document?.prepareSpellDocTag()
     let spellDocTag = document?.spellDocTag ?? 0
@@ -34,15 +29,10 @@ extension EditorViewController {
     spellChecker.automaticallyIdentifiesLanguages = true
     spellChecker.updatePanels()
 
-    if AppPreferences.Assistant.wordsInDocument {
-      // Remove tokens if they are exactly the same as the typing prefix
-      completions.append(contentsOf: tokenizedWords.filter { $0 != prefix })
-    }
-
     if AppPreferences.Assistant.standardWords {
       completions.append(contentsOf: spellChecker.completions(
         forPartialWordRange: partialRange,
-        in: anchor.text,
+        in: anchor.lineText,
         language: nil,
         inSpellDocumentWithTag: spellDocTag
       ) ?? [])
@@ -51,7 +41,7 @@ extension EditorViewController {
     if AppPreferences.Assistant.guessedWords {
       completions.append(contentsOf: spellChecker.guesses(
         forWordRange: partialRange,
-        in: anchor.text,
+        in: anchor.lineText,
         language: nil,
         inSpellDocumentWithTag: spellDocTag
       ) ?? [])
@@ -59,7 +49,7 @@ extension EditorViewController {
       // Misspelled correction as a guess
       if let correction = spellChecker.correction(
         forWordRange: partialRange,
-        in: anchor.text,
+        in: anchor.lineText,
         language: "",
         inSpellDocumentWithTag: spellDocTag
       ) {
@@ -73,7 +63,7 @@ extension EditorViewController {
     }
 
     updateCompletionPanel(isVisible: !completions.isEmpty)
-    updateCompletionPanel(completions: completions.deduplicated, query: prefix)
+    updateCompletionPanel(completions: completions.deduplicated, query: prefix, caretRect: anchor.rect.cgRect)
 
     if userInitiated && completions.isEmpty {
       NSSound.beep()
@@ -114,25 +104,6 @@ private extension EditorViewController {
 
       if isVisible {
         NSSpellChecker.shared.declineCorrectionIndicator(for: webView)
-      }
-    }
-  }
-
-  func updateCompletionPanel(completions: [String], query: String) {
-    guard completionContext.isPanelVisible else {
-      return
-    }
-
-    Task {
-      // Get the rectangle at the beginning of the word.
-      //
-      // For example, for "Hello", we are showing the panel at position relative to letter "H".
-      if let caretRect = try? await bridge.selection.getRect(pos: completionContext.fromIndex) {
-        updateCompletionPanel(
-          completions: completions,
-          query: query,
-          caretRect: caretRect.cgRect
-        )
       }
     }
   }

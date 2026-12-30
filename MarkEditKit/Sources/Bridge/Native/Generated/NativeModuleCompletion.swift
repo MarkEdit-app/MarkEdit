@@ -12,7 +12,7 @@ import MarkEditCore
 
 @MainActor
 public protocol NativeModuleCompletion: NativeModule {
-  func requestCompletions(anchor: TextTokenizeAnchor, fullText: String?, userInitiated: Bool)
+  func requestCompletions(anchor: CompletionAnchor, words: [String], userInitiated: Bool)
   func commitCompletion(insert: String?)
   func cancelCompletion()
   func selectPrevious()
@@ -58,21 +58,21 @@ final class NativeBridgeCompletion: NativeBridge {
   }
 
   private func requestCompletions(parameters: Data) -> Result<Any?, Error>? {
-    let parameter_anchor: TextTokenizeAnchor
-    let parameter_fullText: String?
+    let parameter_anchor: CompletionAnchor
+    let parameter_words: [String]
     let parameter_userInitiated: Bool
 
     do {
       let container = try decoder.decode(BridgeParameters.self, from: parameters).container
       parameter_anchor = try container.value("anchor")
-      parameter_fullText = try container.value("fullText")
+      parameter_words = try container.value("words")
       parameter_userInitiated = try container.value("userInitiated")
     } catch {
       Logger.assertFail("Failed to decode parameters: \(parameters)")
       return .failure(error)
     }
 
-    module.requestCompletions(anchor: parameter_anchor, fullText: parameter_fullText, userInitiated: parameter_userInitiated)
+    module.requestCompletions(anchor: parameter_anchor, words: parameter_words, userInitiated: parameter_userInitiated)
     return .success(nil)
   }
 
@@ -117,21 +117,50 @@ final class NativeBridgeCompletion: NativeBridge {
   }
 }
 
-public struct TextTokenizeAnchor: Decodable, Sendable {
-  public var text: String
-  public var pos: Int
-  public var offset: Int
+public struct CompletionAnchor: Decodable, Sendable {
+  public var lineText: String
+  public var prefix: String
+  public var lineOffset: Int
+  public var replacementFrom: Int
+  public var rect: WebRect
 
-  public init(text: String, pos: Int, offset: Int) {
-    self.text = text
-    self.pos = pos
-    self.offset = offset
+  public init(lineText: String, prefix: String, lineOffset: Int, replacementFrom: Int, rect: WebRect) {
+    self.lineText = lineText
+    self.prefix = prefix
+    self.lineOffset = lineOffset
+    self.replacementFrom = replacementFrom
+    self.rect = rect
   }
 
   public init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: BridgeFieldKey.self)
-    text = try container.value("text")
-    pos = try container.value("pos")
-    offset = try container.value("offset")
+    lineText = try container.value("lineText")
+    prefix = try container.value("prefix")
+    lineOffset = try container.value("lineOffset")
+    replacementFrom = try container.value("replacementFrom")
+    rect = try container.value("rect")
+  }
+}
+
+/// "CGRect-fashion" rect.
+public struct WebRect: Decodable, Sendable {
+  public var x: Double
+  public var y: Double
+  public var width: Double
+  public var height: Double
+
+  public init(x: Double, y: Double, width: Double, height: Double) {
+    self.x = x
+    self.y = y
+    self.width = width
+    self.height = height
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: BridgeFieldKey.self)
+    x = try container.value("x")
+    y = try container.value("y")
+    width = try container.value("width")
+    height = try container.value("height")
   }
 }

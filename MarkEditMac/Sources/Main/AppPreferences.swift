@@ -190,7 +190,11 @@ enum AppPreferences {
     static var trimTrailingWhitespace: Bool
 
     @Storage(key: "assistant.words-in-document", defaultValue: true)
-    static var wordsInDocument: Bool
+    static var wordsInDocument: Bool {
+      didSet {
+        performUpdates { $0.setCompleteFromDocument(enabled: wordsInDocument) }
+      }
+    }
 
     @Storage(key: "assistant.standard-words", defaultValue: true)
     static var standardWords: Bool
@@ -318,6 +322,7 @@ extension AppPreferences {
       localizable: EditorLocalizable.main,
       userStyles: userStyles,
       showPreviewButton: showPreviewButton,
+      completeFromDocument: Assistant.wordsInDocument,
       autoCharacterPairs: AppRuntimeConfig.autoCharacterPairs,
       indentBehavior: AppRuntimeConfig.indentBehavior,
       undoGroupingInterval: AppRuntimeConfig.undoGroupingInterval,

@@ -1,5 +1,13 @@
 import { NativeModule } from '../nativeModule';
-import { TextTokenizeAnchor } from '../../modules/tokenizer/types';
+import { WebRect } from '../../@types/WebRect';
+
+export interface CompletionAnchor {
+  lineText: string;
+  prefix: string;
+  lineOffset: CodeGen_Int;
+  replacementFrom: CodeGen_Int;
+  rect: WebRect;
+}
 
 /**
  * @shouldExport true
@@ -7,7 +15,7 @@ import { TextTokenizeAnchor } from '../../modules/tokenizer/types';
  * @bridgeName NativeBridgeCompletion
  */
 export interface NativeModuleCompletion extends NativeModule {
-  requestCompletions(args: { anchor: TextTokenizeAnchor; fullText?: string; userInitiated: boolean }): void;
+  requestCompletions(args: { anchor: CompletionAnchor; words: string[]; userInitiated: boolean }): void;
   commitCompletion({ insert }: { insert?: string }): void;
   cancelCompletion(): void;
   selectPrevious(): void;

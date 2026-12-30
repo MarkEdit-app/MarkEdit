@@ -64,6 +64,7 @@ export interface Config extends EditorConfig {
   localizable?: Localizable;
   userStyles?: string;
   showPreviewButton: boolean;
+  completeFromDocument: boolean;
   // Runtime config from settings.json, not dynamically changeable
   autoCharacterPairs: boolean;
   indentBehavior: IndentBehavior;
