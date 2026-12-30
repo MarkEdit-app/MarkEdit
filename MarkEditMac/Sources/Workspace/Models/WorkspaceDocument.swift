@@ -85,6 +85,8 @@ final class WorkspaceDocument: NSDocument {
       if shouldOpenDefaultFile {
         tab.openDefaultFile(matching: \.isTextBundleBody, encoding: defaultFileEncoding)
         defaultFileEncoding = nil
+      } else {
+        EditorPreloader.shared.scheduleWarmUp()
       }
     } catch {
       presentError(error)
