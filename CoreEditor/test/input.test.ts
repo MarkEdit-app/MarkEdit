@@ -12,6 +12,21 @@ import insertCodeBlock from '../src/modules/input/insertCodeBlock';
 import * as editor from './utils/editor';
 
 describe('Input module', () => {
+  test.each(['*', '`'])('keeps a multiline CRLF selection inside typed %s marks', mark => {
+    const text = 'a\r\nb\r\nc';
+    editor.setUp(text, EditorState.lineSeparator.of('\r\n'));
+    editor.selectAll();
+    if (mark === '`') {
+      insertCodeBlock(window.editor);
+    } else {
+      wrapBlock(mark, window.editor);
+    }
+
+    const { state } = window.editor;
+    expect(state.sliceDoc()).toBe(`${mark}${text}${mark}`);
+    expect(state.selection.main).toMatchObject({ from: 1, to: 6 });
+  });
+
   test('test wrapBlock', () => {
     editor.setUp('Hello World');
     editor.selectRange(0, 5);

@@ -1,8 +1,9 @@
-import { EditorSelection, EditorState } from '@codemirror/state';
+import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
 import { SyntaxNode } from '@lezer/common';
 import insertSnippet from '../snippets/insertSnippet';
+import wrapBlock from './wrapBlock';
 
 const mark = '`';
 const pair = mark.repeat(2);
@@ -36,22 +37,9 @@ export default function insertCodeBlock(editor: EditorView) {
     return true;
   }
 
-  // Wrap the selection, or insert a single backtick for an empty cursor
-  editor.dispatch(state.changeByRange(({ from, to }) => {
-    const anchor = from + mark.length;
-    if (from === to) {
-      return {
-        range: EditorSelection.cursor(anchor),
-        changes: { from, to, insert: mark },
-      };
-    }
-
-    const selected = state.sliceDoc(from, to);
-    return {
-      range: EditorSelection.range(anchor, anchor + selected.length),
-      changes: { from, to, insert: `${mark}${selected}${mark}` },
-    };
-  }));
+  if (!wrapBlock(mark, editor)) {
+    editor.dispatch(state.replaceSelection(mark));
+  }
 
   // Intercepted, default behavior is ignored
   return true;

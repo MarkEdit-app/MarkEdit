@@ -4,7 +4,6 @@ import { acceptCompletion as acceptTooltipCompletion } from '@codemirror/autocom
 import { syntaxTree } from '@codemirror/language';
 import { TabKeyBehavior } from './types';
 import { hasTooltipCompletion } from '../completion';
-import replaceSelections from '../commands/replaceSelections';
 
 /**
  * Customized tab key behavior.
@@ -32,10 +31,10 @@ export const indentationKeymap: KeyBinding[] = [
 
       switch (window.config.tabKeyBehavior) {
         case TabKeyBehavior.insertTwoSpaces:
-          replaceSelections('  ');
+          editor.dispatch(editor.state.replaceSelection('  '));
           return true;
         case TabKeyBehavior.insertFourSpaces:
-          replaceSelections('    ');
+          editor.dispatch(editor.state.replaceSelection('    '));
           return true;
         case TabKeyBehavior.indentMore:
           return indentMore(editor);

@@ -3,10 +3,6 @@ import { EditorSelection, EditorState } from '@codemirror/state';
 import { extensions } from './extensions';
 import { globalState, editingState } from './common/store';
 import { tryGetEditor, focusedEditor, almostEqual, afterDomUpdate, getViewportScale, isReleaseMode, isMotionReduced } from './common/utils';
-
-import normalizeSelection from './modules/selection/normalizeSelection';
-import replaceSelections from './modules/commands/replaceSelections';
-
 import { resetKeyStates } from './modules/events';
 import { cancelPendingCompletion } from './modules/completion';
 import { setUp, setGutterHovered, applyReducedMotion } from './styling/config';
@@ -24,6 +20,8 @@ import { updateTextChecker } from './modules/textChecker';
 
 import { TextEditor } from './api/editor';
 import { notifyEditorReady } from './api/methods';
+
+import normalizeSelection from './modules/selection/normalizeSelection';
 
 // Work around a WebKit bug, text jiggles back and forth when resizing the window
 window.addEventListener('resize', () => tryGetEditor()?.requestMeasure());
@@ -296,19 +294,21 @@ export function getReadableContentPair(): ReadableContentPair {
 
 export function insertText(text: string, from: number, to: number) {
   const editor = window.editor;
+  const insert = editor.state.toText(text);
   editor.dispatch({
-    changes: { from, to, insert: text },
-    selection: EditorSelection.cursor(from + text.length),
+    changes: { from, to, insert },
+    selection: EditorSelection.cursor(from + insert.length),
   });
 }
 
 export function replaceText(text: string, granularity: ReplaceGranularity) {
+  const editor = window.editor;
   switch (granularity) {
     case ReplaceGranularity.wholeDocument:
-      insertText(text, 0, window.editor.state.doc.length);
+      insertText(text, 0, editor.state.doc.length);
       break;
     case ReplaceGranularity.selection:
-      replaceSelections(text);
+      editor.dispatch(editor.state.replaceSelection(text));
       break;
   }
 }
@@ -324,7 +324,7 @@ export function performTextDrop(text: string) {
   editor.contentDOM.dispatchEvent(new DragEvent('dragend'));
 
   if (pos === null) {
-    replaceSelections(text);
+    editor.dispatch(editor.state.replaceSelection(text));
   } else {
     insertText(text, pos, pos);
   }

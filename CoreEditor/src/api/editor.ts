@@ -22,17 +22,14 @@ export class TextEditor implements TextEditable {
   }
 
   setText(text: string, range?: TextRange): void {
-    const from = range === undefined ? 0 : range.from;
-    const to = range === undefined ? this.doc.length : range.to;
+    const { from, to } = range ?? { from: 0, to: this.doc.length };
+    const insert = this.state.toText(text);
     this.view.dispatch({
-      changes: { from, to, insert: text },
+      changes: { from, to, insert },
+      selection: from === to
+        ? EditorSelection.cursor(from + insert.length)
+        : undefined,
     });
-
-    if (from === to) {
-      this.view.dispatch({
-        selection: EditorSelection.cursor(from + text.length),
-      });
-    }
   }
 
   getSelections(): TextRange[] {

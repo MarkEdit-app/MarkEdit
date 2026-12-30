@@ -1,5 +1,5 @@
 import { EditorView, KeyBinding } from '@codemirror/view';
-import { EditorSelection, EditorState } from '@codemirror/state';
+import { EditorSelection, EditorState, Text } from '@codemirror/state';
 import { focusedEditor } from '../../common/utils';
 import {
   copyLineDown,
@@ -24,7 +24,6 @@ import formatContent from './formatContent';
 import toggleBlockWithMarks from './toggleBlockWithMarks';
 import toggleLineLeadingMark from './toggleLineLeadingMark';
 import toggleListStyle from './toggleListStyle';
-import replaceSelections from './replaceSelections';
 import insertBlockWithMarks from './insertBlockWithMarks';
 import insertSnippet from '../snippets/insertSnippet';
 
@@ -89,8 +88,8 @@ export function toggleTodo() {
 }
 
 export function insertHorizontalRule() {
-  const br = window.editor.state.lineBreak;
-  replaceSelections(`${br}---${br}`);
+  const editor = window.editor;
+  editor.dispatch(editor.state.replaceSelection(Text.of(['', '---', ''])));
 }
 
 export function insertCodeBlock() {
