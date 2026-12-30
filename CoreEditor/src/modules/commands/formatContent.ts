@@ -1,7 +1,6 @@
 import { ChangeSpec, Transaction } from '@codemirror/state';
 import { completionStatus } from '@codemirror/autocomplete';
 import { isComposing } from '../../common/store';
-import { getEditorText } from '../../core';
 import { applyChangesNoScroll } from '../selection';
 import { deferredFormatting } from '../input/contentUpdates';
 
@@ -39,9 +38,10 @@ export default function formatContent(
   };
 
   if (insertFinalNewline) {
-    // We don't need to ensure final newline when it's empty
-    const text = getEditorText();
-    if (text.length > 0 && !text.endsWith(state.lineBreak)) {
+    const lastLine = state.doc.line(state.doc.lines);
+    if (lastLine.length > 0 && !lastLine.text.endsWith(state.lineBreak)) {
+      // After changing line endings,
+      // the new separator may occur literally in the last line.
       apply({
         insert: state.lineBreak,
         from: state.doc.length,
@@ -56,24 +56,28 @@ export default function formatContent(
     // We need to update reversely to avoid index shift
     for (let index = state.doc.lines; index >= 1; --index) {
       const line = state.doc.line(index);
-      const ranges = state.selection.ranges;
-      const match = /\s+$/g.exec(line.text);
-
-      // For implicit formatting, avoid trimming spaces before the caret
-      if (!userInitiated && ranges.some(({ from, to }) => from === to && line.to === to)) {
-        if (isCompleted && match !== null) {
-          isCompleted = false;
-        }
+      const match = /\s+$/.exec(line.text);
+      if (match === null) {
         continue;
       }
 
-      if (match !== null) {
-        apply({
-          insert: '',
-          from: match.index + line.from,
-          to: line.to,
-        });
+      // Keep literal line breaks, including a final newline recognized above
+      const lineBreaks = match[0].replace(/[^\r\n]+/g, '');
+      if (lineBreaks === match[0]) {
+        continue;
       }
+
+      // For implicit formatting, avoid trimming spaces before the caret
+      if (!userInitiated && state.selection.ranges.some(({ from, to }) => from === to && line.to === to)) {
+        isCompleted = false;
+        continue;
+      }
+
+      apply({
+        insert: lineBreaks,
+        from: match.index + line.from,
+        to: line.to,
+      });
     }
   }
 

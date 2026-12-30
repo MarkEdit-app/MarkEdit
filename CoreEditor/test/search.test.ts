@@ -1,4 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
+import { EditorState } from '@codemirror/state';
 import { SearchQuery } from '@codemirror/search';
 import { cursorFromQuery } from '../src/modules/search/queryCursor';
 
@@ -50,5 +51,16 @@ describe('Search module', () => {
   test('test searchOccurrences', () => {
     expect(searchOccurrences('Hello, Hello, hello', 'Hello').length).toBe(2);
     expect(searchOccurrences('Hello, Hello, hello', 'hello').length).toBe(1);
+  });
+
+  test.each(['\r\n', '\r'])('selects multiline occurrences at editor offsets with %j endings', lineBreak => {
+    editor.setUp(['A', 'B', 'A', 'B'].join(lineBreak), [
+      EditorState.lineSeparator.of(lineBreak),
+      EditorState.allowMultipleSelections.of(true),
+    ]);
+
+    editor.selectRange(0, 3);
+    search.selectAllOccurrences();
+    expect(window.editor.state.selection.ranges).toMatchObject([{ from: 0, to: 3 }, { from: 4, to: 7 }]);
   });
 });
