@@ -82,6 +82,7 @@ extension EditorConfig {
       localizable: nil,
       userStyles: nil,
       showPreviewButton: false,
+      completeFromDocument: false,
       autoCharacterPairs: false,
       indentBehavior: .never,
       undoGroupingInterval: nil,

@@ -3,7 +3,8 @@ import { EditorSelection, EditorState, Prec } from '@codemirror/state';
 import { syntaxTree } from '@codemirror/language';
 import { startCompletion as startTooltipCompletion, closeCompletion as closeTooltipCompletion, completionStatus as tooltipCompletionStatus, CompletionContext, CompletionResult, insertCompletionText, pickedCompletion, Completion, autocompletion, completionKeymap } from '@codemirror/autocomplete';
 import { isComposing } from '../../common/store';
-import { anchorAtPos } from '../tokenizer/anchorAtPos';
+import { getRect } from '../selection';
+import { completionWord, documentWords } from './words';
 import { getFootnoteLabels, getReferenceLinkLabels } from '../link';
 import { getLinkAnchor, getTableOfContents } from '../toc';
 import { getFileInfo, listFiles } from '../../api/files';
@@ -144,16 +145,9 @@ export const referenceLinkCompletion = {
 };
 
 /**
- * The start of a multi-stage completion process:
+ * Send the word, its position and document matches together.
  *
- *  1. This method is called automatically if "suggestWhileTyping" is enabled, or manually like pressing cmd-esc on macOS
- *  2. This method calls client with an anchor for tokenization, and optionally the whole document
- *  3. Client determines the "prefix" to complete, and its range
- *  4. Client calls CoreEditor to request the rectangle and shows the panel
- *  5. CoreEditor intercepts navigation keys and calls client to update the panel
- *  6. Client calls CoreEditor to commit the selection
- *
- * Note that, "afterDelay" is used typically for "suggest while typing" scenario.
+ * The native panel adds system suggestions and sends the chosen replacement back to CoreEditor.
  */
 export function startCompletion({ afterDelay, userInitiated } = { afterDelay: 0, userInitiated: true }) {
   if (storage.cancellable !== undefined) {
@@ -172,36 +166,30 @@ export function startCompletion({ afterDelay, userInitiated } = { afterDelay: 0,
     const editor = window.editor;
     const state = editor.state;
     const pos = state.selection.main.to;
-    const anchor = anchorAtPos(pos);
 
     // Inside a link, try anchor completion
     if (linkNodeName(state, pos) !== undefined) {
       return toggleTooltipCompletion();
     }
 
-    // Defensive fix for string slicing issue,
-    // the pos at the end of a string is valid and it's the most common case for word completion.
-    if (anchor.pos < 0 && anchor.pos > anchor.text.length) {
-      return console.error(`Invalid anchor at pos: ${pos}`);
+    const line = state.doc.lineAt(pos);
+    const word = completionWord(line, pos);
+    const rect = word === undefined ? undefined : getRect(word.replacementFrom);
+    if (word === undefined || rect === undefined) {
+      return window.nativeModules.completion.cancelCompletion();
     }
 
-    const fullText = (() => {
-      const position = editor.coordsAtPos(pos)?.top ?? 0;
-      const usesCache = Math.abs(position - storage.cachedPosition) < 5;
-      storage.cachedPosition = position;
-
-      // If y-axis isn't changed noticeably, it means that we are keep working on the same line.
-      // In that case, we skip sending full text for tokenization to improve the performance.
-      //
-      // This is not sound, and we don't want a sound but super complicated algorithm.
-      if (usesCache) {
-        return undefined;
-      } else {
-        return state.doc.toString();
-      }
-    })();
-
-    window.nativeModules.completion.requestCompletions({ anchor, fullText, userInitiated });
+    window.nativeModules.completion.requestCompletions({
+      anchor: {
+        lineText: line.text,
+        prefix: word.prefix,
+        lineOffset: word.lineOffset as CodeGen_Int,
+        replacementFrom: word.replacementFrom as CodeGen_Int,
+        rect,
+      },
+      words: window.config.completeFromDocument && word.prefix.length > 0 ? documentWords(editor, line, word.prefix) : [],
+      userInitiated,
+    });
   }, afterDelay);
 }
 
@@ -215,10 +203,6 @@ export function isPanelVisible() {
 
 export function hasTooltipCompletion() {
   return tooltipCompletionStatus(window.editor.state) === 'active';
-}
-
-export function invalidateCache() {
-  storage.cachedPosition = -1;
 }
 
 export function acceptInlinePrediction(prediction: string) {
@@ -317,10 +301,8 @@ function ensureVisibleRect() {
 
 const storage: {
   cancellable: ReturnType<typeof setTimeout> | undefined;
-  cachedPosition: number;
   panelVisible: boolean;
 } = {
   cancellable: undefined,
-  cachedPosition: -1,
   panelVisible: false,
 };

@@ -30,18 +30,6 @@ public final class WebBridgeSelection {
     return try await webView.invoke(path: "webModules.selection.getText")
   }
 
-  public func getRect(pos: Int) async throws -> WebRect? {
-    let message = BridgeMessage(
-      ("pos", pos)
-    )
-
-    guard let webView else {
-      throw WKWebView.InvokeError.unexpectedNil
-    }
-
-    return try await webView.invoke(path: "webModules.selection.getRect", message: message)
-  }
-
   public func scrollToSelection(completion: ((Result<Void, WKWebView.InvokeError>) -> Void)? = nil) {
     webView?.invoke(path: "webModules.selection.scrollToSelection", completion: completion)
   }
@@ -60,36 +48,5 @@ public final class WebBridgeSelection {
 
   public func navigateGoBack(completion: ((Result<Void, WKWebView.InvokeError>) -> Void)? = nil) {
     webView?.invoke(path: "webModules.selection.navigateGoBack", completion: completion)
-  }
-}
-
-/// "CGRect-fashion" rect.
-public struct WebRect: Codable, Sendable {
-  public var x: Double
-  public var y: Double
-  public var width: Double
-  public var height: Double
-
-  public init(x: Double, y: Double, width: Double, height: Double) {
-    self.x = x
-    self.y = y
-    self.width = width
-    self.height = height
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: BridgeFieldKey.self)
-    x = try container.value("x")
-    y = try container.value("y")
-    width = try container.value("width")
-    height = try container.value("height")
-  }
-
-  public func encode(to encoder: any Encoder) throws {
-    var container = encoder.container(keyedBy: BridgeFieldKey.self)
-    try container.encode(x, forKey: "x")
-    try container.encode(y, forKey: "y")
-    try container.encode(width, forKey: "width")
-    try container.encode(height, forKey: "height")
   }
 }

@@ -342,26 +342,13 @@ extension EditorViewController: EditorModuleCoreDelegate {
 // MARK: - EditorModuleCompletionDelegate
 
 extension EditorViewController: EditorModuleCompletionDelegate {
-  // swiftlint:disable:next function_parameter_count
   func editorCompletion(
     _ sender: EditorModuleCompletion,
-    request prefix: String,
-    anchor: TextTokenizeAnchor,
-    partialRange: NSRange,
-    tokenizedWords: [String],
-    userInitiated: Bool,
+    anchor: CompletionAnchor,
+    words: [String],
+    userInitiated: Bool
   ) {
-    requestCompletions(
-      prefix: prefix,
-      anchor: anchor,
-      partialRange: partialRange,
-      tokenizedWords: tokenizedWords,
-      userInitiated: userInitiated
-    )
-  }
-
-  func editorCompletionTokenizeWholeDocument(_ sender: EditorModuleCompletion) -> Bool {
-    AppPreferences.Assistant.wordsInDocument
+    requestCompletions(anchor: anchor, words: words, userInitiated: userInitiated)
   }
 
   func editorCompletionDidCommit(_ sender: EditorModuleCompletion, insert: String?) {

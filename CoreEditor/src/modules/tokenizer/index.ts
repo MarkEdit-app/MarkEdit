@@ -49,14 +49,14 @@ export const tokenizerKeymap: KeyBinding[] = [
   { mac: 'Alt-Delete', run: wordCommand('forward', 'delete') },
 ];
 
-const segmenter = new Intl.Segmenter(
+export const wordSegmenter = new Intl.Segmenter(
   undefined,
   { granularity: 'word' },
 );
 
 function segmentAt(line: Line, column: number) {
   // Keep punctuation and emoji as selectable units, even when they aren't word-like
-  const segment = segmenter.segment(line.text).containing(column);
+  const segment = wordSegmenter.segment(line.text).containing(column);
   if (segment === undefined) {
     return EditorSelection.cursor(line.from);
   }

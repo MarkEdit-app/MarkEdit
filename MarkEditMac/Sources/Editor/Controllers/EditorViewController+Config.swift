@@ -112,6 +112,10 @@ extension EditorViewController {
     webView.configuration.allowsInlinePredictions = NSSpellChecker.InlineCompletion.webKitEnabled
   }
 
+  func setCompleteFromDocument(enabled: Bool) {
+    bridge.config.setCompleteFromDocument(enabled: enabled)
+  }
+
   func setSuggestWhileTyping(enabled: Bool) {
     bridge.config.setSuggestWhileTyping(enabled: enabled)
   }

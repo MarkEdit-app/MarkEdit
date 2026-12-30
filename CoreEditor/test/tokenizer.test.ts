@@ -3,6 +3,7 @@ import { EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { defaultKeymap, history, undo } from '@codemirror/commands';
 import { tokenizerKeymap, wordSelection } from '../src/modules/tokenizer';
+import { completionWord, documentWords } from '../src/modules/completion/words';
 import * as editor from './utils/editor';
 
 function optionKey(key: string, shift = false) {
@@ -19,6 +20,46 @@ const macKeymap = keymap.of([...tokenizerKeymap, ...defaultKeymap].map(binding =
 function pressOption(key: string, shiftKey = false) {
   window.editor.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key, altKey: true, shiftKey, bubbles: true }));
 }
+
+describe('Completion words', () => {
+  afterEach(() => {
+    window.editor.destroy();
+  });
+
+  test('uses the same word boundaries for document candidates and replacements', () => {
+    editor.setUp('我喜欢苹果 foo_bar file.md 12.34 👋');
+    const line = window.editor.state.doc.line(1);
+    for (const word of ['苹果', 'bar', 'md', '12.34', '👋']) {
+      const start = line.text.indexOf(word);
+      expect(completionWord(line, start + word.length)).toEqual({ prefix: word, lineOffset: start, replacementFrom: start });
+    }
+
+    expect(documentWords(window.editor, line, '苹')).toEqual(['苹果']);
+    expect(documentWords(window.editor, line, 'b')).toEqual(['bar']);
+  });
+
+  test('deduplicates canonical equivalents and excludes the exact prefix without dropping case variants', () => {
+    editor.setUp('École E\u0301cole école été é É');
+    expect(documentWords(window.editor, window.editor.state.doc.line(1), 'e\u0301')).toEqual(['École', 'école', 'été', 'É']);
+  });
+
+  test('ignores case without matching a partial case expansion or a dotless i', () => {
+    editor.setUp('ßeta ẞeta Straße ıhlamur Ice Index');
+    const line = window.editor.state.doc.line(1);
+    expect(documentWords(window.editor, line, 's')).toEqual(['Straße']);
+    expect(documentWords(window.editor, line, 'i')).toEqual(['Ice', 'Index']);
+    expect(documentWords(window.editor, line, 'ß')).toEqual(['ßeta', 'ẞeta']);
+    expect(documentWords(window.editor, line, 'ẞ')).toEqual(['ßeta', 'ẞeta']);
+  });
+
+  test('keeps the first panel of unique matches in document order as the prefix changes', () => {
+    const words = Array.from({ length: 30 }, (_, i) => `apple${i}`);
+    editor.setUp(['apple0', ...words, 'apricot'].join('\n'));
+    const line = window.editor.state.doc.line(3);
+    expect(documentWords(window.editor, line, 'ap')).toEqual(words.slice(0, 25));
+    expect(documentWords(window.editor, line, 'apr')).toEqual(['apricot']);
+  });
+});
 
 describe('Word tokenization', () => {
   afterEach(() => {

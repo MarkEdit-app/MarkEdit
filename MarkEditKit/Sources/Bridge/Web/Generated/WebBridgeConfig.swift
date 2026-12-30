@@ -131,6 +131,14 @@ public final class WebBridgeConfig {
     webView?.invoke(path: "webModules.config.setIndentUnit", message: message, completion: completion)
   }
 
+  public func setCompleteFromDocument(enabled: Bool, completion: ((Result<Void, WKWebView.InvokeError>) -> Void)? = nil) {
+    let message = BridgeMessage(
+      ("enabled", enabled)
+    )
+
+    webView?.invoke(path: "webModules.config.setCompleteFromDocument", message: message, completion: completion)
+  }
+
   public func setSuggestWhileTyping(enabled: Bool, completion: ((Result<Void, WKWebView.InvokeError>) -> Void)? = nil) {
     let message = BridgeMessage(
       ("enabled", enabled)

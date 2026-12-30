@@ -18,6 +18,7 @@ public struct EditorConfig: Encodable, Sendable {
   let localizable: EditorLocalizable?
   let userStyles: String?
   let showPreviewButton: Bool
+  let completeFromDocument: Bool
   let autoCharacterPairs: Bool
   let indentBehavior: EditorIndentBehavior
   let undoGroupingInterval: Double?
@@ -50,6 +51,7 @@ public struct EditorConfig: Encodable, Sendable {
     localizable: EditorLocalizable?,
     userStyles: String?,
     showPreviewButton: Bool,
+    completeFromDocument: Bool,
     autoCharacterPairs: Bool,
     indentBehavior: EditorIndentBehavior,
     undoGroupingInterval: Double?,
@@ -81,6 +83,7 @@ public struct EditorConfig: Encodable, Sendable {
     self.localizable = localizable
     self.userStyles = userStyles
     self.showPreviewButton = showPreviewButton
+    self.completeFromDocument = completeFromDocument
     self.autoCharacterPairs = autoCharacterPairs
     self.indentBehavior = indentBehavior
     self.undoGroupingInterval = undoGroupingInterval
@@ -115,6 +118,7 @@ public struct EditorConfig: Encodable, Sendable {
     try container.encode(localizable, forKey: "localizable")
     try container.encode(userStyles, forKey: "userStyles")
     try container.encode(showPreviewButton, forKey: "showPreviewButton")
+    try container.encode(completeFromDocument, forKey: "completeFromDocument")
     try container.encode(autoCharacterPairs, forKey: "autoCharacterPairs")
     try container.encode(indentBehavior, forKey: "indentBehavior")
     try container.encode(undoGroupingInterval, forKey: "undoGroupingInterval")

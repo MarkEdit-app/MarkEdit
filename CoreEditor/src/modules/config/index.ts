@@ -12,7 +12,6 @@ import { loadTheme } from '../../styling/themes';
 import { notifyEditorConfigChange } from '../../api/methods';
 
 import * as styling from '../../styling/config';
-import * as completion from '../completion';
 
 export function setTheme(name: string, userStyles?: string) {
   window.config.theme = name;
@@ -158,9 +157,12 @@ export function setTabKeyBehavior(behavior: TabKeyBehavior) {
   notifyEditorConfigChange('tabKeyBehavior', behavior as CodeGen_Int);
 }
 
+export function setCompleteFromDocument(enabled: boolean) {
+  window.config.completeFromDocument = enabled;
+}
+
 export function setSuggestWhileTyping(enabled: boolean) {
   window.config.suggestWhileTyping = enabled;
-  completion.invalidateCache();
   notifyEditorConfigChange('suggestWhileTyping', enabled);
 }
 

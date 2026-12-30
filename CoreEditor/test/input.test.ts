@@ -3,6 +3,8 @@ import { EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { filterTransaction, observeChanges } from '../src/modules/input';
 import { startObserving } from '../src/modules/events';
+import { startCompletion } from '../src/modules/completion';
+import { WebModuleConfigImpl } from '../src/bridge/web/config';
 import { editingState } from '../src/common/store';
 import wrapBlock from '../src/modules/input/wrapBlock';
 import insertCodeBlock from '../src/modules/input/insertCodeBlock';
@@ -18,6 +20,70 @@ describe('Input module', () => {
 
     wrapBlock('@', window.editor);
     expect(editor.getText()).toBe('~@Hello@~ World');
+  });
+});
+
+describe('Native word completion', () => {
+  afterEach(() => {
+    window.editor.destroy();
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  function prepare(doc: string) {
+    jest.useFakeTimers();
+    editor.setUp(doc);
+    editor.selectRange(doc.length, doc.length);
+    window.config.completeFromDocument = true;
+
+    const request = jest.fn();
+    jest.replaceProperty(window, 'nativeModules', {
+      ...window.nativeModules,
+      completion: { ...window.nativeModules.completion, requestCompletions: request },
+    });
+
+    jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(window.innerWidth);
+    const coords = jest.spyOn(window.editor, 'coordsAtPos').mockReturnValue({ left: 5, right: 5, top: 10, bottom: 30 });
+    return { request, coords };
+  }
+
+  test('sends just the current line, matching words and prefix geometry, even after an edit on another line', () => {
+    const { request, coords } = prepare('Apple apricot Apple\n😀 ap');
+    startCompletion();
+    jest.advanceTimersByTime(0);
+    expect(coords).toHaveBeenCalledWith(23);
+    expect(request).toHaveBeenCalledWith({
+      anchor: { lineText: '😀 ap', prefix: 'ap', lineOffset: 3, replacementFrom: 23, rect: { x: 5, y: 10, width: 1, height: 20 } },
+      words: ['Apple', 'apricot'],
+      userInitiated: true,
+    });
+
+    window.editor.dispatch({ changes: { from: 0, to: 19, insert: 'apex' } });
+    startCompletion({ afterDelay: 300, userInitiated: false });
+    jest.advanceTimersByTime(300);
+    expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ words: ['apex'], userInitiated: false }));
+
+    new WebModuleConfigImpl().setCompleteFromDocument({ enabled: false });
+    startCompletion();
+    jest.advanceTimersByTime(0);
+    expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ words: [] }));
+  });
+
+  test('keeps sentence completion after spaces and skips punctuation', () => {
+    const { request, coords } = prepare('hello  ');
+    startCompletion();
+    jest.advanceTimersByTime(0);
+    expect(coords).toHaveBeenCalledWith(7);
+    expect(request).toHaveBeenCalledWith(expect.objectContaining({
+      anchor: expect.objectContaining({ prefix: '', lineOffset: 6, replacementFrom: 7 }),
+      words: [],
+    }));
+
+    editor.insertText('.');
+    editor.selectRange(8, 8);
+    startCompletion();
+    jest.advanceTimersByTime(0);
+    expect(request).toHaveBeenCalledTimes(1);
   });
 });
 
