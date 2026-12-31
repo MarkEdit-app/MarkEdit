@@ -11,6 +11,7 @@ final class ExtensionsNavigationTests: XCTestCase {
     decoder.dateDecodingStrategy = .iso8601
 
     let index = try decoder.decode(ExtensionIndex.self, from: registry())
+    let icons = AppCustomization.ScriptMenuIcons(index: index)
     let installed = ["outline", "legacy", "future", "custom"].map { id in
       ExtensionConfig.Installed(
         id: id,
@@ -24,12 +25,12 @@ final class ExtensionsNavigationTests: XCTestCase {
     }
 
     func menuIcon(_ id: String) -> String {
-      AppCustomization.scriptMenuIcon(for: id, installed: installed, entries: index.extensions)
+      icons.icon(for: id, installed: installed)
     }
 
     XCTAssertEqual(menuIcon("outline"), Icons.eye)
     XCTAssertEqual(menuIcon("legacy"), Icons.puzzlepieceExtension)
-    XCTAssertEqual(menuIcon("future"), Icons.puzzlepieceExtension)
+    XCTAssertEqual(menuIcon("future"), "nonexistent.test.symbol")
     XCTAssertEqual(menuIcon("custom"), Icons.wrenchAndScrewdriver)
     XCTAssertEqual(menuIcon("local:editor.js"), Icons.wrenchAndScrewdriver)
   }

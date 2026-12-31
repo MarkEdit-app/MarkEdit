@@ -10,16 +10,6 @@ import ExtensionCore
 import MarkEditKit
 import Observation
 
-extension ExtensionEntry {
-  var validIcon: String? {
-    guard let icon, NSImage(systemSymbolName: icon, accessibilityDescription: nil) != nil else {
-      return nil
-    }
-
-    return icon
-  }
-}
-
 /// Presents the Extensions window's confirmation and failure alerts, owned by the view layer.
 @MainActor
 protocol ExtensionsPresenting: AnyObject {
@@ -620,6 +610,16 @@ extension ExtensionsModel {
 }
 
 // MARK: - Private
+
+private extension ExtensionEntry {
+  var validIcon: String? {
+    guard let icon, NSImage(systemSymbolName: icon, accessibilityDescription: nil) != nil else {
+      return nil
+    }
+
+    return icon
+  }
+}
 
 private extension ExtensionsModel {
   enum Constants {

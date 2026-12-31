@@ -163,17 +163,13 @@ final class EditorViewController: NSViewController {
     let theme = AppTheme.current
     let layoutDirection = NSApp.userInterfaceLayoutDirection
     DispatchQueue.global(qos: .userInitiated).async {
-      let entries = scriptContexts.isEmpty ? [] : ExtensionRegistry.cachedIndex?.extensions ?? []
+      let menuIcons = AppCustomization.scriptMenuIcons
       let scriptInputs = scriptContexts.map { script in
         EditorUserAsset.Script(
           path: script.context.path,
           source: script.source,
           capability: script.context.capability,
-          menuIcon: AppCustomization.scriptMenuIcon(
-            for: script.context.id,
-            installed: installed,
-            entries: entries
-          )
+          menuIcon: menuIcons.icon(for: script.context.id, installed: installed)
         )
       }
 

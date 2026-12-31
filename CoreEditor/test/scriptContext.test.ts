@@ -9,6 +9,26 @@ afterEach(() => {
 });
 
 describe('script context', () => {
+  test('defaults only missing top-level main menu icons to the script icon', () => {
+    const register = jest.fn<typeof window.nativeModules.api.addMainMenuItems>();
+    jest.replaceProperty(window, 'nativeModules', {
+      ...window.nativeModules,
+      api: { ...window.nativeModules.api, addMainMenuItems: register },
+    });
+
+    const { MarkEdit } = createScriptContext('/scripts/preview.js', undefined, 'eye');
+    MarkEdit.addMainMenuItem([
+      { title: 'Preview', children: [{ title: 'Open' }] },
+      { separator: true },
+      { title: 'Edit', icon: 'pencil' },
+      { title: 'Other', icon: 'nonexistent.test.symbol' },
+    ]);
+
+    const { items } = register.mock.calls[0][0];
+    expect(items.map(item => item.icon)).toEqual(['eye', undefined, 'pencil', 'nonexistent.test.symbol']);
+    expect(items[0].children?.[0].icon).toBeUndefined();
+  });
+
   test('retains each script binding when a function is called later', async () => {
     MarkEdit.getFileContent = withScriptContext(filePath => async (path?: string) => `${filePath}:${path}`);
     const first = createScriptContext('/scripts/first.js').MarkEdit;

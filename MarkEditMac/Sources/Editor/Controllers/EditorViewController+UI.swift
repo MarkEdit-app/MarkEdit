@@ -422,11 +422,7 @@ extension EditorViewController {
   }
 
   func createMenuIcon(spec: WebMenuItem) -> NSImage? {
-    spec.icon.flatMap {
-      createMenuIcon($0)
-    } ?? spec.fallbackIcon.flatMap {
-      NSImage(systemSymbolName: $0)
-    }
+    spec.icon.flatMap { createMenuIcon($0) }
   }
 
   func createMenuIcon(_ icon: String) -> NSImage? {
