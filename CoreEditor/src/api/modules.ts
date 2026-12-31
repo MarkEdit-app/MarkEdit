@@ -17,7 +17,7 @@ import { languageModel } from './languageModel';
 import { secretStorage } from './secretStorage';
 
 import { onAppReady, onEditorReady, onEditorConfigChange, openDocument, saveDocument, closeDocument, recentDocumentPaths, getWorkspaceInfo, addExtension, addMarkdownConfig, addCodeLanguage, overrideHTMLLanguage, runtimeInfo, terminateApp, relaunchApp, playSystemBeep } from './methods';
-import { addMainMenuItem, addToolbarItem, invalidateToolbarItem, showContextMenu, showAlert, showTextBox, showOpenPanel, showSavePanel, showPrintPanel, runService } from './ui';
+import { addMainMenuItem, addToolbarItem, invalidateToolbarItem, showContextMenu, showAlert, showTextBox, showOpenPanel, showSavePanel, showPrintPanel, runService, openApplication } from './ui';
 import { openFile, createFile, deleteFile, moveFile, revealFile, listFiles, getFileContent, getFileObject, getFileInfo, getDirectoryPath } from './files';
 import { getFileVersions, getFileVersionContent, restoreFileVersion, deleteLocalFileVersions } from './fileVersion';
 import { getPasteboardItems, getPasteboardString } from './pasteboard';
@@ -73,6 +73,7 @@ export function initMarkEditModules() {
   MarkEdit.showSavePanel = showSavePanel;
   MarkEdit.showPrintPanel = showPrintPanel;
   MarkEdit.runService = runService;
+  MarkEdit.openApplication = openApplication;
   MarkEdit.openFile = openFile;
   MarkEdit.createFile = createFile;
   MarkEdit.deleteFile = deleteFile;

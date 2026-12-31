@@ -25,6 +25,7 @@ export interface NativeModuleAPI extends NativeModule {
   showSavePanel({ options }: { options: SavePanelOptions }): Promise<boolean>;
   showPrintPanel({ options }: { options: PrintPanelOptions }): Promise<boolean>;
   runService({ name, input }: { name: string; input?: string }): Promise<boolean>;
+  openApplication({ bundleIdentifier }: { bundleIdentifier: string }): Promise<boolean>;
   openFile({ path }: { path: string }): Promise<boolean>;
   createFile({ options }: { options: CreateFileOptions }): Promise<boolean>;
   deleteFile({ path }: { path: string }): Promise<boolean>;

@@ -4127,9 +4127,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"markedit-api@npm:^0.47.0":
-  version: 0.47.0
-  resolution: "markedit-api@npm:0.47.0"
+"markedit-api@npm:^0.48.0":
+  version: 0.48.0
+  resolution: "markedit-api@npm:0.48.0"
   peerDependencies:
     "@codemirror/autocomplete": ^6.0.0
     "@codemirror/commands": ^6.0.0
@@ -4142,7 +4142,7 @@ __metadata:
     "@lezer/highlight": ^1.0.0
     "@lezer/lr": ^1.0.0
     "@lezer/markdown": ^1.0.0
-  checksum: 10c0/1ececcf7a1d0a87d554c9064b8cedc697363cba013f89a533f2bbe301f06773dd3417860604ed41e9caa28345c10449c11cc1cf47cfd1650ec13b897e39b0389
+  checksum: 10c0/24fbe5a50f99838c2173197b656aea356960a94ebb0d732070a8398ecfe9b6f6a021bd1ccfa785780df0327a758fada493e0614d9f13d5447273519f38479506
   languageName: node
   linkType: hard
 
@@ -4174,7 +4174,7 @@ __metadata:
     globals: "npm:^15.15.0"
     jest: "npm:^30.2.0"
     jest-environment-jsdom: "npm:^30.2.0"
-    markedit-api: "npm:^0.47.0"
+    markedit-api: "npm:^0.48.0"
     ts-gyb: "npm:^0.12.0"
     ts-jest: "npm:^29.4.5"
     typescript: "npm:^6.0.0"
