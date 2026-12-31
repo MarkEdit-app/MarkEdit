@@ -24,7 +24,7 @@ extension WorkspaceViewController {
     } else if target == .tab {
       try await openMember(at: url, inNewTab: true)
     } else {
-      try await openStandaloneFile(at: url, detach: true)
+      try await openStandaloneFile(at: url.resolvingSymlinksInPath(), detach: true)
     }
   }
 

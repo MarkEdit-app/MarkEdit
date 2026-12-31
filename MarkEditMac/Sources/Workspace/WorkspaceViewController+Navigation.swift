@@ -283,7 +283,11 @@ private extension WorkspaceViewController {
       }
     }
 
-    let (document, alreadyOpen) = try await controller.openEditorDocument(at: url, waitForPreload: waitForEditor)
+    let (document, alreadyOpen) = try await controller.openEditorDocument(
+      at: target,
+      waitForPreload: waitForEditor
+    )
+
     guard !isClosing, request == selectionID || pendingURL == target else {
       if !alreadyOpen && document.workspace == nil && document.windowControllers.isEmpty {
         document.isTerminating = true
