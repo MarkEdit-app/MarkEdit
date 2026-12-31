@@ -103,7 +103,7 @@ final class AppDocumentController: NSDocumentController {
         AppHotKeys.register(keyCode: UInt32(kVK_ANSI_O), modifiers: [.shift, .command], handler: handler)
       },
       present: {
-        EditorPreloader.shared.scheduleWarmUp()
+        EditorPreloader.shared.scheduleWarmUp(after: 0.3)
         return await super.beginOpenPanel(openPanel, forTypes: inTypes)
       }
     )

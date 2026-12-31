@@ -17,13 +17,13 @@ import WebKit
 final class EditorPreloader {
   static let shared = EditorPreloader()
 
-  func scheduleWarmUp() {
+  func scheduleWarmUp(after delay: TimeInterval = 0) {
     guard !ApplicationEnvironment.isRunningTests else {
       return
     }
 
     // Let the presenting UI proceed without waiting for editor construction
-    DispatchQueue.main.async {
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
       self.warmUp()
     }
   }
