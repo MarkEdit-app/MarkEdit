@@ -27,6 +27,7 @@ public protocol NativeModuleAPI: NativeModule {
   func showSavePanel(options: SavePanelOptions) async -> Bool
   func showPrintPanel(options: PrintPanelOptions) async -> Bool
   func runService(name: String, input: String?) async -> Bool
+  func openApplication(bundleIdentifier: String) async -> Bool
   func openFile(path: String) async -> Bool
   func createFile(options: CreateFileOptions) async -> Bool
   func deleteFile(path: String) async -> Bool
@@ -94,6 +95,8 @@ final class NativeBridgeAPI: NativeBridge {
       return await showPrintPanel(parameters: parameters)
     case "runService":
       return await runService(parameters: parameters)
+    case "openApplication":
+      return await openApplication(parameters: parameters)
     case "openFile":
       return await openFile(parameters: parameters)
     case "createFile":
@@ -333,6 +336,21 @@ final class NativeBridgeAPI: NativeBridge {
     }
 
     let result = await module.runService(name: parameter_name, input: parameter_input)
+    return .success(result)
+  }
+
+  private func openApplication(parameters: Data) async -> Result<Any?, Error>? {
+    let parameter_bundleIdentifier: String
+
+    do {
+      let container = try decoder.decode(BridgeParameters.self, from: parameters).container
+      parameter_bundleIdentifier = try container.value("bundleIdentifier")
+    } catch {
+      Logger.assertFail("Failed to decode parameters: \(parameters)")
+      return .failure(error)
+    }
+
+    let result = await module.openApplication(bundleIdentifier: parameter_bundleIdentifier)
     return .success(result)
   }
 

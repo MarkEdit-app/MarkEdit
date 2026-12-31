@@ -167,6 +167,10 @@ export function runService(name: string, input?: string): Promise<boolean> {
   return window.nativeModules.api.runService({ name, input });
 }
 
+export function openApplication(bundleIdentifier: string): Promise<boolean> {
+  return window.nativeModules.api.openApplication({ bundleIdentifier });
+}
+
 export function handleMainMenuAction(id: string) {
   const action = mainActions.get(id);
   if (action !== undefined) {

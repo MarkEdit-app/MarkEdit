@@ -409,6 +409,34 @@ public extension EditorModuleAPI {
   }
 }
 
+// MARK: - Open Application
+
+public extension EditorModuleAPI {
+  func openApplication(bundleIdentifier: String) async -> Bool {
+  #if os(macOS)
+    guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) else {
+      Logger.log(.error, "Application not found: \(bundleIdentifier)")
+      return false
+    }
+
+    do {
+      _ = try await NSWorkspace.shared.openApplication(
+        at: url,
+        configuration: NSWorkspace.OpenConfiguration()
+      )
+
+      return true
+    } catch {
+      Logger.log(.error, "Failed to open \(bundleIdentifier): \(error.localizedDescription)")
+      return false
+    }
+  #else
+    Logger.log(.error, "Opening applications is only supported on macOS")
+    return false
+  #endif
+  }
+}
+
 // MARK: - File Versions
 
 public extension EditorModuleAPI {
