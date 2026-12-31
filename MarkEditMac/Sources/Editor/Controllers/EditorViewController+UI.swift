@@ -184,7 +184,7 @@ extension EditorViewController {
 
   func transientTintColor(for theme: AppTheme) -> NSColor? {
     let backgroundColor = webBackgroundColor ?? theme.windowBackground
-    guard theme.prefersTintedColors || backgroundColor.isTintedColor else {
+    guard theme.isDark && (theme.prefersTintedColors || backgroundColor.isTintedColor) else {
       return nil
     }
 
