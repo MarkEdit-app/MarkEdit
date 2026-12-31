@@ -3,7 +3,7 @@ import { LineColumnInfo } from './types';
 // UTF-16 code-unit distance used as a cheap upper bound for bridge payload size.
 const LARGE_PAYLOAD_THRESHOLD = 1000;
 
-export interface LineColumnState {
+interface LineColumnState {
   // Lazily computes the LineColumnInfo via sliceDoc, call only when needed.
   getInfo: () => LineColumnInfo;
   // True when the bridge payload would be large, computed without sliceDoc.

@@ -10,23 +10,9 @@ import AppKit
 
 public extension NSView {
   /**
-   Mirror immediate subviews for RTL languages, we should generally rely on layout anchors,
+   Mirror an immediate subview for RTL languages. We should generally rely on layout anchors,
    but there are certain situations that need frame layout.
    */
-  func mirrorImmediateSubviewsIfNeeded(excludedViews: Set<NSView>? = nil) {
-    guard NSApp.userInterfaceLayoutDirection == .rightToLeft else {
-      return
-    }
-
-    for subview in subviews {
-      if excludedViews?.contains(subview) == true {
-        continue
-      }
-
-      mirrorImmediateSubviewIfNeeded(subview)
-    }
-  }
-
   func mirrorImmediateSubviewIfNeeded(_ subview: NSView) {
     guard NSApp.userInterfaceLayoutDirection == .rightToLeft else {
       return
@@ -55,10 +41,6 @@ public extension NSView {
       wantsLayer = true
       layer?.backgroundColor = newValue?.resolvedColor(with: effectiveAppearance).cgColor
     }
-  }
-
-  var hasUnfinishedAnimations: Bool {
-    layer?.animationKeys()?.isEmpty == false
   }
 
   var isFirstResponder: Bool {

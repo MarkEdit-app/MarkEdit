@@ -25,10 +25,6 @@ public extension String {
     data(using: encoding)
   }
 
-  func hasPrefixIgnoreCase(_ prefix: String) -> Bool {
-    range(of: prefix, options: [.anchored, .caseInsensitive]) != nil
-  }
-
   func getLineBreak(defaultValue: String) -> String? {
     let CRLFs = components(separatedBy: "\r\n").count - 1
     let CRs = components(separatedBy: "\r").count - CRLFs - 1
