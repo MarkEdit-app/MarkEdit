@@ -24,7 +24,7 @@ final class EditorUserAssetTests: XCTestCase {
       """
 
       let sources = EditorUserAsset.contextualSources(for: [
-        (url.path(percentEncoded: false), EditorUserAsset.script(for: url, contents: source), "private-token"),
+        .init(path: url.path(percentEncoded: false), source: EditorUserAsset.script(for: url, contents: source), capability: "private-token"),
       ])
 
       for injection in sources {
@@ -89,7 +89,12 @@ final class EditorUserAssetTests: XCTestCase {
     let content = "}); window.escaped = true; // </script>\n'\"\\\u{2029}"
     let url = URL(fileURLWithPath: path)
     let sources = EditorUserAsset.contextualSources(for: [
-      (url.path(percentEncoded: false), EditorUserAsset.script(for: url, contents: content), "private-token"),
+      .init(
+        path: url.path(percentEncoded: false),
+        source: EditorUserAsset.script(for: url, contents: content),
+        capability: "private-token",
+        menuIcon: "eye"
+      ),
     ])
 
     XCTAssertEqual(sources.count, 2)
@@ -103,14 +108,29 @@ final class EditorUserAssetTests: XCTestCase {
     XCTAssertNil(context.exception)
     XCTAssertEqual(context.evaluateScript("contexts[0].path")?.toString(), path)
     XCTAssertEqual(context.evaluateScript("contexts[0].capability")?.toString(), "private-token")
+    XCTAssertEqual(context.evaluateScript("contexts[0].menuIcon")?.toString(), "eye")
     XCTAssertEqual(context.evaluateScript("typeof escaped")?.toString(), "undefined")
   }
 
   func testMalformedScriptDoesNotBlockLaterInjections() throws {
     let context = try makeContext()
     let sources = EditorUserAsset.contextualSources(for: [
-      ("/bad.js", EditorUserAsset.script(for: URL(fileURLWithPath: "/bad.js"), contents: "const ="), "bad-token"),
-      ("/good.js", EditorUserAsset.script(for: URL(fileURLWithPath: "/good.js"), contents: "window.lastScriptRan = true;"), "good-token"),
+      .init(
+        path: "/bad.js",
+        source: EditorUserAsset.script(
+          for: URL(fileURLWithPath: "/bad.js"),
+          contents: "const ="
+        ),
+        capability: "bad-token"
+      ),
+      .init(
+        path: "/good.js",
+        source: EditorUserAsset.script(
+          for: URL(fileURLWithPath: "/good.js"),
+          contents: "window.lastScriptRan = true;"
+        ),
+        capability: "good-token"
+      ),
     ])
 
     context.evaluateScript(sources[0])

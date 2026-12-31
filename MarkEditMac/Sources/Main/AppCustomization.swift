@@ -141,6 +141,19 @@ struct AppCustomization {
     }
   }
 
+  static func scriptMenuIcon(
+    for id: String,
+    installed: [ExtensionConfig.Installed],
+    entries: [ExtensionEntry]
+  ) -> String {
+    if let icon = (entries.first { $0.id == id })?.validIcon {
+      return icon
+    }
+
+    let isLocal = installed.first { $0.id == id }?.version == nil
+    return isLocal ? Icons.wrenchAndScrewdriver : Icons.puzzlepieceExtension
+  }
+
   // MARK: - Private
 
   private let fileType: FileType

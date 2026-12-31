@@ -6,15 +6,14 @@ import { WebPoint } from '../@types/WebPoint';
 import { WebToolbarItem, WebToolbarItemState } from '../@types/WebToolbarItem';
 import { afterDomUpdate, focusedEditor, getClientRect, tryGetEditor } from '../common/utils';
 import { scrollToSelection, isPositionVisible } from '../modules/selection';
+import { withScriptContext } from '../scriptContext';
 
 export type { MenuItemState };
 
-export function addMainMenuItem(spec: MenuItem | MenuItem[]): void {
-  const items = Array.isArray(spec) ? spec : [spec];
-  window.nativeModules.api.addMainMenuItems({
-    items: items.map(item => createMenuItem(item, mainActions)),
-  });
-}
+export const addMainMenuItem = withScriptContext(
+  (_path, _capability, menuIcon) => mainMenuRegistration(menuIcon),
+  mainMenuRegistration(),
+);
 
 export function addToolbarItem(spec: ToolbarItem | ToolbarItem[]): void {
   const items = (Array.isArray(spec) ? spec : [spec]).flatMap((item): WebToolbarItem[] => {
@@ -205,6 +204,22 @@ export function getMenuItemStates(ids: string[]): WebToolbarItemState[] {
     const { isEnabled, isSelected, title, icon } = getMenuItemState(id);
     return { isEnabled, isSelected, title, icon };
   });
+}
+
+function mainMenuRegistration(menuIcon?: string) {
+  return (spec: MenuItem | MenuItem[]) => {
+    const items = Array.isArray(spec) ? spec : [spec];
+    window.nativeModules.api.addMainMenuItems({
+      items: items.map(item => {
+        const entry = createMenuItem(item, mainActions);
+        if (!entry.separator) {
+          entry.fallbackIcon = menuIcon;
+        }
+
+        return entry;
+      }),
+    });
+  };
 }
 
 function createMenuItem(item: MenuItem, actions: Map<string, ActionType>, afterAction?: () => void): WebMenuItem {
