@@ -64,12 +64,15 @@ public struct RuntimeInfo: Codable, Sendable {
   public var osVersion: String
   /// WebKit version, such as `620.1.16`.
   public var webkitVersion: String
+  /// Layout direction of the application interface, independent of the document's writing direction.
+  public var layoutDirection: RuntimeInfoMembersLayoutDirectionType?
 
-  public init(appVersion: String, appBuild: String, osVersion: String, webkitVersion: String) {
+  public init(appVersion: String, appBuild: String, osVersion: String, webkitVersion: String, layoutDirection: RuntimeInfoMembersLayoutDirectionType?) {
     self.appVersion = appVersion
     self.appBuild = appBuild
     self.osVersion = osVersion
     self.webkitVersion = webkitVersion
+    self.layoutDirection = layoutDirection
   }
 
   public init(from decoder: any Decoder) throws {
@@ -78,6 +81,7 @@ public struct RuntimeInfo: Codable, Sendable {
     appBuild = try container.value("appBuild")
     osVersion = try container.value("osVersion")
     webkitVersion = try container.value("webkitVersion")
+    layoutDirection = try container.value("layoutDirection")
   }
 
   public func encode(to encoder: any Encoder) throws {
@@ -86,7 +90,13 @@ public struct RuntimeInfo: Codable, Sendable {
     try container.encode(appBuild, forKey: "appBuild")
     try container.encode(osVersion, forKey: "osVersion")
     try container.encode(webkitVersion, forKey: "webkitVersion")
+    try container.encode(layoutDirection, forKey: "layoutDirection")
   }
+}
+
+public enum RuntimeInfoMembersLayoutDirectionType: String, Codable, Sendable {
+  case ltr = "ltr"
+  case rtl = "rtl"
 }
 
 public struct SelectionRange: Codable, Sendable {

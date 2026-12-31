@@ -165,6 +165,7 @@ final class EditorViewController: NSViewController {
     webView.disableWindowOcclusionDetection()
 
     let theme = AppTheme.current
+    let layoutDirection = NSApp.userInterfaceLayoutDirection
     DispatchQueue.global(qos: .userInitiated).async {
       let scriptSources = EditorUserAsset.contextualSources(for: scriptInputs)
       let styles = AppCustomization.userStyles(installed: installed)
@@ -173,6 +174,7 @@ final class EditorViewController: NSViewController {
         EditorIndexHtml.fromAppBundle(
           config: AppPreferences.editorConfig(
             theme: theme.editorTheme,
+            layoutDirection: layoutDirection,
             userStyles: AppCustomization.userStyles(for: theme),
             showPreviewButton: showPreviewButton
           ),
