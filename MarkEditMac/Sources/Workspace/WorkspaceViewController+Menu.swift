@@ -82,9 +82,7 @@ extension WorkspaceViewController {
   func addOpenItems(for node: WorkspaceNode, to menu: NSMenu) {
     func addItem(_ title: String, target: OpenDocumentTarget) {
       menu.addItem(withTitle: title) { [weak self] in
-        self?.performAction(refreshSidebar: false) { workspace in
-          try await workspace.openItem(node, target: target)
-        }
+        self?.openSidebarItem(node, target: target)
       }
     }
 
@@ -109,6 +107,17 @@ extension WorkspaceViewController {
       menu.addItem(withTitle: externalOpenTitle(for: node.url)) { [weak self] in
         self?.openExternally(node.url)
       }
+    }
+  }
+
+  func openSidebarItem(_ node: WorkspaceNode, target: OpenDocumentTarget) {
+    if let existing = windowDisplaying(node), existing !== view.window || target == .tab {
+      existing.makeKeyAndOrderFront(nil)
+      return
+    }
+
+    performAction(refreshSidebar: false) { workspace in
+      try await workspace.openItem(node, target: target)
     }
   }
 

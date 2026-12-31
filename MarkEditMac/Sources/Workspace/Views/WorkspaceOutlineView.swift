@@ -11,6 +11,7 @@ import AppKitExtensions
 final class WorkspaceOutlineView: NSOutlineView {
   var onMoveToTrash: (([WorkspaceNode]) -> Void)?
   var contextMenuNodes: [WorkspaceNode]?
+  var eventModifiers: NSEvent.ModifierFlags?
 
   var selectedNodes: [WorkspaceNode] {
     selectedRowIndexes.compactMap { item(atRow: $0) as? WorkspaceNode }
@@ -22,6 +23,11 @@ final class WorkspaceOutlineView: NSOutlineView {
 
   override func mouseDown(with event: NSEvent) {
     draggedItem = nil
+    eventModifiers = event.userModifierFlags
+    defer {
+      eventModifiers = nil
+    }
+
     super.mouseDown(with: event)
   }
 

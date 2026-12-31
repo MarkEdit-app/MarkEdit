@@ -506,12 +506,20 @@ extension EditorDocumentTests {
       try await tab.openMember(at: folder.appending(path: "Notes.md"))
 
       let original = try XCTUnwrap(tab.currentEditor)
+      try await waitForWorkspace { tab.displayedNames.contains("Second.md") }
+      XCTAssertTrue(window.makeFirstResponder(tab.outline))
+
       try await tab.openMember(at: second, inNewTab: true)
       let group = try XCTUnwrap(window.tabGroup)
       let sibling = try XCTUnwrap(group.selectedWindow)
       let other = try XCTUnwrap(sibling.contentViewController as? WorkspaceViewController)
-      let edited = try await editCurrentFile(in: other)
+      XCTAssertEqual(other.outline.selectedNodes.first?.url.standardizedFileURL, second.standardizedFileURL)
 
+      let state = try await other.currentEditor?.bridge.core.getEditorState()
+      XCTAssertEqual(state?.hasFocus, false)
+      XCTAssertIdentical(sibling.firstResponder, other.outline)
+
+      let edited = try await editCurrentFile(in: other)
       group.selectedWindow = window
       XCTAssertTrue(window.makeFirstResponder(tab.outline))
 

@@ -358,6 +358,11 @@ private extension WorkspaceViewController {
         }
 
         return try await workspace.openTab(relativeTo: window) { tab in
+          // Focus the sidebar before activation so WebKit never requests focus
+          if window.firstResponder === outline {
+            tab.view.window?.makeFirstResponder(tab.outline)
+          }
+
           tab.takeEditor(editor, for: document)
           tab.activate(editor)
         }

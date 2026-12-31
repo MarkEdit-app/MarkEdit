@@ -10,6 +10,13 @@ import AppKitExtensions
 import MarkEditKit
 
 extension WorkspaceViewController {
+  func populateSidebar(from source: WorkspaceViewController) {
+    let path = visibleURL?.standardizedFileURL.pathComponents ?? []
+    root.children = source.root.copyChildren(along: path)
+    outline.reloadData()
+    pendingReveal?()
+  }
+
   func makeSidebarItem() -> NSSplitViewItem {
     configureOutline()
 
@@ -255,23 +262,41 @@ extension WorkspaceViewController: NSOutlineViewDataSource, NSOutlineViewDelegat
     return cell
   }
 
+  func outlineView(_ outlineView: NSOutlineView, shouldSelectItem item: Any) -> Bool {
+    // Don't replace the current selection on the first click of an Option-double-click
+    outline.eventModifiers != .option || (item as? WorkspaceNode)?.kind == .asset
+  }
+
   func outlineViewSelectionDidChange(_ notification: Notification) {
     guard !isUpdatingOutline else {
       return
     }
 
     pendingReveal = nil
-    guard outline.numberOfSelectedRows == 1,
-          let node = outline.item(atRow: outline.selectedRow) as? WorkspaceNode, !node.isFolder else {
+    if outline.eventModifiers == nil {
+      selectRow()
+    } else {
       cancelPendingSelection()
-      return
     }
-
-    selectFile(node.url, preview: node.kind == .asset)
   }
 }
 
 // MARK: - Private
+
+private extension WorkspaceNode {
+  func copyChildren(along path: [String]) -> [WorkspaceNode] {
+    children.map { node in
+      // Copy only the listings needed for the first reveal,
+      // each tab refreshes its own nodes.
+      let copy = WorkspaceNode(url: node.url, kind: node.kind)
+      if !node.children.isEmpty, path.starts(with: node.url.standardizedFileURL.pathComponents) {
+        copy.children = node.copyChildren(along: path)
+      }
+
+      return copy
+    }
+  }
+}
 
 private extension Notification {
   /// The item being expanded or collapsed, stored under AppKit's documented "NSObject" key.
@@ -296,6 +321,7 @@ private extension WorkspaceViewController {
     outline.rowHeight = 24
     outline.setAccessibilityLabel(root.url.lastPathComponent)
     outline.target = self
+    outline.action = #selector(selectRow)
     outline.doubleAction = #selector(activateRow)
     outline.allowsMultipleSelection = true
     outline.onMoveToTrash = { [weak self] items in
@@ -311,7 +337,36 @@ private extension WorkspaceViewController {
     outline.delegate = self
   }
 
+  @objc func selectRow() {
+    guard outline.numberOfSelectedRows == 1,
+          let node = outline.item(atRow: outline.selectedRow) as? WorkspaceNode, !node.isFolder else {
+      cancelPendingSelection()
+      return
+    }
+
+    if let modifiers = outline.eventModifiers,
+       modifiers == .command || (modifiers == .option && node.kind != .asset) ||
+       outline.clickedRow != outline.selectedRow ||
+       node.url.standardizedFileURL == visibleURL?.standardizedFileURL {
+      return
+    }
+
+    selectFile(node.url, preview: node.kind == .asset)
+  }
+
   @objc func activateRow() {
+    // Command-click toggles the clicked row, so it may no longer be selected
+    if let clicked = outline.item(atRow: outline.clickedRow) as? WorkspaceNode {
+      switch outline.eventModifiers {
+      case .command:
+        return openSidebarItem(clicked, target: .tab)
+      case .option where clicked.kind != .asset:
+        return openSidebarItem(clicked, target: .window)
+      default:
+        break
+      }
+    }
+
     guard outline.numberOfSelectedRows == 1,
           let node = outline.item(atRow: outline.selectedRow) as? WorkspaceNode else {
       return
