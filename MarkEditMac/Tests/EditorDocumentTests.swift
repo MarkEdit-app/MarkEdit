@@ -354,8 +354,16 @@ extension EditorDocumentTests {
     """
 
     for source in EditorUserAsset.contextualSources(for: [
-      ("/attacker.js", EditorUserAsset.script(for: URL(fileURLWithPath: "/attacker.js"), contents: attacker), UUID().uuidString),
-      (victim.path, EditorUserAsset.script(for: URL(fileURLWithPath: victim.path), contents: consumer), victim.capability),
+      .init(
+        path: "/attacker.js",
+        source: EditorUserAsset.script(for: URL(fileURLWithPath: "/attacker.js"), contents: attacker),
+        capability: UUID().uuidString
+      ),
+      .init(
+        path: victim.path,
+        source: EditorUserAsset.script(for: URL(fileURLWithPath: victim.path), contents: consumer),
+        capability: victim.capability
+      ),
     ]) {
       controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
     }

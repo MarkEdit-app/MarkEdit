@@ -558,16 +558,18 @@ public struct WebMenuItem: Decodable, Sendable {
   public var separator: Bool
   public var title: String?
   public var icon: String?
+  public var fallbackIcon: String?
   public var actionID: String?
   public var stateGetterID: String?
   public var key: String?
   public var modifiers: [String]?
   public var children: [Self]?
 
-  public init(separator: Bool, title: String?, icon: String?, actionID: String?, stateGetterID: String?, key: String?, modifiers: [String]?, children: [Self]?) {
+  public init(separator: Bool, title: String?, icon: String?, fallbackIcon: String?, actionID: String?, stateGetterID: String?, key: String?, modifiers: [String]?, children: [Self]?) {
     self.separator = separator
     self.title = title
     self.icon = icon
+    self.fallbackIcon = fallbackIcon
     self.actionID = actionID
     self.stateGetterID = stateGetterID
     self.key = key
@@ -580,6 +582,7 @@ public struct WebMenuItem: Decodable, Sendable {
     separator = try container.value("separator")
     title = try container.value("title")
     icon = try container.value("icon")
+    fallbackIcon = try container.value("fallbackIcon")
     actionID = try container.value("actionID")
     stateGetterID = try container.value("stateGetterID")
     key = try container.value("key")

@@ -10,14 +10,26 @@ import Foundation
  Wrappers for user-injected scripts and styles.
  */
 public enum EditorUserAsset {
+  public struct Script: Sendable {
+    let path: String
+    let source: String
+    let capability: String?
+    let menuIcon: String?
+
+    public init(path: String, source: String, capability: String?, menuIcon: String? = nil) {
+      self.path = path
+      self.source = source
+      self.capability = capability
+      self.menuIcon = menuIcon
+    }
+  }
+
   /**
    Assemble the context bootstrap and separate script sources without main-actor WebKit objects.
    */
-  public static func contextualSources(
-    for scripts: [(path: String, source: String, capability: String?)]
-  ) -> [String] {
+  public static func contextualSources(for scripts: [Script]) -> [String] {
     let contexts = scripts.map {
-      ["path": $0.path, "capability": $0.capability].compactMapValues { $0 }
+      ["path": $0.path, "capability": $0.capability, "menuIcon": $0.menuIcon].compactMapValues { $0 }
     }
 
     return ["__prepareScriptContexts__(\(contexts.jsonEncoded));"] + scripts.map {

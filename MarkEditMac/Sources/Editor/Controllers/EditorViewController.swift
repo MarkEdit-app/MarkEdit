@@ -129,10 +129,6 @@ final class EditorViewController: NSViewController {
     let controller = WKUserContentController()
     controller.addScriptMessageHandler(handler, contentWorld: .page, name: "bridge")
 
-    let scriptInputs = scriptContexts.map {
-      (path: $0.context.path, source: $0.source, capability: $0.context.capability)
-    }
-
     let config: WKWebViewConfiguration = .newConfig(
       disableCors: AppRuntimeConfig.disableCorsRestrictions,
       disabledFeatures: AppRuntimeConfig.disabledWebKitFeatures
@@ -167,6 +163,20 @@ final class EditorViewController: NSViewController {
     let theme = AppTheme.current
     let layoutDirection = NSApp.userInterfaceLayoutDirection
     DispatchQueue.global(qos: .userInitiated).async {
+      let entries = scriptContexts.isEmpty ? [] : ExtensionRegistry.cachedIndex?.extensions ?? []
+      let scriptInputs = scriptContexts.map { script in
+        EditorUserAsset.Script(
+          path: script.context.path,
+          source: script.source,
+          capability: script.context.capability,
+          menuIcon: AppCustomization.scriptMenuIcon(
+            for: script.context.id,
+            installed: installed,
+            entries: entries
+          )
+        )
+      }
+
       let scriptSources = EditorUserAsset.contextualSources(for: scriptInputs)
       let styles = AppCustomization.userStyles(installed: installed)
 
