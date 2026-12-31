@@ -104,16 +104,7 @@ final class RuntimeTests: XCTestCase {
     XCTAssertNotNil(searchField.modernBezelView)
   }
 
-  func testExistenceOfMinimumSearchFieldWidth() {
-    let item = NSSearchToolbarItem()
-    testExistenceOfSelector(object: item, selector: "minimumWidthForSearchFieldRepresentation")
-    testExistenceOfSelector(object: item, selector: "setMinimumWidthForSearchFieldRepresentation:")
-
-    item.minimumSearchFieldWidth = 500
-    XCTAssertEqual(item.minimumSearchFieldWidth, 500)
-  }
-
-  func testRetrievingPopover() throws {
+  func testRetrievingPopoverSourceView() throws {
     class ContentViewController: NSViewController {
       override func loadView() {
         view = NSView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
@@ -135,7 +126,6 @@ final class RuntimeTests: XCTestCase {
     )
 
     defer { popover.close() }
-    XCTAssertIdentical(popover.contentViewController?.popover, popover)
     XCTAssertIdentical(popover.sourceView, contentView)
   }
 

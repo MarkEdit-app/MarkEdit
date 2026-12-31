@@ -36,7 +36,6 @@ export function startObserving() {
   });
 
   document.addEventListener('mousedown', event => {
-    storage.isMouseDown = true;
     link.handleMouseDown(event);
 
     if (isMetaKeyDown()) {
@@ -45,7 +44,6 @@ export function startObserving() {
   }, true);
 
   document.addEventListener('mouseup', event => {
-    storage.isMouseDown = false;
     link.handleMouseUp(event);
   }, true);
 
@@ -122,10 +120,6 @@ export function startObserving() {
   observeEventsForCompletion();
 }
 
-export function isMouseDown() {
-  return storage.isMouseDown;
-}
-
 export function isMetaKeyDown() {
   return storage.isMetaKeyDown;
 }
@@ -135,9 +129,7 @@ export function hasRecentKeyPress() {
 }
 
 export function resetKeyStates() {
-  storage.isMouseDown = false;
   storage.isMetaKeyDown = false;
-
   link.stopClickable();
   task.stopClickable();
 }
@@ -186,13 +178,11 @@ function observeEventsForCompletion() {
 
 const storage: {
   scrollTimer: ReturnType<typeof setTimeout> | undefined;
-  isMouseDown: boolean;
   isMetaKeyDown: boolean;
   keyPressTime: number;
   selectedTextBeforeCompose: boolean;
 } = {
   scrollTimer: undefined,
-  isMouseDown: false,
   isMetaKeyDown: false,
   keyPressTime: 0,
   selectedTextBeforeCompose: false,

@@ -4177,7 +4177,6 @@ __metadata:
     markedit-api: "npm:^0.46.0"
     ts-gyb: "npm:^0.12.0"
     ts-jest: "npm:^29.4.5"
-    tslib: "npm:^2.6.2"
     typescript: "npm:^6.0.0"
     typescript-eslint: "npm:^8.47.0"
     vite: "npm:^8.0.0"
@@ -5048,13 +5047,6 @@ __metadata:
   bin:
     ts-jest: cli.js
   checksum: 10c0/bc15c8110686e5db615b188d92754a73327deb6dd80a7d554323449f2357c0d6960cf99ef4affa48c3d68d0d8cf8fed5b1197738bc84835f1b670af3d001cd36
-  languageName: node
-  linkType: hard
-
-"tslib@npm:^2.6.2":
-  version: 2.9.1
-  resolution: "tslib@npm:2.9.1"
-  checksum: 10c0/8ff46e7a4d19fa62c23483c89cf5ccc3906e742ef6e6d60bd3826b686143b300b4f6f04161cc1cf31a6b11fe70e1058ae4d4e4a108b5c68326d469684736a83c
   languageName: node
   linkType: hard
 

@@ -53,5 +53,3 @@ export default function RosePineDawn(): EditorTheme {
     extension: [theme(), highlight()],
   };
 }
-
-export { colors };

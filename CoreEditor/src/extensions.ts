@@ -52,7 +52,6 @@ const selectedLines = new Compartment;
 const lineWrapping = new Compartment;
 const lineEndings = new Compartment;
 const indentUnit = new Compartment;
-const selectionHighlight = new Compartment;
 const extensionConfigurator = new Compartment;
 const markdownConfigurator = new Compartment;
 
@@ -66,7 +65,6 @@ window.dynamics = {
   lineWrapping,
   lineEndings,
   indentUnit,
-  selectionHighlight,
   extensionConfigurator,
   markdownConfigurator,
 };
@@ -97,7 +95,7 @@ export function extensions(options: { lineBreak?: string }) {
     crosshairCursor(),
     activeLine.of(window.config.showActiveLineIndicator && !editingState.hasSelection ? lineIndicatorLayer : []),
     highlightActiveLineGutter(),
-    selectionHighlight.of(highlightSelectionMatches()),
+    highlightSelectionMatches(),
     localizePhrases(),
 
     // Line behaviors

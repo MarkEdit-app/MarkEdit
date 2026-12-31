@@ -88,7 +88,6 @@ export interface Dynamics {
   lineWrapping?: Compartment;
   lineEndings?: Compartment;
   indentUnit?: Compartment;
-  selectionHighlight?: Compartment;
   extensionConfigurator?: Compartment;
   markdownConfigurator?: Compartment;
 }

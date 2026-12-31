@@ -53,4 +53,4 @@ export default function SolarizedLight(): EditorTheme {
   };
 }
 
-export { colors, highlight };
+export { highlight };

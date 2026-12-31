@@ -34,5 +34,3 @@ export default function SolarizedDark(): EditorTheme {
     extension: [theme(), highlight(palette, colors)],
   };
 }
-
-export { colors };

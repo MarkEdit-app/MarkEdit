@@ -22,18 +22,6 @@ export function createBlockWrappers(nodeName: string | string[], className: stri
 }
 
 /**
- * Create mark decorations.
- *
- * @param nodeName Node name(s), such as "ATXHeading1" for headings
- * @param className Class to decorate the node
- */
-export function createMarkDeco(nodeName: string | string[], className: string) {
-  return createDecos(nodeName, node => {
-    return Decoration.mark({ class: className }).range(node.from, node.to);
-  });
-}
-
-/**
  * Create widget decorations.
  *
  * @param nodeName Node name(s), such as "ATXHeading1" for headings

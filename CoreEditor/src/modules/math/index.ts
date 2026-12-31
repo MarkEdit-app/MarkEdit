@@ -6,10 +6,10 @@ import { Input, NodeProp, ParseWrapper, Tree, TreeFragment, parseMixed } from '@
 import { tags, Tag } from '@lezer/highlight';
 import { BlockContext, Element, Line, MarkdownConfig, MarkdownParser } from '@lezer/markdown';
 
-const texLanguage = StreamLanguage.define(stexMath);
-export const blockMathTagName = 'BlockMath';
 export const blockMathContentTagName = 'BlockMathContent';
-export const mathTag = Tag.define(tags.monospace);
+const blockMathTagName = 'BlockMath';
+const texLanguage = StreamLanguage.define(stexMath);
+const mathTag = Tag.define(tags.monospace);
 
 const firstMathStart = new NodeProp<{ start: number; parser: MarkdownParser }>({ perNode: true });
 let activeParse: MathParseState | undefined;
