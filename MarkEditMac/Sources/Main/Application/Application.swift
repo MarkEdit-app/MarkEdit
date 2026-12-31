@@ -127,7 +127,7 @@ private extension Application {
     reconciled.enter()
 
     DispatchQueue.global(qos: .userInitiated).async {
-      ExtensionConfig.reconcileInstalled(retiringLegacyScripts: true)
+      AppCustomization.prepareExtensionsForLaunch()
       reconciled.leave()
     }
 

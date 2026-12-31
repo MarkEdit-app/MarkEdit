@@ -217,7 +217,7 @@ function mainMenuRegistration(menuIcon?: string) {
       items: items.map(item => {
         const entry = createMenuItem(item, mainActions);
         if (!entry.separator) {
-          entry.fallbackIcon = menuIcon;
+          entry.icon ??= menuIcon;
         }
 
         return entry;

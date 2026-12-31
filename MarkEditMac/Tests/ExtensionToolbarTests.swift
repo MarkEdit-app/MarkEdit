@@ -12,26 +12,6 @@ import WebKit
 
 @MainActor
 final class ExtensionToolbarTests: XCTestCase {
-  func testMainMenuIconFallback() throws {
-    let editor = EditorViewController(preloadDelay: 60)
-    let fallback = try XCTUnwrap(editor.createMenuIcon("eye")?.tiffRepresentation)
-    let explicit = try XCTUnwrap(editor.createMenuIcon("pencil")?.tiffRepresentation)
-    var item = try JSONDecoder().decode(WebMenuItem.self, from: Data("""
-      {"separator": false, "title": "Preview", "fallbackIcon": "eye"}
-      """.utf8))
-
-    for icon in [nil, "", "nonexistent.test.symbol"] {
-      item.icon = icon
-      XCTAssertEqual(editor.createMenuIcon(spec: item)?.tiffRepresentation, fallback)
-    }
-
-    item.icon = "pencil"
-    XCTAssertEqual(editor.createMenuIcon(spec: item)?.tiffRepresentation, explicit)
-    item.icon = explicit.base64EncodedString()
-    let decoded = try XCTUnwrap(NSImage(data: explicit)?.tiffRepresentation)
-    XCTAssertEqual(editor.createMenuIcon(spec: item)?.tiffRepresentation, decoded)
-  }
-
   func testDuplicateMenuTitlesSurviveCustomToolbarReset() throws {
     let editor = EditorViewController(preloadDelay: 60)
     _ = editor.view

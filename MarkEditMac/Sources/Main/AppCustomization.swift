@@ -9,6 +9,7 @@ import Foundation
 import ExtensionCore
 import MarkEditCore
 import MarkEditKit
+import Synchronization
 
 /**
  Style sheet, script and config files to change the appearance and behavior of the app.
@@ -141,21 +142,42 @@ struct AppCustomization {
     }
   }
 
-  static func scriptMenuIcon(
-    for id: String,
-    installed: [ExtensionConfig.Installed],
-    entries: [ExtensionEntry]
-  ) -> String {
-    if let icon = (entries.first { $0.id == id })?.validIcon {
-      return icon
+  static func prepareExtensionsForLaunch() {
+    let index = ExtensionRegistry.cachedIndex
+    let icons = ScriptMenuIcons(index: index)
+    menuIcons.withLock { $0 = icons }
+    ExtensionConfig.reconcileInstalled(
+      registry: index,
+      retiringLegacyScripts: true
+    )
+  }
+
+  static var scriptMenuIcons: ScriptMenuIcons {
+    menuIcons.withLock { $0 }
+  }
+
+  struct ScriptMenuIcons: Sendable {
+    private let names: [String: String]
+
+    init(index: ExtensionIndex?) {
+      let entries = index?.extensions ?? []
+      names = Dictionary(entries.map { ($0.id, $0.icon) }) { first, _ in first }
+        .compactMapValues { $0 }
     }
 
-    let isLocal = installed.first { $0.id == id }?.version == nil
-    return isLocal ? Icons.wrenchAndScrewdriver : Icons.puzzlepieceExtension
+    func icon(for id: String, installed: [ExtensionConfig.Installed]) -> String {
+      if let icon = names[id] {
+        return icon
+      }
+
+      let isLocal = installed.first { $0.id == id }?.version == nil
+      return isLocal ? Icons.wrenchAndScrewdriver : Icons.puzzlepieceExtension
+    }
   }
 
   // MARK: - Private
 
+  private static let menuIcons = Mutex(ScriptMenuIcons(index: nil))
   private let fileType: FileType
 
   private init(fileType: FileType) {
