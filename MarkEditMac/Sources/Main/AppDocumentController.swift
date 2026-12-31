@@ -274,7 +274,6 @@ extension AppDocumentController {
     at url: URL,
     waitForPreload: Bool = true
   ) async throws -> (document: EditorDocument, alreadyOpen: Bool) {
-    let url = url.resolvingSymlinksInPath()
     if document(for: url) == nil {
       try url.ensureCanOpenInternally()
       if waitForPreload, !ApplicationEnvironment.isRunningTests {
