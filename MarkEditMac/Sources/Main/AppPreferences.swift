@@ -302,7 +302,12 @@ extension FontStyle {
 }
 
 extension AppPreferences {
-  static func editorConfig(theme: String, userStyles: String? = nil, showPreviewButton: Bool) -> EditorConfig {
+  static func editorConfig(
+    theme: String,
+    layoutDirection: NSUserInterfaceLayoutDirection,
+    userStyles: String? = nil,
+    showPreviewButton: Bool
+  ) -> EditorConfig {
     EditorConfig(
       host: .mainApp,
       text: "",
@@ -345,7 +350,8 @@ extension AppPreferences {
         appVersion: Bundle.main.shortVersionString,
         appBuild: Bundle.main.bundleVersion ?? "1",
         osVersion: ProcessInfo.processInfo.semanticOSVer,
-        webkitVersion: Bundle.webkitBundle?.bundleVersion ?? ""
+        webkitVersion: Bundle.webkitBundle?.bundleVersion ?? "",
+        layoutDirection: layoutDirection == .rightToLeft ? .rtl : .ltr
       ),
       defaultLineBreak: General.defaultLineEndings.characters,
       indentUnit: Editor.indentUnit.characters,
