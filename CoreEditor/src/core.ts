@@ -87,11 +87,17 @@ export async function resetEditor(
   const initialSelection = normalizeSelection(initialDoc.length, selectionRange);
   const selectionRestored = selectionRange !== undefined && (selectionRange.anchor !== 0 || selectionRange.head !== 0);
   const anchor = previousOffset?.anchor;
-  const initialScroll = anchor !== undefined
-    ? EditorView.scrollIntoView(anchor.pos, { y: 'start', yMargin: anchor.offset })
-    : (selectionRestored && previousOffset === undefined)
-      ? EditorView.scrollIntoView(initialSelection.head, caretScrollDefaults)
-      : undefined;
+  const initialScroll = (() => {
+    if (previousOffset !== undefined) {
+      return anchor && EditorView.scrollIntoView(anchor.pos, { y: 'start', yMargin: anchor.offset });
+    }
+
+    if (window.config.typewriterMode) {
+      return EditorView.scrollIntoView(initialSelection.head, { y: 'center' });
+    }
+
+    return selectionRestored ? EditorView.scrollIntoView(initialSelection.head, caretScrollDefaults) : undefined;
+  })();
 
   // Honest flag, set before the view so extensions don't need an extra reconfigure pass
   editingState.hasSelection = !initialSelection.empty;
@@ -131,11 +137,6 @@ export async function resetEditor(
     }
   };
 
-  // Ensure twice, the first one is for initial launch,
-  // the latter is for a special case where the window moves to the background during launch.
-  ensureLineHeight();
-  setTimeout(ensureLineHeight, 1000);
-
   const contentDOM = editor.contentDOM;
   contentDOM.dataset.language = 'markdown'; // Because of the front-matter wrapper
   contentDOM.addEventListener('blur', handleFocusLost);
@@ -147,11 +148,10 @@ export async function resetEditor(
 
   const scrollDOM = editor.scrollDOM;
   observeContentHeightChanges(scrollDOM);
-  fixWebKitWheelIssues(scrollDOM);
 
-  if (previousOffset === undefined && !selectionRestored) {
+  if (previousOffset === undefined && initialScroll === undefined) {
     // Makes sure the content doesn't have unwanted inset
-    scrollIntoView(0, window.config.typewriterMode ? 'center' : undefined);
+    scrollIntoView(0);
     // scrollIntoView doesn't work when the app is idle
     scrollDOM.scrollTo({ top: 0 });
   }
@@ -184,6 +184,12 @@ export async function resetEditor(
   if (initialScroll !== undefined) {
     editor.dispatch({ effects: initialScroll });
   }
+
+  // Let CodeMirror measure the styled caret and apply its scroll target before
+  // the WebKit scrollbar workaround temporarily hides overflow.
+  ensureLineHeight();
+  setTimeout(ensureLineHeight, 1000); // The window may move to the background during launch
+  fixWebKitWheelIssues(scrollDOM);
 
   if (previousOffset !== undefined) {
     const scrollState = editor.state;
