@@ -227,6 +227,10 @@ extension WorkspaceDocument {
     let (controller, tab) = try makeWorkspaceWindow()
     configure(tab)
 
+    if let sourceTab = source.contentViewController as? WorkspaceViewController, sourceTab.document === self {
+      tab.populateSidebar(from: sourceTab)
+    }
+
     try await controller.showWindow(target: .tab, relativeTo: source)
     observeSelection(in: controller.window?.tabGroup)
   }

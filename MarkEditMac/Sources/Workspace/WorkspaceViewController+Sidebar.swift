@@ -10,6 +10,13 @@ import AppKitExtensions
 import MarkEditKit
 
 extension WorkspaceViewController {
+  func populateSidebar(from source: WorkspaceViewController) {
+    let path = visibleURL?.standardizedFileURL.pathComponents ?? []
+    root.children = source.root.copyChildren(along: path)
+    outline.reloadData()
+    pendingReveal?()
+  }
+
   func makeSidebarItem() -> NSSplitViewItem {
     configureOutline()
 
@@ -272,6 +279,21 @@ extension WorkspaceViewController: NSOutlineViewDataSource, NSOutlineViewDelegat
 }
 
 // MARK: - Private
+
+private extension WorkspaceNode {
+  func copyChildren(along path: [String]) -> [WorkspaceNode] {
+    children.map { node in
+      // Copy only the listings needed for the first reveal,
+      // each tab refreshes its own nodes.
+      let copy = WorkspaceNode(url: node.url, kind: node.kind)
+      if !node.children.isEmpty, path.starts(with: node.url.standardizedFileURL.pathComponents) {
+        copy.children = node.copyChildren(along: path)
+      }
+
+      return copy
+    }
+  }
+}
 
 private extension Notification {
   /// The item being expanded or collapsed, stored under AppKit's documented "NSObject" key.
