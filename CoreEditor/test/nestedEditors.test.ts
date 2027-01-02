@@ -101,7 +101,7 @@ describe('nested editor document padding', () => {
 
     expect(window.editor.contentDOM.matches(rule.selectorText)).toBe(true);
     expect(cell.contentDOM.matches(rule.selectorText)).toBe(false);
-    expect(rule.style.getPropertyValue('padding-top')).toBe('50vh');
+    expect(rule.style.getPropertyValue('padding-top')).toBe('var(--typewriter-top-padding, 50vh)');
     expect(rule.style.getPropertyPriority('padding-top')).toBe('important');
     expect(sheet.disabled).toBe(false);
 

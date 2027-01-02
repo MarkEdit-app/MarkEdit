@@ -187,6 +187,26 @@ export async function runScrollAnchoring() {
     await resetEditor(['Another introduction', ...lines].join('\n'), undefined, false);
     await settle();
     close(window.editor.scrollDOM.scrollTop, 0, 'top of document stays at top');
+
+    window.config.typewriterMode = true;
+    host.style.height = '100vh';
+    host.style.top = '0';
+
+    for (const content of ['# Heading\n' + lines.join('\n'), 'One line', '']) {
+      await resetEditor(content);
+      await settle();
+      const view = window.editor;
+      const caret = view.coordsAtPos(0);
+      if (caret === null) {
+        throw new Error('First typewriter caret is not rendered');
+      }
+
+      const midpoint = view.scrollDOM.getBoundingClientRect().top + view.scrollDOM.clientHeight / 2;
+      close((caret.top + caret.bottom) / 2, midpoint, 'first caret at the top scroll limit');
+      if (view.scrollDOM.scrollTop !== 0) {
+        throw new Error(`Typewriter mode opened with a scroll offset of ${view.scrollDOM.scrollTop}`);
+      }
+    }
   } finally {
     window.editor.destroy();
     window.editor = previousEditor;

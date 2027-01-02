@@ -3,7 +3,7 @@ import { StateEffect } from '@codemirror/state';
 import { typewriterPadding } from '../src/styling/typewriter';
 import * as editor from './utils/editor';
 
-describe('Typewriter bottom padding', () => {
+describe('Typewriter padding', () => {
   afterEach(() => {
     window.editor.destroy();
     jest.restoreAllMocks();
@@ -14,12 +14,14 @@ describe('Typewriter bottom padding', () => {
     const view = window.editor;
     view.dispatch({ effects: StateEffect.appendConfig.of(typewriterPadding) });
     window.config.typewriterMode = true;
+    view.contentDOM.style.paddingTop = '400px';
     view.contentDOM.style.paddingBottom = '400px';
 
     Object.defineProperty(view.scrollDOM, 'clientHeight', { configurable: true, value: 800 });
     jest.spyOn(view.contentDOM, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 1000));
 
-    const caret = jest.spyOn(view, 'coordsAtPos').mockReturnValue({ top: 550, bottom: 570, left: 0, right: 0 });
+    const caret = jest.spyOn(view, 'coordsAtPos').mockImplementation(pos =>
+      pos === 0 ? null : { top: 550, bottom: 570, left: 0, right: 0 });
     const measure = jest.spyOn(view, 'requestMeasure').mockImplementation(request => {
       if (request !== undefined) {
         request.write?.(request.read(view), view);
@@ -29,9 +31,24 @@ describe('Typewriter bottom padding', () => {
     return {
       view, caret, measure,
       update: () => view.plugin(typewriterPadding)?.update(),
+      topPadding: () => view.contentDOM.style.getPropertyValue('--typewriter-top-padding'),
       padding: () => view.contentDOM.style.getPropertyValue('--typewriter-bottom-padding'),
     };
   }
+
+  test('centers the first caret at scrollTop zero even when the last line is not rendered', () => {
+    const { update, topPadding, caret } = setUp();
+    caret.mockImplementation(pos => pos === 0 ? { top: 400, bottom: 429, left: 0, right: 0 } : null);
+    update();
+    expect(topPadding()).toBe('386px');
+
+    caret.mockReturnValue(null);
+    update();
+    expect(topPadding()).toBe('386px');
+    window.config.typewriterMode = false;
+    update();
+    expect(topPadding()).toBe('');
+  });
 
   test('aligns the final caret center with the scroll viewport midpoint', () => {
     const { update, padding, caret, view } = setUp();
@@ -126,7 +143,7 @@ describe('Typewriter bottom padding', () => {
 
     update();
     expect(pending).toBeDefined();
-    pending?.write?.(360, view);
+    pending?.write?.({ top: 390, bottom: 360 }, view);
     expect(padding()).toBe('');
   });
 
