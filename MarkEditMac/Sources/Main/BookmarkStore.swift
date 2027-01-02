@@ -26,6 +26,7 @@ final class BookmarkStore {
   private let write: (Data?) -> Void
   private let reportError: (Error) -> Void
   private var accessedBookmarks: [Data: URL] = [:]
+  private var snapshot: (data: Data, bookmarks: [Bookmark])?
 
   init(
     read: @escaping () -> Data?,
@@ -44,8 +45,69 @@ final class BookmarkStore {
   }
 
   func load() -> [Bookmark] {
+    let data = read()
+    if let snapshot, snapshot.data == data {
+      return snapshot.bookmarks
+    }
+
+    let bookmarks = resolve(data)
+    if let data {
+      // Menu validation and Quick Search can request the same grants in one turn,
+      // resolve again on the next turn so moved or unavailable files are retried.
+      snapshot = (data, bookmarks)
+      DispatchQueue.main.async { [weak self] in
+        self?.snapshot = nil
+      }
+    }
+
+    return bookmarks
+  }
+
+  func add(_ urls: [URL]) throws {
+    var bookmarks = resolve(read())
+    for url in urls {
+      let data = try url.bookmarkData(
+        options: .withSecurityScope,
+        includingResourceValuesForKeys: nil,
+        relativeTo: nil
+      )
+
+      let bookmark = Bookmark(data: data, url: url, error: nil)
+      if let index = (bookmarks.firstIndex { $0.url?.standardizedFileURL == url.standardizedFileURL }) {
+        bookmarks[index] = bookmark
+      } else {
+        bookmarks.append(bookmark)
+      }
+    }
+
+    try persist(bookmarks.map(\.data))
+    _ = load()
+  }
+
+  func revoke(_ bookmark: Bookmark) throws {
+    let remaining = resolve(read()).filter {
+      if $0.data == bookmark.data {
+        return false
+      }
+
+      guard let url = bookmark.url else {
+        return true
+      }
+
+      return $0.url?.standardizedFileURL != url.standardizedFileURL
+    }
+
+    try persist(remaining.map(\.data))
+  }
+
+  func revokeAll() {
+    write(nil)
+    stopAccessing(except: [])
+  }
+
+  private func resolve(_ data: Data?) -> [Bookmark] {
     let bookmarks: [Data]
-    if let data = read() {
+    if let data {
       bookmarks = data.decodeToDataArray() ?? [data]
     } else {
       bookmarks = []
@@ -83,48 +145,6 @@ final class BookmarkStore {
     }
   }
 
-  func add(_ urls: [URL]) throws {
-    var bookmarks = load()
-    for url in urls {
-      let data = try url.bookmarkData(
-        options: .withSecurityScope,
-        includingResourceValuesForKeys: nil,
-        relativeTo: nil
-      )
-
-      let bookmark = Bookmark(data: data, url: url, error: nil)
-      if let index = (bookmarks.firstIndex { $0.url?.standardizedFileURL == url.standardizedFileURL }) {
-        bookmarks[index] = bookmark
-      } else {
-        bookmarks.append(bookmark)
-      }
-    }
-
-    try persist(bookmarks.map(\.data))
-    _ = load()
-  }
-
-  func revoke(_ bookmark: Bookmark) throws {
-    let remaining = load().filter {
-      if $0.data == bookmark.data {
-        return false
-      }
-
-      guard let url = bookmark.url else {
-        return true
-      }
-
-      return $0.url?.standardizedFileURL != url.standardizedFileURL
-    }
-
-    try persist(remaining.map(\.data))
-  }
-
-  func revokeAll() {
-    write(nil)
-    stopAccessing(except: [])
-  }
-
   private func persist(_ bookmarks: [Data]) throws {
     let data = bookmarks.isEmpty ? nil : try PropertyListEncoder().encode(bookmarks)
     write(data)
@@ -132,6 +152,7 @@ final class BookmarkStore {
   }
 
   private func stopAccessing(except bookmarks: Set<Data>) {
+    snapshot = nil
     for data in Array(accessedBookmarks.keys) where !bookmarks.contains(data) {
       accessedBookmarks.removeValue(forKey: data)?.stopAccessingSecurityScopedResource()
     }
