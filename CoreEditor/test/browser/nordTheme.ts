@@ -1,5 +1,5 @@
 import { EditorView } from '@codemirror/view';
-import { forceParsing, highlightingFor } from '@codemirror/language';
+import { bracketMatching, forceParsing, highlightingFor } from '@codemirror/language';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { html } from '@codemirror/lang-html';
 import { classHighlighters, markdownExtensions } from '../../src/styling/markdown';
@@ -28,6 +28,7 @@ export function runNordReference(withAncestorQueries: (check: () => void) => voi
         codeLanguages: info => info === 'html' ? html().language : null,
       }),
       classHighlighters,
+      bracketMatching(),
       loadTheme('github-dark').extension,
     ],
   });
@@ -120,6 +121,9 @@ export function runNordReference(withAncestorQueries: (check: () => void) => voi
 
     for (const [className, expected] of [
       ['cm-matchingBracket', { color: color('#434c5e'), outline: `1px solid ${color('#8fbcbb')}`, 'box-shadow': 'none' }],
+      ['cm-nonmatchingBracket', {
+        color: color('#a3be8c'), 'background-color': 'rgba(0, 0, 0, 0)', 'outline-style': 'none', 'box-shadow': 'none',
+      }],
       ['cm-searchMatch', { outline: `1px solid ${color('#8fbcbb')}`, 'background-color': 'rgba(0, 0, 0, 0)' }],
       ['cm-searchMatch cm-searchMatch-selected', { color: 'rgb(0, 0, 0)', 'background-color': 'rgb(255, 255, 0)', 'outline-style': 'none' }],
       ['cm-selectionMatch', { color: color('#3b4252'), 'background-color': color('#e5e9f0') }],
@@ -129,7 +133,7 @@ export function runNordReference(withAncestorQueries: (check: () => void) => voi
       element.textContent = 'match';
       cases.push({ name: className, element, expected });
 
-      if (className === 'cm-matchingBracket' || className === 'cm-selectionMatch') {
+      if (className === 'cm-matchingBracket' || className === 'cm-nonmatchingBracket' || className === 'cm-selectionMatch') {
         const nested = element.appendChild(document.createElement('span'));
         nested.className = element.className.split(' ').filter(name => name !== className).join(' ');
         nested.textContent = 'nested';
@@ -154,6 +158,12 @@ export function runNordReference(withAncestorQueries: (check: () => void) => voi
     const activeLine = view.dom.appendChild(document.createElement('div'));
     activeLine.className = 'cm-md-activeIndicator';
     cases.push({ name: 'active line', element: activeLine, expected: { 'background-color': 'rgba(76, 86, 106, 0.4)', 'box-shadow': 'none' } });
+
+    const unmatched = line.querySelector('.cm-nonmatchingBracket');
+    if (unmatched === null || getComputedStyle(unmatched).backgroundColor !== 'rgba(0, 0, 0, 0)' ||
+        getComputedStyle(unmatched).boxShadow !== 'none') {
+      throw new Error('GitHub Dark should not highlight an unmatched bracket');
+    }
 
     const before = cases.map(({ element, expected }) => Object.fromEntries(
       Object.keys(expected).map(property => [property, getComputedStyle(element).getPropertyValue(property)]),
@@ -183,7 +193,8 @@ export function runNordReference(withAncestorQueries: (check: () => void) => voi
       compare(false);
       view.dom.classList.remove('cm-focused');
 
-      for (const bracket of line.querySelectorAll('.cm-matchingBracket, .cm-matchingBracket *')) {
+      const brackets = ':is(.cm-matchingBracket, .cm-nonmatchingBracket)';
+      for (const bracket of line.querySelectorAll(`${brackets}, ${brackets} *`)) {
         const paint = getComputedStyle(bracket);
         if (paint.outlineStyle !== 'none' || paint.color !== color('#a3be8c')) {
           throw new Error(`Unfocused bracket should retain its syntax color without an outline: ${paint.color}, ${paint.outline}`);

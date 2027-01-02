@@ -163,9 +163,13 @@ function buildTheme(colors: EditorColors, scheme?: ColorScheme) {
       backgroundColor: `var(--markedit-selection-background-color, ${colors.selection}) !important`, // #180 !important is needed by macOS 14 sdk
     },
     // Brackets
-    '&.cm-focused .cm-matchingBracket, &.cm-focused .cm-nonmatchingBracket': {
+    '&.cm-focused .cm-matchingBracket': {
       backgroundColor: `var(--markedit-bracket-match-background-color, ${colors.matchingBracket})`,
       boxShadow: `var(--markedit-bracket-match-box-shadow, ${buildInnerBorder(1.5, colors.bracketBorder)})`,
+    },
+    '&.cm-focused .cm-nonmatchingBracket': {
+      // Suppress CodeMirror's default red tint
+      backgroundColor: 'transparent',
     },
     // Gutters
     '.cm-gutters': {
