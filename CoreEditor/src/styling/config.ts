@@ -146,7 +146,7 @@ export function setTypewriterMode(enabled: boolean) {
   if (styleSheets.typewriterMode === undefined) {
     styleSheets.typewriterMode = createStyleSheet(`
       .cm-editor:not(.cm-editor .cm-editor) > .cm-scroller > .cm-content {
-        padding-top: 50vh !important;
+        padding-top: var(--typewriter-top-padding, 50vh) !important;
       }
     `, false);
   }
